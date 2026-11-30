@@ -69,36 +69,8 @@ export default defineConfig({
       },
     },
     {
-      // The test lock wraps `turbo` before anything else runs, so it uses
-      // only Node's built-ins and stays out of the Effect runtime. Its tests
-      // run on node:test for the same reason.
-      files: ["scripts/with-test-lock*.ts"],
-      rules: {
-        "effecttsgo/async-function": "off",
-        "effecttsgo/global-date": "off",
-        "effecttsgo/global-json": "off",
-        "effecttsgo/missing-pipeable-signature": "off",
-        "effecttsgo/new-promise": "off",
-        "effecttsgo/node-builtin-import": "off",
-        "effecttsgo/prefer-effect-array": "off",
-        "effecttsgo/prefer-effect-string": "off",
-        "effecttsgo/process-env": "off",
-        "node/no-process-env": "off",
-        "node/no-sync": "off",
-        "node/no-top-level-await": "off",
-        "promise/avoid-new": "off",
-        "unicorn/import-style": "off",
-        "unicorn/no-process-exit": "off",
-        "vitest/no-import-node-test": "off",
-        "vitest/prefer-importing-vitest-globals": "off",
-        "vitest/require-hook": "off",
-        // CI is set by the runner, not declared to turbo.
-        "turbo/no-undeclared-env-vars": ["error", { allowList: ["^CI$"] }],
-      },
-    },
-    {
       // A strobe bench is a plain Node script that strobe loads in its own
-      // Bun process, outside the Effect runtime, like the test lock.
+      // Bun process, outside the Effect runtime.
       files: ["perf/*.bench.ts"],
       rules: {
         "effecttsgo/async-function": "off",

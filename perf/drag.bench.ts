@@ -12,7 +12,7 @@ import { bench, web } from "@hona/strobe";
 // for the drag warnings panel to finish checking every chapter. The same drag
 // as packages/cli/test/drag-warnings-big-map.test.ts, which asserts on it.
 //
-// Run it through the test lock with `bun run perf`: see CONTRIBUTING.md.
+// Run it with `bun run perf`: see CONTRIBUTING.md.
 
 const moves = 16;
 const stepPx = 3;

@@ -31,17 +31,13 @@ Past agents chose by file name and missed the export test that checks for no net
 
 If you change when a page region is ready, update every test that waits on that region in one pass. Find them by grepping for the region's hook or selector. A test left waiting on the old signal fails intermittently, and that failure comes from your change, not from a flaky test.
 
-### The test lock
-
-`bun run test` runs through `scripts/with-test-lock.ts`, which holds a lock file in the temp folder so two suites on one machine never run at once. A second run waits and prints the process id and command of the run that holds the lock. A lock whose process has exited is taken over. `CI=true` skips the lock. The lock also covers a single test file when you run it through the same script, such as `node scripts/with-test-lock.ts -- bun run --cwd packages/cli vitest run test/check.test.ts`. Do that when other sessions share the machine.
-
 ## Benchmarks
 
 `perf/` holds strobe benches, which compare a branch against `main` with strobe's verdicts. CI doesn't run them. The strobe skill in `.agents/skills/strobe/SKILL.md` says how to read the results.
 
 `perf/drag.bench.ts` drags `updater` on the flake pipeline map's last chapter and times each pointer move until the page paints it, then waits until the drag warnings panel has checked every chapter. Its setup copies the fixture into a fresh temporary home folder, starts the variant's own `axonometric serve` from `packages/cli/dist` on a free port, and stops it by process id. A variant is a build of the whole repository, so strobe runs `bun run build` in it.
 
-`bun run perf` runs `strobe bench perf/drag.bench.ts` through the test lock, so it waits for any running suite. Pass strobe's flags after it:
+`bun run perf` runs `strobe bench perf/drag.bench.ts`. Pass strobe's flags after it:
 
 ```sh
 bun run perf --head . --check --headless              # does the bench run? No verdict.
