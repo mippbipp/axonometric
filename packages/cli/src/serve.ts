@@ -46,7 +46,7 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "effect/http";
-import { HttpApiBuilder } from "effect/http-api";
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api";
 
 import { acceptPendingLayout } from "./accept-writes.ts";
 import { makeAgentDecisions } from "./agent-decisions.ts";
@@ -77,7 +77,7 @@ import {
   setGroupWrite,
   setStructureWrite,
 } from "./review-writes.ts";
-import { recordServer, runningServer } from "./server-state.ts";
+import { recordServer, sameVersionServer } from "./server-state.ts";
 import { cliVersion } from "./version.ts";
 
 /** The port `serve` tries first. */
@@ -515,6 +515,12 @@ const routes = ({
       .handle("page", () =>
         SubscriptionRef.get(held).pipe(
           Effect.flatMap((current) => renderPage(shownState(current), served)),
+          Effect.map((body) =>
+            HttpApiSchema.withHeaders({
+              body,
+              headers: { "cache-control": "no-store" } as const,
+            })
+          ),
           Effect.orDie
         )
       )
@@ -655,7 +661,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const paths = yield* homePaths(home);
   const scope = yield* Effect.scope;
 
-  const other = yield* runningServer(paths);
+  const other = yield* sameVersionServer(paths);
 
   if (Option.isSome(other)) {
     return yield* ServerRunning.make({ home, server: other.value.url });
@@ -766,7 +772,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const state = yield* Effect.gen(function* () {
     yield* withLock(paths, "serve");
 
-    const raced = yield* runningServer(paths);
+    const raced = yield* sameVersionServer(paths);
 
     if (Option.isSome(raced)) {
       return yield* ServerRunning.make({ home, server: raced.value.url });

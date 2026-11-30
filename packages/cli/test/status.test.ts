@@ -1,18 +1,30 @@
 import { RecordedServer, ServerStatus } from "@axonometric/contracts";
 import type { LayoutChange } from "@axonometric/contracts";
-import { NodeHttpClient, NodeServices } from "@effect/platform-node";
+import {
+  NodeHttpClient,
+  NodeHttpServer,
+  NodeServices,
+} from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import {
   Array as Arr,
+  Clock,
   DateTime,
   Effect,
   Option,
   Fiber,
+  Ref,
   Stream,
   Schedule,
   Schema,
 } from "effect";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import {
+  HttpClient,
+  HttpClientRequest,
+  HttpServer,
+  HttpServerResponse,
+} from "effect/http";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { makeAgentDecisions, maxDecisions } from "../src/agent-decisions.ts";
 import { cliVersion } from "../src/version.ts";
@@ -126,6 +138,45 @@ const idOf = (changes: ReadonlyArray<LayoutChange>, structure: string) =>
     Option.map(({ id }) => id),
     Option.getOrThrowWith(() => new Error(`no change for ${structure}`))
   );
+
+/**
+ * A home whose state file names this CLI's release and a server on a free
+ * port that answers `/api/status` with `answer`, which runs once per
+ * request. Gives the home and the requests answered so far.
+ */
+const stubServer = (
+  answer: Effect.Effect<HttpServerResponse.HttpServerResponse>
+) =>
+  Effect.gen(function* () {
+    const asked = yield* Ref.make(0);
+
+    yield* HttpServer.serveEffect()(
+      Ref.update(asked, (count) => count + 1).pipe(Effect.andThen(answer))
+    );
+
+    const url = yield* HttpServer.addressFormattedWith(Effect.succeed);
+    const root = yield* makeHome({
+      ...(yield* minimalMap),
+      [mapKeys("pipeline").serverStateFile]: yield* encodeRecorded({
+        pid: process.pid,
+        since: "2026-11-01T09:00:00.000Z",
+        url,
+        version: cliVersion,
+      }),
+    });
+
+    return { asked, home: mapIn(root, "pipeline").home, url };
+  });
+
+const statusReply = (version: string) =>
+  HttpServerResponse.jsonUnsafe({
+    decisions: [],
+    engineerPages: 2,
+    now: "2026-11-01T09:00:00.000Z",
+    pages: 2,
+    truncated: false,
+    version,
+  });
 
 describe("status --json", () => {
   it.live("reports no server as not running, with no pages", () =>
@@ -296,6 +347,70 @@ describe("status --json", () => {
         }).pipe(Effect.provide(NodeServices.layer))
     );
   }
+
+  it.live(
+    "refuses a reply from another release, as when a new server took the port after the state file was read",
+    () =>
+      Effect.gen(function* () {
+        const { asked, home, url } = yield* stubServer(
+          Effect.succeed(statusReply("0.0.9"))
+        );
+
+        const result = yield* runCli(home, ["status", home, "--json"]);
+
+        assert.notStrictEqual(result.exitCode, 0);
+        assert.include(result.stderr, url);
+        assert.include(result.stderr, "was started by axonometric 0.0.9");
+        assert.strictEqual(result.stdout, "");
+        const value_1 = yield* Ref.get(asked);
+        assert.strictEqual(value_1, 1, "requests answered");
+      }).pipe(
+        Effect.scoped,
+        Effect.provide([NodeServices.layer, NodeHttpServer.layerTest])
+      )
+  );
+
+  it.live(
+    "says the server didn't answer when it takes the connection and never replies",
+    () =>
+      Effect.gen(function* () {
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+        const silent = yield* spawner.spawn(
+          ChildProcess.make(process.execPath, [
+            "-e",
+            'const server = require("node:net").createServer(() => {}); server.listen(0, "127.0.0.1", () => console.log(server.address().port));',
+          ])
+        );
+        const port = yield* silent.stdout.pipe(
+          Stream.decodeText(),
+          Stream.splitLines,
+          Stream.runHead,
+          Effect.map(Option.getOrThrow)
+        );
+        const url = `http://127.0.0.1:${port}`;
+        const root = yield* makeHome({
+          ...(yield* minimalMap),
+          [mapKeys("pipeline").serverStateFile]: yield* encodeRecorded({
+            pid: Number(silent.pid),
+            since: "2026-11-01T09:00:00.000Z",
+            url,
+            version: cliVersion,
+          }),
+        });
+        const { home } = mapIn(root, "pipeline");
+        const started = yield* Clock.currentTimeMillis;
+
+        const result = yield* runCli(home, ["status", home]);
+        const took = (yield* Clock.currentTimeMillis) - started;
+
+        assert.notStrictEqual(result.exitCode, 0);
+        assert.include(result.stderr, url);
+        assert.include(result.stderr, "didn't answer");
+        assert.include(result.stderr, "no reply in 5s");
+        assert.isBelow(took, 30_000, "ms status waited");
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    60_000
+  );
 
   it.live(
     "lists the engineer's accepts and discards of agent changes after --since",

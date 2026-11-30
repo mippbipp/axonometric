@@ -18,12 +18,16 @@ import type { Revision } from "./revisions.ts";
  */
 export const ServerState = Schema.Struct({
   /** Where the map is served, such as `http://127.0.0.1:5178`. */
-  url: Schema.String,
+  url: Schema.String.check(
+    Schema.makeFilter((url: string) => URL.canParse(url), {
+      expected: "a URL",
+    })
+  ),
   pid: Schema.Int,
   /** When the server started, as an ISO date and time. */
   since: Schema.String,
-  /** The axonometric version that started the server. */
-  version: Schema.String,
+  /** The axonometric release that started the server. */
+  version: Schema.NonEmptyString,
 });
 
 export type ServerState = typeof ServerState.Type;
@@ -100,6 +104,8 @@ export const ServerStatus = Schema.Struct({
    * engineer decided. Always false without `since`.
    */
   truncated: Schema.Boolean,
+  /** The axonometric release answering. */
+  version: Schema.String,
 });
 
 export type ServerStatus = typeof ServerStatus.Type;
@@ -280,9 +286,9 @@ export class RevisionNotFound extends Schema.TaggedError<
  * - `HistoryUpdated`: the revisions that read, newest first. Sent when the
  *   stream opens and whenever a revision is saved or removed.
  * - `Heartbeat`: sent every few seconds, so proxies keep a quiet stream open.
- * - `Connected`: sent first on every stream, with the axonometric version
- *   serving it. A page served by another version reloads, so it runs the
- *   server's page.
+ * - `Connected`: sent first on every stream, with the axonometric release
+ *   serving it. A page served by another release, or a stream that opens
+ *   with anything else, reloads the page once, so it runs the server's page.
  *
  * The stream sends the map as it is now when it opens, and again after every
  * change: a `MapUpdated`, or while the files have an error, a `MapRejected`
@@ -343,7 +349,7 @@ export const ServedPage = Schema.Struct({
    * this path and `/n`. Its presence turns the History tab on.
    */
   history: Schema.String,
-  /** The axonometric version that served the page. */
+  /** The axonometric release that served the page. */
   version: Schema.String,
 });
 

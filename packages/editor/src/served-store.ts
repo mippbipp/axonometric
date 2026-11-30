@@ -75,6 +75,7 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import { loadRevision } from "./history-client.ts";
 import type { LoadedRevision } from "./history-client.ts";
+import { reloadFor, settledRelease } from "./release-reload.ts";
 
 const decodeServed = Schema.decodeUnknownOption(
   Schema.fromJsonString(ServedPage)
@@ -650,6 +651,7 @@ export const connectServed = ({
 
   const connect = () => {
     const source = new EventSource(eventsUrl());
+    let greeted = false;
 
     source.addEventListener("open", () => {
       if (view.stopped) {
@@ -664,13 +666,27 @@ export const connectServed = ({
         return;
       }
 
-      ServerEvent.match(decoded.success, {
-        Connected: ({ version }) => {
-          if (version !== served.version) {
-            source.close();
-            location.reload();
+      if (!greeted) {
+        const release = ServerEvent.guards.Connected(decoded.success)
+          ? decoded.success.version
+          : "unnamed";
+
+        if (release !== served.version) {
+          source.close();
+
+          if (!reloadFor(release)) {
+            publish({ stopped: true });
           }
-        },
+
+          return;
+        }
+
+        greeted = true;
+        settledRelease();
+      }
+
+      ServerEvent.match(decoded.success, {
+        Connected: () => {},
         MapUpdated: ({ state }) => {
           dispatch(
             { _tag: "Receive", state },

@@ -6,13 +6,21 @@ import {
   ServerStatus,
 } from "@axonometric/contracts";
 import { NodeHttpClient } from "@effect/platform-node";
-import { Console, DateTime, Effect, Option, Schema } from "effect";
+import {
+  Console,
+  DateTime,
+  Duration,
+  Effect,
+  Option,
+  Predicate,
+  Schema,
+} from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { homePaths } from "./home-paths.ts";
 import { defaultHost, serve } from "./serve.ts";
-import { sameVersionServer } from "./server-state.ts";
+import { repliedSameVersion, sameVersionServer } from "./server-state.ts";
 
 const homeArgument = Argument.Directory("home", { mustExist: true }).pipe(
   Argument.withDescription(
@@ -106,13 +114,17 @@ export class ServerNotAnswering extends Schema.TaggedError<
   }
 }
 
+/** How long `status` waits for the server's reply. */
+const statusTimeout = Duration.seconds(5);
+
 /** What a running server says about its pages and decisions. */
 const askStatus = Effect.fnUntraced(function* (
-  { pid, url }: ServerState,
+  server: ServerState,
   since: Option.Option<DateTime.Utc>
 ) {
   const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
 
+  const { pid, url } = server;
   const request = HttpClientRequest.get(new URL(serverPaths.status, url)).pipe(
     HttpClientRequest.setUrlParams(
       Option.match(since, {
@@ -122,12 +134,25 @@ const askStatus = Effect.fnUntraced(function* (
     )
   );
 
-  return yield* client.execute(request).pipe(
+  const reply = yield* client.execute(request).pipe(
     Effect.flatMap(HttpClientResponse.schemaBodyJson(ServerStatus)),
+    Effect.timeoutOrElse({
+      duration: statusTimeout,
+      orElse: () =>
+        Effect.fail(`no reply in ${Duration.format(statusTimeout)}`),
+    }),
     Effect.mapError((cause) =>
-      ServerNotAnswering.make({ pid, reason: describeCause(cause), url })
+      ServerNotAnswering.make({
+        pid,
+        reason: Predicate.isString(cause) ? cause : describeCause(cause),
+        url,
+      })
     )
   );
+
+  yield* repliedSameVersion(server, reply);
+
+  return reply;
 }, Effect.scoped);
 
 const parseSince = Effect.fnUntraced(function* (

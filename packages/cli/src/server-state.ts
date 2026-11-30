@@ -30,7 +30,7 @@ const readText = Effect.fnUntraced(function* (file: string) {
  * its state file records it. A state file that doesn't decode, or whose
  * process has exited, counts as no server.
  */
-export const runningServer = Effect.fnUntraced(function* (paths: HomePaths) {
+const runningServer = Effect.fnUntraced(function* (paths: HomePaths) {
   const text = yield* readText(paths.serverStateFile);
 
   return Option.filter(Option.flatMap(text, decodeState), (state) =>
@@ -38,29 +38,56 @@ export const runningServer = Effect.fnUntraced(function* (paths: HomePaths) {
   );
 });
 
-/** A server another axonometric version started is running for the map. */
+/**
+ * A server another axonometric release started is running for the map. Its
+ * replies and pages may not match this CLI's, so the CLI uses none of them.
+ */
 export class ServerVersionDiffers extends Schema.TaggedError<
   ServerVersionDiffers,
   { readonly brand: unique symbol }
 >()("ServerVersionDiffers", {
   pid: Schema.Int,
+  release: Schema.String,
   url: Schema.String,
-  version: Schema.optionalKey(Schema.String),
 }) {
   public override get [CliError.userMessage]() {
-    const started =
-      this.version === undefined
-        ? "an older axonometric"
-        : `axonometric ${this.version}`;
-
-    return `The server at ${this.url}, process ${this.pid}, was started by ${started}, and this is axonometric ${cliVersion}. Stop it with Ctrl-C, or kill ${this.pid}, then run axonometric serve again.`;
+    return `The server at ${this.url}, process ${this.pid}, was started by ${this.release}, and this is axonometric ${cliVersion}. Stop it with kill ${this.pid}, or Ctrl-C where it runs, then run axonometric serve again.`;
   }
 }
 
+/** Fails with `ServerVersionDiffers` unless `version` is this CLI's. */
+const sameVersion = (
+  server: Pick<ServerState, "pid" | "url">,
+  version: string | undefined
+): Effect.Effect<void, ServerVersionDiffers> =>
+  version === cliVersion
+    ? Effect.void
+    : Effect.fail(
+        ServerVersionDiffers.make({
+          pid: server.pid,
+          release:
+            version === undefined
+              ? "an older axonometric"
+              : `axonometric ${version}`,
+          url: server.url,
+        })
+      );
+
 /**
- * The server running for the map, if there is one and this CLI's version
- * started it. A server of another version fails with `ServerVersionDiffers`,
- * so the CLI never reads replies shaped by another version.
+ * Fails with `ServerVersionDiffers` unless the server's reply names this
+ * CLI's release, so a server swapped in after the state file was read is
+ * refused too.
+ */
+export const repliedSameVersion = Effect.fnUntraced(function* (
+  server: Pick<ServerState, "pid" | "url">,
+  reply: { readonly version: string }
+) {
+  yield* sameVersion(server, reply.version);
+});
+
+/**
+ * The server running for the map, if there is one and this CLI's release
+ * started it. A server of another release fails with `ServerVersionDiffers`.
  */
 export const sameVersionServer = Effect.fnUntraced(function* (
   paths: HomePaths
@@ -71,15 +98,9 @@ export const sameVersionServer = Effect.fnUntraced(function* (
     return Option.none<ServerState>();
   }
 
-  const { pid, since, url, version } = server.value;
+  yield* sameVersion(server.value, server.value.version);
 
-  if (version === cliVersion) {
-    return Option.some<ServerState>({ pid, since, url, version });
-  }
-
-  return yield* version === undefined
-    ? ServerVersionDiffers.make({ pid, url })
-    : ServerVersionDiffers.make({ pid, url, version });
+  return Option.some<ServerState>({ ...server.value, version: cliVersion });
 });
 
 /**
