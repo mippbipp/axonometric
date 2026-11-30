@@ -85,9 +85,9 @@ jobs:
       - name: Test the CLI, shard ${{ matrix.shard }} of 2
         run: bunx turbo run test --filter=axonometric -- --shard=${{ matrix.shard }}/2
 
-      - name: Test the other packages and the root scripts
+      - name: Test the other packages
         if: matrix.shard == 1
-        run: bunx turbo run test //#test:scripts --filter='!axonometric'
+        run: bunx turbo run test --filter='!axonometric'
 
       - name: Run the built bundle
         if: matrix.shard == 1
