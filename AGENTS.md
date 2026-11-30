@@ -43,6 +43,10 @@ ui-sdk provides the behavior and shadcn provides the design:
 Use `agent-browser` for browser automation. Before the first use, run
 `agent-browser skills get core` and follow it.
 
+Prove a change a user can see with the `verify-axonometric` skill. It
+launches the stack against a local Convex backend and drives it with
+`agent-browser`.
+
 When frontend skills disagree, the one higher in this list wins:
 
 1. `ui-sdk` and `shadcn` decide how components behave and look (see above).
