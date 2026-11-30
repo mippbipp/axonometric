@@ -4,7 +4,6 @@ import {
   serverPaths,
   ServerState,
   ServerStatus,
-  ServerStatusReply,
 } from "@axonometric/contracts";
 import { NodeHttpClient } from "@effect/platform-node";
 import { Console, DateTime, Effect, Option, Schema } from "effect";
@@ -13,7 +12,7 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { homePaths } from "./home-paths.ts";
 import { defaultHost, serve } from "./serve.ts";
-import { runningServer } from "./server-state.ts";
+import { sameVersionServer } from "./server-state.ts";
 
 const homeArgument = Argument.Directory("home", { mustExist: true }).pipe(
   Argument.withDescription(
@@ -124,16 +123,10 @@ const askStatus = Effect.fnUntraced(function* (
   );
 
   return yield* client.execute(request).pipe(
-    Effect.flatMap(HttpClientResponse.schemaBodyJson(ServerStatusReply)),
-    Effect.mapBoth({
-      onSuccess: (reply): ServerStatus => ({
-        ...reply,
-        engineerPages: reply.engineerPages ?? reply.pages,
-        truncated: reply.truncated ?? false,
-      }),
-      onFailure: (cause) =>
-        ServerNotAnswering.make({ pid, reason: describeCause(cause), url }),
-    })
+    Effect.flatMap(HttpClientResponse.schemaBodyJson(ServerStatus)),
+    Effect.mapError((cause) =>
+      ServerNotAnswering.make({ pid, reason: describeCause(cause), url })
+    )
   );
 }, Effect.scoped);
 
@@ -163,7 +156,7 @@ const status = Effect.fn("status")(function* (
 ) {
   const since = yield* parseSince(json, sinceFlag);
   const paths = yield* homePaths(home);
-  const server = yield* runningServer(paths);
+  const server = yield* sameVersionServer(paths);
 
   if (Option.isNone(server)) {
     yield* Console.log(
@@ -207,7 +200,7 @@ export const statusCommand = Command.make(
     json: Flag.Boolean("json").pipe(
       Flag.withDefault(false),
       Flag.withDescription(
-        "Print { home, running, url, pid, since, pages, engineerPages, now } as JSON instead of text"
+        "Print { home, running, url, pid, since, version, pages, engineerPages, now } as JSON instead of text"
       )
     ),
     since: Flag.String("since").pipe(

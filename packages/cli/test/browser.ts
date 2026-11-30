@@ -28,7 +28,8 @@ export const closeBrowser = () => {
   return launched?.then((open) => open.close());
 };
 
-const openContext = Effect.acquireRelease(
+/** A new browser context, closed with the scope. */
+export const openContext = Effect.acquireRelease(
   Effect.promise(() => {
     // WebMCP puts document.modelContext on the page, and its executeTool
     // runs a registered tool as an agent would.

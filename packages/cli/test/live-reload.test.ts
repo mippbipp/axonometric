@@ -1,8 +1,9 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, FileSystem, Path, String as Str } from "effect";
-import type { Page } from "playwright";
+import { Effect, FiberSet, FileSystem, Path, String as Str } from "effect";
+import type { Page, Route } from "playwright";
 
+import { cliVersion } from "../src/version.ts";
 import {
   assertAttribute,
   assertCount,
@@ -10,13 +11,21 @@ import {
   attributeOf,
   boxesOf,
   count,
+  openContext,
   textOf,
   waitFor,
   waitGone,
   waitTimeout,
 } from "./browser.ts";
 import { commitAll, git, initRepo, noGit } from "./git.ts";
-import { openReviewMap, runCli, startServe, mapIn, homeAt } from "./harness.ts";
+import {
+  openReviewMap,
+  runCli,
+  serveReviewMap,
+  startServe,
+  mapIn,
+  homeAt,
+} from "./harness.ts";
 
 // These tests run a real serve in-process on a free port, open its page in
 // Chromium, change the map files on disk and check what the page shows.
@@ -262,6 +271,64 @@ describe("live reload", () => {
 
         yield* assertCount(page, "[data-structure]", 2);
       }),
+    60_000
+  );
+
+  it.live(
+    "reloads a page another version served once the stream says which version serves it",
+    () =>
+      Effect.gen(function* () {
+        const { url } = yield* serveReviewMap({}, []);
+        const context = yield* openContext;
+        const page = yield* Effect.promise(() => context.newPage());
+        const loads: Array<string> = [];
+
+        page.on("load", () => {
+          loads.push(page.url());
+        });
+
+        const served = `"history":"api/history","version":"${cliVersion}"`;
+        const older = '"history":"api/history","version":"0.0.1"';
+        const run = yield* FiberSet.makeRuntimePromise();
+
+        const asOlder = (route: Route) =>
+          run(
+            Effect.gen(function* () {
+              const response = yield* Effect.promise(() => route.fetch());
+              const body = yield* Effect.promise(() => response.text());
+
+              assert.include(body, served);
+
+              yield* Effect.promise(() =>
+                route.fulfill({
+                  body: Str.replace(served, older)(body),
+                  response,
+                })
+              );
+            })
+          );
+
+        yield* Effect.promise(() =>
+          page.route((address) => address.pathname === "/", asOlder, {
+            times: 1,
+          })
+        );
+
+        const reloaded = page.waitForEvent("load", {
+          predicate: () => loads.length === 2,
+          timeout: 20_000,
+        });
+
+        yield* Effect.promise(() => page.goto(url));
+        yield* Effect.promise(() => reloaded);
+        yield* waitFor(page, "[data-structure]");
+
+        assert.lengthOf(
+          loads,
+          2,
+          "loads of the page: the one an older axonometric served, then the reload into the server's own"
+        );
+      }).pipe(Effect.provide(NodeServices.layer)),
     60_000
   );
 

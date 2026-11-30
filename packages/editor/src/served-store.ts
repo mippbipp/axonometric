@@ -665,6 +665,12 @@ export const connectServed = ({
       }
 
       ServerEvent.match(decoded.success, {
+        Connected: ({ version }) => {
+          if (version !== served.version) {
+            source.close();
+            location.reload();
+          }
+        },
         MapUpdated: ({ state }) => {
           dispatch(
             { _tag: "Receive", state },

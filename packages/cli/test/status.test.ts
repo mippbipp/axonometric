@@ -1,7 +1,4 @@
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- a stub server for a reply no current server sends
-import { createServer } from "node:http";
-
-import { ServerState, ServerStatus } from "@axonometric/contracts";
+import { RecordedServer, ServerStatus } from "@axonometric/contracts";
 import type { LayoutChange } from "@axonometric/contracts";
 import { NodeHttpClient, NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
@@ -18,6 +15,7 @@ import {
 import { HttpClient, HttpClientRequest } from "effect/http";
 
 import { makeAgentDecisions, maxDecisions } from "../src/agent-decisions.ts";
+import { cliVersion } from "../src/version.ts";
 import { openUrl } from "./browser.ts";
 import { minimalMap } from "./fixtures.ts";
 import {
@@ -44,6 +42,10 @@ const Report = Schema.Struct({
 });
 
 const decodeReport = Schema.decodeUnknownEffect(Schema.fromJsonString(Report));
+
+const encodeRecorded = Schema.encodeEffect(
+  Schema.fromJsonString(RecordedServer)
+);
 
 /** What `status --json` prints for `home`, with `--since` when given. */
 const statusOf = Effect.fnUntraced(function* (home: string, since?: string) {
@@ -247,69 +249,53 @@ describe("status --json", () => {
     60_000
   );
 
-  it.live(
-    "reads the reply of a server an older CLI started, without engineerPages or truncated",
-    () =>
-      Effect.gen(function* () {
-        const oldReply =
-          '{"decisions":[],"now":"2026-11-01T09:00:00.000Z","pages":2}';
-
-        const stub = yield* Effect.acquireRelease(
-          Effect.callback<ReturnType<typeof createServer>>((resume) => {
-            const server = createServer((_, response) => {
-              response.setHeader("content-type", "application/json");
-              response.end(oldReply);
-            });
-
-            server.listen(0, "127.0.0.1", () => resume(Effect.succeed(server)));
-          }),
-          (server) =>
-            Effect.callback<undefined>((resume) => {
-              server.close(() => resume(Effect.undefined));
-            })
-        );
-
-        const address = stub.address();
-
-        assert.isObject(address);
-
-        const url = `http://127.0.0.1:${(address as { port: number }).port}`;
-        const files = yield* minimalMap;
-
-        const encodeState = Schema.encodeEffect(
-          Schema.fromJsonString(ServerState)
-        );
-
-        const root = yield* makeHome({
-          ...files,
-          [mapKeys("pipeline").serverStateFile]: yield* encodeState({
+  for (const { label, version } of [
+    { label: "another version", version: "0.0.9" },
+    {
+      label: "a version from before versions were recorded",
+      version: undefined,
+    },
+  ]) {
+    it.live(
+      `refuses a server ${label} started without asking it anything, saying to restart it`,
+      () =>
+        Effect.gen(function* () {
+          const url = "http://127.0.0.1:5999";
+          const recorded = {
             pid: process.pid,
             since: "2026-11-01T09:00:00.000Z",
             url,
-          }),
-        });
+          };
 
-        const { home } = mapIn(root, "pipeline");
+          const root = yield* makeHome({
+            ...(yield* minimalMap),
+            [mapKeys("pipeline").serverStateFile]: yield* encodeRecorded(
+              version === undefined ? recorded : { ...recorded, version }
+            ),
+          });
 
-        const text = yield* runCli(home, ["status", home]);
+          const { home } = mapIn(root, "pipeline");
 
-        assert.strictEqual(text.exitCode, 0, text.stderr);
-        assert.include(
-          text.stdout,
-          "2 pages connected, 2 of them the engineer's"
-        );
+          const text = yield* runCli(home, ["status", home]);
+          const json = yield* runCli(home, ["status", home, "--json"]);
 
-        const report = yield* statusOf(home, "2026-11-01T08:00:00.000Z");
-
-        assert.strictEqual(report.pages, 2);
-        assert.strictEqual(report.engineerPages, 2);
-        assert.strictEqual(report.truncated, false);
-      }).pipe(
-        Effect.scoped,
-        Effect.provide([NodeServices.layer, NodeHttpClient.layerNodeHttp])
-      ),
-    60_000
-  );
+          for (const result of [text, json]) {
+            assert.notStrictEqual(result.exitCode, 0);
+            assert.include(result.stderr, url);
+            assert.include(result.stderr, `process ${process.pid}`);
+            assert.include(
+              result.stderr,
+              version === undefined
+                ? "an older axonometric"
+                : `axonometric ${version}`
+            );
+            assert.include(result.stderr, `this is axonometric ${cliVersion}`);
+            assert.include(result.stderr, "run axonometric serve again");
+            assert.strictEqual(result.stdout, "");
+          }
+        }).pipe(Effect.provide(NodeServices.layer))
+    );
+  }
 
   it.live(
     "lists the engineer's accepts and discards of agent changes after --since",

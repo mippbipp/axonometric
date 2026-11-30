@@ -264,6 +264,7 @@ describe("the events stream", () => {
           ),
           Stream.flatMap((event) =>
             ServerEvent.match(event, {
+              Connected: () => Stream.empty,
               Heartbeat: () => Stream.empty,
               HistoryUpdated: ({ history }) =>
                 Stream.make(Arr.map(history, ({ revision }) => revision)),

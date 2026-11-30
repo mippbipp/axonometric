@@ -78,6 +78,7 @@ import {
   setStructureWrite,
 } from "./review-writes.ts";
 import { recordServer, runningServer } from "./server-state.ts";
+import { cliVersion } from "./version.ts";
 
 /** The port `serve` tries first. */
 export const defaultPort = 5178;
@@ -473,6 +474,7 @@ const routes = ({
     Stream.flatMap((current) => Stream.fromIterable(eventsOf(current))),
     Stream.merge(historyEvents),
     Stream.merge(heartbeats),
+    Stream.prepend([ServerEvent.cases.Connected.make({ version: cliVersion })]),
     // Open streams never end on their own, so they end when the server
     // starts to stop, and it doesn't wait for them.
     Stream.interruptWhen(stopping.await)
@@ -502,6 +504,7 @@ const routes = ({
     reopen: Str.slice(1)(serverPaths.reopen),
     structure: Str.slice(1)(serverPaths.structure),
     suggestions: Str.slice(1)(serverPaths.suggestions),
+    version: cliVersion,
   };
 
   const tell = (proposals: Proposals) =>
@@ -808,6 +811,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
       pid: process.pid,
       since,
       url: `http://${urlHostName}:${portOf(server)}`,
+      version: cliVersion,
     };
 
     yield* recordServer(paths, recorded).pipe(Scope.provide(scope));

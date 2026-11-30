@@ -22,9 +22,22 @@ export const ServerState = Schema.Struct({
   pid: Schema.Int,
   /** When the server started, as an ISO date and time. */
   since: Schema.String,
+  /** The axonometric version that started the server. */
+  version: Schema.String,
 });
 
 export type ServerState = typeof ServerState.Type;
+
+/**
+ * A state file as `status` and `serve` read it. A server started by an
+ * axonometric from before `version` was recorded wrote none.
+ */
+export const RecordedServer = Schema.Struct({
+  ...ServerState.fields,
+  version: Schema.optionalKey(ServerState.fields.version),
+});
+
+export type RecordedServer = typeof RecordedServer.Type;
 
 /** The server's paths. The page is served at the root. */
 export const serverPaths = {
@@ -90,19 +103,6 @@ export const ServerStatus = Schema.Struct({
 });
 
 export type ServerStatus = typeof ServerStatus.Type;
-
-/**
- * A status reply as the CLI reads it. A server started by an older CLI is
- * still running after an upgrade, and its reply lacks `truncated`, or
- * `engineerPages` as well. The server always sends both.
- */
-export const ServerStatusReply = Schema.Struct({
-  ...ServerStatus.fields,
-  engineerPages: Schema.optionalKey(ServerStatus.fields.engineerPages),
-  truncated: Schema.optionalKey(ServerStatus.fields.truncated),
-});
-
-export type ServerStatusReply = typeof ServerStatusReply.Type;
 
 /** The largest request body the server reads, in bytes. */
 export const maxWriteBytes = 256 * 1024;
@@ -280,12 +280,16 @@ export class RevisionNotFound extends Schema.TaggedError<
  * - `HistoryUpdated`: the revisions that read, newest first. Sent when the
  *   stream opens and whenever a revision is saved or removed.
  * - `Heartbeat`: sent every few seconds, so proxies keep a quiet stream open.
+ * - `Connected`: sent first on every stream, with the axonometric version
+ *   serving it. A page served by another version reloads, so it runs the
+ *   server's page.
  *
  * The stream sends the map as it is now when it opens, and again after every
  * change: a `MapUpdated`, or while the files have an error, a `MapRejected`
  * and a `PendingUpdated`.
  */
 export const ServerEvent = Schema.TaggedUnion({
+  Connected: { version: Schema.String },
   MapUpdated: { state: MapState },
   MapRejected: { summary: Schema.String, problems: Schema.Array(MapProblem) },
   PendingUpdated: { proposals: Proposals },
@@ -339,6 +343,8 @@ export const ServedPage = Schema.Struct({
    * this path and `/n`. Its presence turns the History tab on.
    */
   history: Schema.String,
+  /** The axonometric version that served the page. */
+  version: Schema.String,
 });
 
 export type ServedPage = typeof ServedPage.Type;
