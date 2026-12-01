@@ -5,6 +5,7 @@ import { assert, describe, it } from "@effect/vitest";
 import {
   Array as Arr,
   Effect,
+  FiberSet,
   FileSystem,
   Latch,
   Order,
@@ -891,9 +892,7 @@ describe("editing off", () => {
     const { home, page, serve } = yield* servedReview;
     const held = yield* Latch.make();
     const reached = yield* Latch.make();
-    const services = yield* Effect.context();
-    // oxlint-disable-next-line eslint/no-restricted-properties -- Playwright calls this route handler from outside the Effect runtime, so it needs a Promise
-    const run = Effect.runPromiseWith(services);
+    const run = yield* FiberSet.makeRuntimePromise();
 
     yield* showView(page, "plan");
 

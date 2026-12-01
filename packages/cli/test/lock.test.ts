@@ -16,7 +16,7 @@ import { attempt, readLock } from "../src/lock.ts";
 import { makeHome } from "./harness.ts";
 
 const platformError = (_tag: "NotFound" | "PermissionDenied") =>
-  // @effect-diagnostics-next-line unstableApiUsage:off
+  // @effect-diagnostics-next-line unstableApiUsage:off -- the test builds the error the platform would raise, and only PlatformError constructs one
   PlatformError.systemError({
     _tag,
     method: "readFileString",
