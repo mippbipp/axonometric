@@ -17,7 +17,6 @@ const install = (
       tool: PageTool,
       options: { signal: AbortSignal }
     ) => Promise<void>;
-    unregisterTool?: (name: string) => void;
   }
 ) => {
   Object.defineProperty(where, "modelContext", {
@@ -80,29 +79,22 @@ describe("registering page tools", () => {
     ]);
   });
 
-  it("aborts the signal and unregisters each tool when withdrawn", () => {
+  it("aborts the signal when withdrawn", () => {
     expect.hasAssertions();
     reset();
 
     const registerTool = vi.fn<
       (tool: PageTool, o: { signal: AbortSignal }) => Promise<void>
     >(async () => {});
-    const unregisterTool = vi.fn<(name: string) => void>();
-
-    install(document, { registerTool, unregisterTool });
+    install(document, { registerTool });
 
     const withdraw = registerPageTools([tool("a"), tool("b")]);
 
     withdraw();
 
-    expect(registerTool.mock.calls[0]?.[1].signal).toHaveProperty(
-      "aborted",
-      true
-    );
-    expect(unregisterTool.mock.calls.map(([name]) => name)).toStrictEqual([
-      "a",
-      "b",
-    ]);
+    expect(
+      registerTool.mock.calls.map(([, { signal }]) => signal.aborted)
+    ).toStrictEqual([true, true]);
   });
 
   it.each(["AbortError", "InvalidStateError"])(
