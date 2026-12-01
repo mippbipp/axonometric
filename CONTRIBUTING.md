@@ -82,3 +82,9 @@ gh actions-lock
 ```
 
 Run `gh actions-lock` after you add or change a `uses:` line, and commit the updated lockfile. The pre-commit hook runs `gh actions-lock --verify-local` when a workflow file is staged. The `lockfile` CI job runs `gh actions-lock --verify`.
+
+## Releasing
+
+To release, run the Release workflow from `main` in the Actions tab and pick the version bump. Its `bump` job commits the new version to `main`, tags it, and starts the workflow again on the tag. That run builds the standalone binaries, stages the npm package and publishes the binaries as a GitHub Release. The staged npm version goes live once the maintainer approves it with 2FA. A tag pushed by hand, such as `v0.1.0-rc.1` for a pre-release, releases the same way.
+
+If the version push succeeds but the dispatch fails, run `gh workflow run release.yml --ref v<version>`. Pressing the button again would bump the version a second time.
