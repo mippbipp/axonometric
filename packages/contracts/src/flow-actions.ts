@@ -1,4 +1,4 @@
-import { Array as Arr, Option } from "effect";
+import { Array as Arr, Match, Option } from "effect";
 import { dual } from "effect/Function";
 
 import type { FlowChange } from "./flow-change.ts";
@@ -196,32 +196,33 @@ const flowActions = {
   },
 } satisfies { readonly [A in Action]: FlowAction<A> };
 
+const bindFlow = <A extends Action>(entry: FlowAction<A>, given: Of<A>) => ({
+  describe: (names: FlowNames) => entry.describe(given, names),
+  facts: (data: Pick<MapData, "flows"> | undefined) => entry.facts(given, data),
+  flows: () => entry.flows(given),
+  hops: () => entry.hops(given),
+  isCurrent: (data: Pick<MapData, "flows">) => entry.isCurrent(given, data),
+  label: entry.label,
+  summary: (item: string, names: FlowNames) =>
+    entry.summary(given, item, names),
+  text: () => entry.text(given),
+  toData: (data: MapData) => entry.toData(given, data),
+  withText: (text: string) => entry.withText(given, text),
+});
+
 /**
  * The entry for `change`'s action, bound to `change`: the one place that
  * matches a change to its entry, so no other code names an action.
  */
-export const flowActionOf = (change: FlowChange) => {
-  // SAFETY: the table is indexed by `change.action`, so the entry only ever
-  // reads the member of the union its key names.
-  const entry = flowActions[change.action] as FlowAction<Action>;
-  // SAFETY: as above, `change` is the member that `entry` takes.
-  const given = change as Of<Action>;
-
-  return {
-    describe: (names: FlowNames) => entry.describe(given, names),
-    facts: (data: Pick<MapData, "flows"> | undefined) =>
-      entry.facts(given, data),
-    flows: () => entry.flows(given),
-    hops: () => entry.hops(given),
-    isCurrent: (data: Pick<MapData, "flows">) => entry.isCurrent(given, data),
-    label: entry.label,
-    summary: (item: string, names: FlowNames) =>
-      entry.summary(given, item, names),
-    text: () => entry.text(given),
-    toData: (data: MapData) => entry.toData(given, data),
-    withText: (text: string) => entry.withText(given, text),
-  };
-};
+export const flowActionOf = (change: FlowChange) =>
+  Match.value(change).pipe(
+    Match.discriminatorsExhaustive("action")({
+      add: (found) => bindFlow(flowActions.add, found),
+      hops: (found) => bindFlow(flowActions.hops, found),
+      rename: (found) => bindFlow(flowActions.rename, found),
+      reorder: (found) => bindFlow(flowActions.reorder, found),
+    })
+  );
 
 /**
  * Hop `hop` in the flow `flow`'s list once it joins or leaves: added at the
