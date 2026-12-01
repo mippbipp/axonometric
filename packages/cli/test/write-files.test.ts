@@ -1,8 +1,19 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Duration, Effect, Exit, FileSystem, Path, Scope } from "effect";
+import {
+  Deferred,
+  Duration,
+  Effect,
+  Exit,
+  Fiber,
+  FileSystem,
+  Path,
+  Predicate,
+  Scope,
+} from "effect";
+import { CliError } from "effect/cli";
 
-import { writeAll } from "../src/write-files.ts";
+import { PutBackFailed, writeAll } from "../src/write-files.ts";
 import { makeHome } from "./harness.ts";
 
 describe("writing outputs", () => {
@@ -57,16 +68,16 @@ describe("writing outputs", () => {
             to === three ? Effect.fail(refused) : fs.rename(from, to),
         };
 
-        const exit = yield* writeAll([
+        const failure = yield* writeAll([
           { content: "new one", file: one },
           { content: "new two", file: two },
           { content: "new three", file: three },
         ]).pipe(
           Effect.provideService(FileSystem.FileSystem, failing),
-          Effect.exit
+          Effect.flip
         );
 
-        assert.isTrue(Exit.isFailure(exit));
+        assert.isTrue(Predicate.isTagged(failure, "PlatformError"));
         const oneText = yield* fs.readFileString(one);
         assert.strictEqual(oneText, "old one");
         const twoExists = yield* fs.exists(two);
@@ -75,6 +86,86 @@ describe("writing outputs", () => {
         assert.isFalse(threeExists);
         const entries = yield* fs.readDirectory(home);
         assert.sameMembers(entries, ["one.json"]);
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
+  );
+
+  it.live(
+    "names the files it couldn't put back, and still puts back the rest",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* makeHome({ "one.json": "old one" });
+        const one = path.join(home, "one.json");
+        const two = path.join(home, "two.json");
+        const three = path.join(home, "three.json");
+
+        const refused = yield* fs
+          .rename(path.join(home, "missing"), path.join(home, "nowhere", "x"))
+          .pipe(Effect.flip);
+
+        const failing: FileSystem.FileSystem = {
+          ...fs,
+          remove: (file, options) =>
+            file === two ? Effect.fail(refused) : fs.remove(file, options),
+          rename: (from, to) =>
+            to === three ? Effect.fail(refused) : fs.rename(from, to),
+        };
+
+        const failure = yield* writeAll([
+          { content: "new one", file: one },
+          { content: "new two", file: two },
+          { content: "new three", file: three },
+        ]).pipe(
+          Effect.provideService(FileSystem.FileSystem, failing),
+          Effect.flip
+        );
+
+        assert.instanceOf(failure, PutBackFailed);
+        assert.deepStrictEqual(failure.files, [two]);
+        assert.include(failure[CliError.userMessage], two);
+        assert.strictEqual(failure.cause, refused);
+        const oneText = yield* fs.readFileString(one);
+        assert.strictEqual(oneText, "old one");
+        const twoText = yield* fs.readFileString(two);
+        assert.strictEqual(twoText, "new two");
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
+  );
+
+  it.live(
+    "puts back the files already renamed when it is interrupted mid-write",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* makeHome({ "one.json": "old one" });
+        const one = path.join(home, "one.json");
+        const two = path.join(home, "two.json");
+        const reached = yield* Deferred.make<boolean>();
+
+        const hanging: FileSystem.FileSystem = {
+          ...fs,
+          rename: (from, to) =>
+            to === two
+              ? Deferred.succeed(reached, true).pipe(
+                  Effect.andThen(Effect.never)
+                )
+              : fs.rename(from, to),
+        };
+
+        const fiber = yield* writeAll([
+          { content: "new one", file: one },
+          { content: "new two", file: two },
+        ]).pipe(
+          Effect.provideService(FileSystem.FileSystem, hanging),
+          Effect.forkChild
+        );
+
+        yield* Deferred.await(reached);
+        yield* Fiber.interrupt(fiber);
+
+        const oneText = yield* fs.readFileString(one);
+        assert.strictEqual(oneText, "old one");
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
   );
 

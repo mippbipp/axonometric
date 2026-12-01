@@ -499,7 +499,13 @@ const routes = ({
               )
             ),
             Effect.catchTag(
-              ["PlatformError", "LockHeld", "SchemaError", "OutputExists"],
+              [
+                "PlatformError",
+                "LockHeld",
+                "SchemaError",
+                "OutputExists",
+                "PutBackFailed",
+              ],
               Effect.die
             )
           )
@@ -529,6 +535,7 @@ const routes = ({
                 "BadArgument",
                 "EditorNotBuilt",
                 "OutputExists",
+                "PutBackFailed",
               ],
               Effect.die
             )

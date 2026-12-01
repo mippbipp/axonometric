@@ -119,7 +119,14 @@ const writeProposals = Effect.fnUntraced(
   },
   Effect.scoped,
   Effect.catchTag(
-    ["PlatformError", "LockHeld", "SchemaError", "BadArgument", "OutputExists"],
+    [
+      "PlatformError",
+      "LockHeld",
+      "SchemaError",
+      "BadArgument",
+      "OutputExists",
+      "PutBackFailed",
+    ],
     Effect.die
   )
 );
