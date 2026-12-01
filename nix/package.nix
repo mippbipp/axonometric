@@ -25,14 +25,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ];
   };
 
-  # The CLI and the workspace packages it builds from. The filter skips the
-  # root's dev tools, such as oxlint, lefthook and react-doctor.
-  #
   # A fixed-output derivation can reach the network, so it runs the
   # install and keeps node_modules. `--os`, `--cpu` and `--libc` fetch every
-  # platform's optional packages, so one hash holds on every system. Install
-  # scripts are skipped because the result is only used to build. Changes
-  # whenever bun.lock changes. See CONTRIBUTING.md.
+  # platform's optional packages, so one hash holds on every system.
   bunDeps = stdenvNoCC.mkDerivation {
     pname = "${finalAttrs.pname}-bun-deps";
     inherit (finalAttrs) version src;
@@ -108,7 +103,6 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   installPhase = ''
     runHook preInstall
     install -Dm644 packages/cli/dist/bin.mjs $out/lib/axonometric/bin.mjs
-    # The slim build leaves out npm and corepack, which the bundle doesn't use.
     makeWrapper ${lib.getExe nodejs-slim_24} $out/bin/axonometric \
       --add-flags $out/lib/axonometric/bin.mjs
     runHook postInstall

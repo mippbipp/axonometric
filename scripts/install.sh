@@ -45,7 +45,6 @@ detect_arch() {
   esac
 }
 
-# Copies $1 (a URL, or a path when AXONOMETRIC_DOWNLOAD_URL is a folder) to $2.
 fetch() {
   case $1 in
     http://* | https://* | file://*)
@@ -103,8 +102,6 @@ fi
 tar -xzf "$work/$asset" -C "$work" axonometric || fail "could not unpack $asset."
 chmod 755 "$work/axonometric"
 
-# Run the new binary before it replaces anything, so a broken download leaves
-# an existing install as it was.
 if ! version=$("$work/axonometric" --version); then
   fail "the downloaded binary didn't run, so install.sh installed nothing."
 fi

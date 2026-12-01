@@ -1,16 +1,5 @@
 name: Release
 
-# On a version tag, builds the standalone binaries, stages the npm
-# package and publishes the binaries as a GitHub Release. On a push to main,
-# and on a pull request that changes how the binaries are built or installed,
-# it runs the same builds and checks without releasing anything. Other pull
-# requests skip it, and the push to main catches whatever they break.
-#
-# To release, run this workflow from main in the Actions tab and pick the
-# version bump. The `bump` job commits the new version to main, tags it, and
-# runs this workflow again on the tag, which releases. A tag pushed by hand,
-# such as a pre-release, releases the same way.
-
 on:
   workflow_dispatch:
     inputs:
@@ -28,12 +17,8 @@ on:
       - packages/cli/tsdown.config.ts
       - packages/cli/scripts/**
       - packages/cli/package.json
-      # The PNG export's font and renderer, and the drawing it renders, ride
-      # inside the binaries.
       - packages/cli/assets/**
       - packages/cli/src/rasterise*.ts
-      # The guide that `docs` prints rides inside the binaries as text, and
-      # the smoke test reads its list of topics.
       - packages/cli/docs/**
       - packages/cli/src/docs*.ts
       - packages/drawing/**
@@ -53,13 +38,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Pushes the version commit and its tag to main in one atomic push, so a
-  # commit that lands on main meanwhile fails the push and leaves no tag. A
-  # tag pushed with GITHUB_TOKEN starts no workflow, but a dispatch does, so
-  # it dispatches this workflow on the tag. That run's commit is the tagged
-  # one, which the npm provenance statement records. If the push succeeds and
-  # the dispatch fails, run `gh workflow run release.yml --ref v<version>`
-  # rather than pressing the button again, which would bump again.
+  # A tag pushed with GITHUB_TOKEN starts no workflow, but a dispatch does, so
+  # it dispatches this workflow on the tag.
   bump:
     if: github.event_name == 'workflow_dispatch' && github.ref_type == 'branch'
     runs-on: ubuntu-24.04
@@ -130,10 +110,6 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "v$VERSION"
 
-  # Reads the version once, for every job after it. On a tag, the tag must
-  # match packages/cli/package.json. A version with a suffix, such as
-  # 0.1.0-rc.1, is a pre-release. The button's run builds nothing, and the
-  # run on the tag it dispatches does.
   meta:
     if: github.event_name != 'workflow_dispatch' || github.ref_type == 'tag'
     runs-on: ubuntu-24.04
@@ -185,7 +161,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      # The smoke test reads the version with Node, before it empties PATH.
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .node-version
@@ -229,11 +204,8 @@ jobs:
           name: axonometric-${{ matrix.target }}
           path: packages/cli/release/${{ env.ARCHIVE }}
           if-no-files-found: error
-          # The archives are already compressed.
           compression-level: 0
 
-  # Builds, packs and checks the npm tarball, without an OIDC token, so
-  # nothing in the install or build can request one.
   npm-pack:
     needs: meta
     if: github.ref_type == 'tag'
@@ -244,7 +216,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      # npm's docs advise against caching in release builds.
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .node-version
@@ -258,7 +229,6 @@ jobs:
 
       - run: bunx turbo run build --filter axonometric
 
-      # The same pack and check as CI.
       - run: bun run --cwd packages/cli pack:npm "$RUNNER_TEMP/axonometric.tgz"
 
       - id: node
@@ -270,11 +240,6 @@ jobs:
           path: ${{ runner.temp }}/axonometric.tgz
           if-no-files-found: error
 
-  # Stages the checked tarball through trusted publishing. npm trusts this
-  # workflow file and the `npm` environment, so no token is stored anywhere.
-  # The staged version goes live once the maintainer approves it with 2FA.
-  # This job has the OIDC token, so it checks out nothing and runs no project
-  # code. `--provenance` requests a provenance statement explicitly.
   npm:
     needs: [meta, binary, npm-pack]
     if: github.ref_type == 'tag'
@@ -292,7 +257,6 @@ jobs:
           name: npm-tarball
           path: ${{ runner.temp }}/npm
 
-      # No registry-url, so no .npmrc expects a token.
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ needs.npm-pack.outputs.node-version }}
@@ -373,8 +337,6 @@ jobs:
           } >../notes.md
           cat ../notes.md
 
-      # A draft until the npm package is staged, so a failed npm job doesn't
-      # leave a public release without its npm package.
       - name: Create the release as a draft
         env:
           GH_TOKEN: ${{ github.token }}

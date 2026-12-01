@@ -11,7 +11,6 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
-    # Not following our nixpkgs, so agent-browser comes from numtide's cache.
     llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
@@ -22,7 +21,6 @@
       llm-agents,
       ...
     }:
-    # The dev shell below covers flake-utils' default systems.
     flake-utils.lib.eachSystem (import ./nix/systems.nix) (
       system:
       let
@@ -45,7 +43,6 @@
         pkgs = import nixpkgs { inherit system; };
         inherit (pkgs) lib stdenv;
         browsers = pkgs.playwright-driver.browsers;
-        # nixpkgs only packages Playwright's browsers for Linux.
         chromiumRevision = pkgs.playwright-driver.browsersJSON.chromium.revision;
         chromiumDir = "${browsers}/chromium-${chromiumRevision}";
       in
@@ -61,7 +58,6 @@
             ${lib.optionalString stdenv.hostPlatform.isLinux ''
               export PLAYWRIGHT_BROWSERS_PATH=${browsers}
               export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
-              # The folder is chrome-linux or chrome-linux64 depending on the build.
               for chrome in ${chromiumDir}/chrome-linux*/chrome; do
                 export AGENT_BROWSER_EXECUTABLE_PATH="$chrome"
               done

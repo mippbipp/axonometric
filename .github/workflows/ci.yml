@@ -13,14 +13,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Each OS runs the CLI tests as one of 2 shards, split by how long each
-  # file takes (packages/cli/test/shard-sequencer.ts). Every shard builds,
-  # since the CLI tests run the built bundle. The other packages' tests run
-  # once per OS, in shard 1. Branch protection requires these job names:
-  #   check (ubuntu-24.04, shard 1/2)    check (ubuntu-24.04, shard 2/2)
-  #   check (macos-latest, shard 1/2)    check (macos-latest, shard 2/2)
-  #   check (windows-latest, shard 1/2)  check (windows-latest, shard 2/2)
-  # Changing the shard count renames them, so update the required list too.
   check:
     name: check (${{ matrix.os }}, shard ${{ matrix.shard }}/2)
     strategy:
@@ -37,7 +29,6 @@ jobs:
         with:
           bun-version-file: package.json
 
-      # The tests and the bundle run on the Node that npm users have.
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .node-version
@@ -47,11 +38,6 @@ jobs:
 
       - run: node --version
 
-      # The page tests open the built page in Chromium. Locally, the dev
-      # shell provides it. They launch it headless, so only the headless
-      # shell is installed. One path on every OS lets one cache step serve all
-      # three, and the key changes with the Playwright version in the
-      # lockfile.
       - name: Find the Playwright version
         id: playwright
         shell: bash
@@ -95,14 +81,11 @@ jobs:
           node packages/cli/dist/bin.mjs --version
           node packages/cli/dist/bin.mjs --help
 
-      # Packs the npm tarball the same way the release workflow does, then
-      # checks its files and package.json. See packages/cli/scripts/pack-npm.ts.
       - name: Check the npm tarball
         if: matrix.shard == 1 && runner.os == 'Linux'
         run: bun run --cwd packages/cli pack:npm "$RUNNER_TEMP/axonometric.tgz"
 
-      # The bundle keeps its node shebang, so `--bun` makes Bun run it
-      # instead. Installs the tarball the way a Bun user does.
+      # The bundle keeps its node shebang, so `--bun` makes Bun run it instead.
       - name: Run the npm tarball under Bun
         if: matrix.shard == 1 && runner.os == 'Linux'
         run: |
@@ -117,8 +100,6 @@ jobs:
           test -s "$RUNNER_TEMP/pipeline/SYSTEM.md"
           test -s "$RUNNER_TEMP/pipeline/pipeline.html"
 
-  # npm trusted publishing needs no token, so no workflow may pass one. The
-  # pattern is split so this file doesn't match itself.
   no-npm-token:
     runs-on: ubuntu-24.04
 
@@ -136,8 +117,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # x86_64-linux and aarch64-darwin. aarch64-linux is the maintainer's
-        # machine.
         os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
 
@@ -146,18 +125,12 @@ jobs:
 
       - uses: cachix/install-nix-action@v31.11.5
 
-      # If bun.lock changed, this fails with a hash mismatch. Copy the
-      # `got: sha256-...` value into `bunDeps.outputHash` in nix/package.nix.
       - run: nix build -L .#default
 
-      # Runs the package's install check: --version and a build of the
-      # fixture map.
       - run: nix flake check -L
 
       - run: nix run . -- --version
 
-  # Lint, format, typecheck and React Doctor run once here, so the OS jobs
-  # only build and test. Nothing waits on it: both report in the same round.
   lint:
     runs-on: ubuntu-24.04
 
@@ -177,11 +150,8 @@ jobs:
 
       - run: bun run ox
 
-      # Fails on any React Doctor finding in the editor and ui packages.
       - run: bun run react-doctor
 
-  # Fails when .github/workflows/actions.lock is out of sync with the
-  # workflows or a locked pin no longer verifies upstream.
   lockfile:
     runs-on: ubuntu-24.04
     env:

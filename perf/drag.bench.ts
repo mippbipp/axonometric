@@ -7,13 +7,6 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { bench, web } from "@hona/strobe";
 
-// Drags `updater` on the flake pipeline map, in its last chapter, with the
-// pointer held. Each move waits for the page to paint it. Then the run waits
-// for the drag warnings panel to finish checking every chapter. The same drag
-// as packages/cli/test/drag-warnings-big-map.test.ts, which asserts on it.
-//
-// Run it with `bun run perf`: see CONTRIBUTING.md.
-
 const moves = 16;
 const stepPx = 3;
 const lastChapter = "c-all";
@@ -26,16 +19,13 @@ interface Served {
   readonly url: string;
 }
 
-/** The centre of `updater` before the drag, in the viewport. */
 let origin: [number, number] = [0, 0];
 
-/** The server a block started, for its teardown. */
 let served: Served | null = null;
 
 const hasCode = (error: unknown, code: string) =>
   error instanceof Error && "code" in error && error.code === code;
 
-/** The state `serve` writes once it listens, or null before then. */
 const readState = (mapHome: string) => {
   try {
     const state: unknown = JSON.parse(
@@ -61,10 +51,6 @@ const readState = (mapHome: string) => {
   return null;
 };
 
-/**
- * Copies the variant's flake pipeline fixture into a fresh temporary home
- * folder and starts the variant's own `serve` on a free port.
- */
 const startServe = async (root: string): Promise<Served> => {
   const home = mkdtempSync(join(tmpdir(), "axonometric-bench-"));
   const mapHome = join(home, "flake-pipeline", "map");
@@ -105,7 +91,6 @@ const startServe = async (root: string): Promise<Served> => {
   }
 };
 
-/** Stops `serve` by its process id, waits for it to exit, and removes its home folder. */
 const stopServe = async (running: Served) => {
   try {
     process.kill(running.pid, "SIGTERM");
@@ -138,7 +123,6 @@ export default bench({
       metrics: ["main.script", "main.layout", "phase.moves", "phase.warnings"],
       primary: "main.work",
       async reset({ page }) {
-        // Let go, then undo the drop, so every run starts from the same map.
         await page.up("Mouse");
         await page.click("button text=Undo", { until: "idle" });
         await page.move(...origin, { until: "idle" });
@@ -165,7 +149,6 @@ export default bench({
     },
   },
   async setup({ page, url }) {
-    // A first visit: nothing stored, then Edit on, which a drag needs.
     await page.eval(() => {
       localStorage.clear();
       sessionStorage.clear();
