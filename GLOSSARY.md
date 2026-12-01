@@ -238,3 +238,7 @@ _Avoid_: version, commit
 **File revision**:
 The number in a map file that goes up by one each time the file is written. A write names the file revision it was based on, and is refused if the file has moved on.
 _Avoid_: version, revision number
+
+**Release**:
+The axonometric version a CLI, a server or a served page belongs to, the `version` in `packages/cli/package.json`. `status` and `serve` refuse a server another release started, and a page reloads when its server is another release.
+_Avoid_: version (it can mean a revision)

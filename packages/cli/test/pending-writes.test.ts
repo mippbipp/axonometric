@@ -613,6 +613,7 @@ describe("writing pending layout changes over HTTP", () => {
           ),
           Stream.flatMap((event) =>
             ServerEvent.match(event, {
+              Connected: () => Stream.empty,
               Heartbeat: () => Stream.empty,
               HistoryUpdated: () => Stream.empty,
               MapRejected: () => Stream.empty,

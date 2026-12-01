@@ -394,9 +394,10 @@ export {
   servedPageElementId,
   ServerEvent,
   serverPaths,
+  RecordedServer,
+  Release,
   ServerState,
   ServerStatus,
-  ServerStatusReply,
 } from "./server.ts";
 
 export {

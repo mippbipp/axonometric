@@ -18,6 +18,7 @@ import {
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { cliRelease } from "../src/release.ts";
 import { crowdedMap, minimalMap } from "./fixtures.ts";
 import {
   makeHome,
@@ -40,6 +41,11 @@ const encodeServerState = Schema.encodeEffect(
   Schema.fromJsonString(ServerState)
 );
 
+/** A state file as JSON, with none of `ServerState`'s checks. */
+const encodeUnchecked = Schema.encodeEffect(
+  Schema.fromJsonString(Schema.Unknown)
+);
+
 /** A home with the minimal map and a state file naming `pid`, as a running `serve` would write it. */
 const homeWithStateFile = Effect.fnUntraced(function* (pid: number) {
   const root = yield* makeHome({
@@ -48,6 +54,7 @@ const homeWithStateFile = Effect.fnUntraced(function* (pid: number) {
       pid,
       since: "2026-11-01T09:00:00.000Z",
       url: "http://127.0.0.1:5999",
+      version: cliRelease,
     }),
   });
 
@@ -206,6 +213,37 @@ describe("status", () => {
       })
   );
 
+  for (const { field, label } of [
+    { field: { url: "not a url" }, label: "a URL that doesn't parse" },
+    { field: { url: "ftp://127.0.0.1:5999" }, label: "a URL that isn't http" },
+    { field: { version: "" }, label: "an empty release" },
+  ]) {
+    it.live(`ignores a state file with ${label}`, () =>
+      Effect.gen(function* () {
+        const pid = yield* liveProcess;
+        const root = yield* makeHome({
+          ...(yield* minimalMap),
+          [mapKeys("pipeline").serverStateFile]: yield* encodeUnchecked({
+            pid,
+            since: "2026-11-01T09:00:00.000Z",
+            url: "http://127.0.0.1:5999",
+            version: cliRelease,
+            ...field,
+          }),
+        });
+        const { home } = mapIn(root, "pipeline");
+
+        const result = yield* runCli(home, ["status", home]);
+
+        assert.strictEqual(result.exitCode, 0, result.stderr);
+        assert.strictEqual(
+          result.stdout,
+          `No server is running for ${home}. Start one with axonometric serve.\n`
+        );
+      }).pipe(Effect.provide(NodeServices.layer))
+    );
+  }
+
   it.live("ignores a state file whose process has exited", () =>
     Effect.gen(function* () {
       const stalePid = yield* deadPid;
@@ -314,6 +352,31 @@ describe("serve", () => {
         `A server is already running for ${home} at ${first.url}`
       );
     })
+  );
+
+  it.live(
+    "refuses to start beside a serve another release started, saying to stop it",
+    () =>
+      Effect.gen(function* () {
+        const pid = yield* liveProcess;
+        const root = yield* makeHome({
+          ...(yield* minimalMap),
+          [mapKeys("pipeline").serverStateFile]: yield* encodeServerState({
+            pid,
+            since: "2026-11-01T09:00:00.000Z",
+            url: "http://127.0.0.1:5999",
+            version: "0.0.9",
+          }),
+        });
+        const { home } = mapIn(root, "pipeline");
+
+        const result = yield* runCli(home, ["serve", home, "--port", "0"]);
+
+        assert.strictEqual(result.exitCode, 1);
+        assert.include(result.stderr, "was started by axonometric 0.0.9");
+        assert.include(result.stderr, `kill ${pid}`);
+        assert.include(result.stderr, "run axonometric serve again");
+      }).pipe(Effect.provide(NodeServices.layer))
   );
 
   it.live("starts over a state file left by a dead process", () =>

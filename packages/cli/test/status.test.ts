@@ -1,23 +1,33 @@
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- a stub server for a reply no current server sends
-import { createServer } from "node:http";
-
-import { ServerState, ServerStatus } from "@axonometric/contracts";
+import { RecordedServer, ServerStatus } from "@axonometric/contracts";
 import type { LayoutChange } from "@axonometric/contracts";
-import { NodeHttpClient, NodeServices } from "@effect/platform-node";
+import {
+  NodeHttpClient,
+  NodeHttpServer,
+  NodeServices,
+} from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import {
   Array as Arr,
+  Clock,
   DateTime,
   Effect,
   Option,
   Fiber,
+  Ref,
   Stream,
   Schedule,
   Schema,
 } from "effect";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import {
+  HttpClient,
+  HttpClientRequest,
+  HttpServer,
+  HttpServerResponse,
+} from "effect/http";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { makeAgentDecisions, maxDecisions } from "../src/agent-decisions.ts";
+import { cliRelease } from "../src/release.ts";
 import { openUrl } from "./browser.ts";
 import { minimalMap } from "./fixtures.ts";
 import {
@@ -44,6 +54,10 @@ const Report = Schema.Struct({
 });
 
 const decodeReport = Schema.decodeUnknownEffect(Schema.fromJsonString(Report));
+
+const encodeRecorded = Schema.encodeEffect(
+  Schema.fromJsonString(RecordedServer)
+);
 
 /** What `status --json` prints for `home`, with `--since` when given. */
 const statusOf = Effect.fnUntraced(function* (home: string, since?: string) {
@@ -124,6 +138,45 @@ const idOf = (changes: ReadonlyArray<LayoutChange>, structure: string) =>
     Option.map(({ id }) => id),
     Option.getOrThrowWith(() => new Error(`no change for ${structure}`))
   );
+
+/**
+ * A home whose state file names this CLI's release and a server on a free
+ * port that answers `/api/status` with `answer`, which runs once per
+ * request. Gives the home and the requests answered so far.
+ */
+const stubServer = (
+  answer: Effect.Effect<HttpServerResponse.HttpServerResponse>
+) =>
+  Effect.gen(function* () {
+    const asked = yield* Ref.make(0);
+
+    yield* HttpServer.serveEffect()(
+      Ref.update(asked, (count) => count + 1).pipe(Effect.andThen(answer))
+    );
+
+    const url = yield* HttpServer.addressFormattedWith(Effect.succeed);
+    const root = yield* makeHome({
+      ...(yield* minimalMap),
+      [mapKeys("pipeline").serverStateFile]: yield* encodeRecorded({
+        pid: process.pid,
+        since: "2026-11-01T09:00:00.000Z",
+        url,
+        version: cliRelease,
+      }),
+    });
+
+    return { asked, home: mapIn(root, "pipeline").home, url };
+  });
+
+const statusReply = (version: string) =>
+  HttpServerResponse.jsonUnsafe({
+    decisions: [],
+    engineerPages: 2,
+    now: "2026-11-01T09:00:00.000Z",
+    pages: 2,
+    truncated: false,
+    version,
+  });
 
 describe("status --json", () => {
   it.live("reports no server as not running, with no pages", () =>
@@ -247,67 +300,146 @@ describe("status --json", () => {
     60_000
   );
 
-  it.live(
-    "reads the reply of a server an older CLI started, without engineerPages or truncated",
-    () =>
-      Effect.gen(function* () {
-        const oldReply =
-          '{"decisions":[],"now":"2026-11-01T09:00:00.000Z","pages":2}';
-
-        const stub = yield* Effect.acquireRelease(
-          Effect.callback<ReturnType<typeof createServer>>((resume) => {
-            const server = createServer((_, response) => {
-              response.setHeader("content-type", "application/json");
-              response.end(oldReply);
-            });
-
-            server.listen(0, "127.0.0.1", () => resume(Effect.succeed(server)));
-          }),
-          (server) =>
-            Effect.callback<undefined>((resume) => {
-              server.close(() => resume(Effect.undefined));
-            })
-        );
-
-        const address = stub.address();
-
-        assert.isObject(address);
-
-        const url = `http://127.0.0.1:${(address as { port: number }).port}`;
-        const files = yield* minimalMap;
-
-        const encodeState = Schema.encodeEffect(
-          Schema.fromJsonString(ServerState)
-        );
-
-        const root = yield* makeHome({
-          ...files,
-          [mapKeys("pipeline").serverStateFile]: yield* encodeState({
+  for (const { label, version } of [
+    { label: "another release", version: "0.0.9" },
+    {
+      label: "a version from before versions were recorded",
+      version: undefined,
+    },
+  ]) {
+    it.live(
+      `refuses a server ${label} started without asking it anything, saying to restart it`,
+      () =>
+        Effect.gen(function* () {
+          const url = "http://127.0.0.1:5999";
+          const recorded = {
             pid: process.pid,
             since: "2026-11-01T09:00:00.000Z",
             url,
-          }),
-        });
+          };
 
-        const { home } = mapIn(root, "pipeline");
+          const root = yield* makeHome({
+            ...(yield* minimalMap),
+            [mapKeys("pipeline").serverStateFile]: yield* encodeRecorded(
+              version === undefined ? recorded : { ...recorded, version }
+            ),
+          });
 
-        const text = yield* runCli(home, ["status", home]);
+          const { home } = mapIn(root, "pipeline");
 
-        assert.strictEqual(text.exitCode, 0, text.stderr);
-        assert.include(
-          text.stdout,
-          "2 pages connected, 2 of them the engineer's"
+          const text = yield* runCli(home, ["status", home]);
+          const json = yield* runCli(home, ["status", home, "--json"]);
+
+          for (const result of [text, json]) {
+            assert.notStrictEqual(result.exitCode, 0);
+            assert.include(result.stderr, url);
+            assert.include(result.stderr, `process ${process.pid}`);
+            assert.include(
+              result.stderr,
+              version === undefined
+                ? "an older axonometric"
+                : `axonometric ${version}`
+            );
+            assert.include(result.stderr, `this is axonometric ${cliRelease}`);
+            assert.include(result.stderr, "run axonometric serve again");
+            assert.strictEqual(result.stdout, "");
+          }
+        }).pipe(Effect.provide(NodeServices.layer))
+    );
+  }
+
+  it.live(
+    "refuses a reply from another release, as when a new server took the port after the state file was read",
+    () =>
+      Effect.gen(function* () {
+        const { asked, home, url } = yield* stubServer(
+          Effect.succeed(statusReply("0.0.9"))
         );
 
-        const report = yield* statusOf(home, "2026-11-01T08:00:00.000Z");
+        const result = yield* runCli(home, ["status", home, "--json"]);
 
-        assert.strictEqual(report.pages, 2);
-        assert.strictEqual(report.engineerPages, 2);
-        assert.strictEqual(report.truncated, false);
+        assert.notStrictEqual(result.exitCode, 0);
+        assert.include(result.stderr, url);
+        assert.include(result.stderr, "was started by axonometric 0.0.9");
+        assert.strictEqual(result.stdout, "");
+        const answered = yield* Ref.get(asked);
+
+        assert.strictEqual(answered, 1, "requests answered");
       }).pipe(
         Effect.scoped,
-        Effect.provide([NodeServices.layer, NodeHttpClient.layerNodeHttp])
-      ),
+        Effect.provide([NodeServices.layer, NodeHttpServer.layerTest])
+      )
+  );
+
+  for (const { label, reply, says } of [
+    {
+      label: "no release, as a server from before releases were recorded",
+      reply: { pages: 2 },
+      says: "was started by an older axonometric",
+    },
+    {
+      label: "another release and a shape this CLI doesn't read",
+      reply: { pages: "two", version: "0.0.9" },
+      says: "was started by axonometric 0.0.9",
+    },
+  ]) {
+    it.live(`refuses a reply with ${label}, saying to restart`, () =>
+      Effect.gen(function* () {
+        const { home } = yield* stubServer(
+          Effect.succeed(HttpServerResponse.jsonUnsafe(reply))
+        );
+
+        const result = yield* runCli(home, ["status", home, "--json"]);
+
+        assert.notStrictEqual(result.exitCode, 0);
+        assert.include(result.stderr, says);
+        assert.include(result.stderr, "run axonometric serve again");
+      }).pipe(
+        Effect.scoped,
+        Effect.provide([NodeServices.layer, NodeHttpServer.layerTest])
+      )
+    );
+  }
+
+  it.live(
+    "says the server didn't answer when it takes the connection and never replies",
+    () =>
+      Effect.gen(function* () {
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+        const silent = yield* spawner.spawn(
+          ChildProcess.make(process.execPath, [
+            "-e",
+            'const server = require("node:net").createServer(() => {}); server.listen(0, "127.0.0.1", () => console.log(server.address().port));',
+          ])
+        );
+        const port = yield* silent.stdout.pipe(
+          Stream.decodeText(),
+          Stream.splitLines,
+          Stream.runHead,
+          Effect.map(Option.getOrThrow)
+        );
+        const url = `http://127.0.0.1:${port}`;
+        const root = yield* makeHome({
+          ...(yield* minimalMap),
+          [mapKeys("pipeline").serverStateFile]: yield* encodeRecorded({
+            pid: Number(silent.pid),
+            since: "2026-11-01T09:00:00.000Z",
+            url,
+            version: cliRelease,
+          }),
+        });
+        const { home } = mapIn(root, "pipeline");
+        const started = yield* Clock.currentTimeMillis;
+
+        const result = yield* runCli(home, ["status", home]);
+        const took = (yield* Clock.currentTimeMillis) - started;
+
+        assert.notStrictEqual(result.exitCode, 0);
+        assert.include(result.stderr, url);
+        assert.include(result.stderr, "didn't answer");
+        assert.include(result.stderr, "no reply in 5s");
+        assert.isBelow(took, 30_000, "ms status waited");
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
     60_000
   );
 
