@@ -93,7 +93,13 @@ jobs:
           ROUNDS: ${{ inputs.rounds }}
           COPIES: ${{ inputs.copies }}
         run: |
-          args=(vitest run "$FILE" --reporter=verbose)
+          for input in ROUNDS COPIES; do
+            if ! [[ "${!input}" =~ ^[1-9][0-9]*$ ]]; then
+              echo "${input,,} must be a whole number above 0, not '${!input}'." >&2
+              exit 1
+            fi
+          done
+          args=(vitest run "$FILE" --reporter=verbose --reporter=json)
           if [ -n "$NAME" ]; then
             args+=(-t "$NAME")
           fi
@@ -102,13 +108,26 @@ jobs:
             echo "::group::round $round"
             pids=()
             for copy in $(seq 1 "$COPIES"); do
-              bunx "${args[@]}" >"$RUNNER_TEMP/copy-$copy.log" 2>&1 &
+              bunx "${args[@]}" --outputFile.json="$RUNNER_TEMP/copy-$copy.json" \
+                >"$RUNNER_TEMP/copy-$copy.log" 2>&1 &
               pids+=("$!")
             done
-            for pid in "${pids[@]}"; do
-              wait "$pid" || failed=$((failed + 1))
+            for copy in $(seq 1 "$COPIES"); do
+              status=0
+              wait "${pids[$((copy - 1))]}" || status=$?
+              cat "$RUNNER_TEMP/copy-$copy.log"
+              if [ "$status" -ne 0 ]; then
+                failed=$((failed + 1))
+                continue
+              fi
+              # Vitest passes when the name pattern matches no test.
+              passed=$(node -p 'require(process.argv[1]).numPassedTests' \
+                "$RUNNER_TEMP/copy-$copy.json")
+              if [ "$passed" -eq 0 ]; then
+                echo "Copy $copy ran no tests. Check the file and name inputs." >&2
+                exit 1
+              fi
             done
-            cat "$RUNNER_TEMP"/copy-*.log
             echo "::endgroup::"
           done
           total=$((ROUNDS * COPIES))
