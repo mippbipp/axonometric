@@ -9,11 +9,24 @@ import {
   Schedule,
   Schema,
 } from "effect";
+import { CliError } from "effect/cli";
 
 export class OutputExists extends Schema.TaggedError<
   OutputExists,
   { readonly brand: unique symbol }
 >()("OutputExists", { file: Schema.String }) {}
+
+export class PutBackFailed extends Schema.TaggedError<
+  PutBackFailed,
+  { readonly brand: unique symbol }
+>()("PutBackFailed", {
+  cause: Schema.Defect(),
+  files: Schema.Array(Schema.String),
+}) {
+  public override get [CliError.userMessage]() {
+    return `A write failed with ${String(this.cause)}, and putting back the files already written also failed. These files may hold the new content: ${Arr.join(this.files, ", ")}.`;
+  }
+}
 
 export interface Output {
   readonly content: string | Uint8Array;
@@ -115,7 +128,7 @@ export const writeAll = Effect.fnUntraced(function* (
           const old = before[index];
 
           return target === undefined || old === undefined
-            ? Effect.void
+            ? Effect.succeedNone
             : Option.match(old, {
                 onNone: () => fs.remove(target.file),
                 onSome: (text) =>
@@ -124,11 +137,16 @@ export const writeAll = Effect.fnUntraced(function* (
                     .pipe(
                       Effect.andThen(renameInto(target.temporary, target.file))
                     ),
-              }).pipe(Effect.ignore);
+              }).pipe(
+                Effect.as(Option.none<string>()),
+                Effect.catchTag("PlatformError", () =>
+                  Effect.succeedSome(target.file)
+                )
+              );
         },
-        { concurrency: 1, discard: true }
+        { concurrency: 1 }
       )
-    );
+    ).pipe(Effect.map(Arr.getSomes));
 
     yield* Effect.forEach(
       staged,
@@ -137,6 +155,19 @@ export const writeAll = Effect.fnUntraced(function* (
           Effect.tap(() => Effect.sync(() => renamed.push(index)))
         ),
       { concurrency: 1, discard: true }
-    ).pipe(Effect.onError(() => putBack));
+    ).pipe(
+      Effect.onInterrupt(() => putBack),
+      Effect.catchTag("PlatformError", (cause) =>
+        putBack.pipe(
+          Effect.flatMap((files) =>
+            Arr.isReadonlyArrayNonEmpty(files)
+              ? Effect.fail<typeof cause | PutBackFailed>(
+                  PutBackFailed.make({ cause, files })
+                )
+              : Effect.fail(cause)
+          )
+        )
+      )
+    );
   }).pipe(Effect.onError(() => removeTemporaries));
 });
