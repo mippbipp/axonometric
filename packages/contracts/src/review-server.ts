@@ -115,12 +115,10 @@ export const FlowWrite = Schema.Struct({
 
 export type FlowWrite = typeof FlowWrite.Type;
 
-/** The most structures a new group takes in when it is made from a selection. */
 const maxGroupMembers = 200;
 
 const membersFix = `expected up to ${maxGroupMembers} structures to move into the group.`;
 
-/** A structure that moves into a new group, with the id of its group change. */
 const GroupMember = Schema.Struct({ id: ChangeId, structure: StructureId });
 
 const GroupMembers = Schema.Array(GroupMember)

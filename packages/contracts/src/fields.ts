@@ -1,9 +1,5 @@
 import { DateTime, Option, Schema } from "effect";
 
-/**
- * A text field that must be present and non-empty. Every way it can fail
- * prints `fix`, so the message says how to correct the file.
- */
 export const requiredText = (fix: string) =>
   Schema.String.annotate({ message: `expected a string. ${fix}` })
     .check(
@@ -11,10 +7,6 @@ export const requiredText = (fix: string) =>
     )
     .pipe(Schema.annotateKey({ messageMissingKey: `missing. ${fix}` }));
 
-/**
- * Makes a list field required. `fix` is printed when it's missing or isn't
- * an array.
- */
 export const requiredList =
   (fix: string) =>
   <S extends Schema.Constraint>(list: Schema.$Array<S>) =>
@@ -22,11 +14,6 @@ export const requiredList =
       .annotate({ message: `expected an array. ${fix}` })
       .pipe(Schema.annotateKey({ messageMissingKey: `missing. ${fix}` }));
 
-/**
- * Messages for an object schema. `fix` says which fields it has, and is
- * printed when the value isn't an object or has a field the format doesn't
- * know.
- */
 export const objectMessages = (fix: string) => ({
   message: `expected an object. ${fix}`,
   messageUnexpectedKey: `unknown field. ${fix}`,
@@ -77,12 +64,6 @@ export const fileVersionFields = {
     ),
 };
 
-/**
- * Whether `text` is a real calendar day written YYYY-MM-DD. The shape alone
- * lets 2026-02-30 through, and parsing alone rolls it over to 2026-03-02, so
- * the day is parsed and written back: a date that comes back different is not
- * the one that was written.
- */
 export const isCalendarDay = (text: string): boolean =>
   /^\d{4}-\d{2}-\d{2}$/u.test(text) &&
   Option.exists(

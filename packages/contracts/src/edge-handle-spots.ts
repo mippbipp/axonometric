@@ -18,10 +18,8 @@ export const handleRadius = 5;
 /** The width of a handle's outline, in drawing units. */
 export const handleStroke = 1.5;
 
-/** Where along a side a handle tries to sit: the middle, then either quarter. */
 const shares: ReadonlyArray<number> = [0.5, 0.25, 0.75];
 
-/** The ground point at `share` of the way along `side` of `placement`. */
 const pointOn = (
   { d, w, x, y }: Placement,
   side: Side,
@@ -40,12 +38,6 @@ const pointOn = (
     : { x: x + w, y: y + d * share };
 };
 
-/**
- * How far a handle's centre must be from a text box on every side: the
- * handle's radius and half its outline, then the gap every editing mark keeps
- * from what it clears, which is at least `minScreenGap` screen pixels at the
- * zoom the scene is drawn for (see `gapAt`).
- */
 const reachAt = (zoom: number) => handleRadius + handleStroke / 2 + gapAt(zoom);
 
 const touches = ({
@@ -69,11 +61,9 @@ const touches = ({
  */
 export interface EdgeSpot {
   readonly at: ScreenPoint;
-  /** The ground point it sits on. */
   readonly ground: GridPoint;
   /** The handle's key, unique on the page: the owner and the side. */
   readonly id: string;
-  /** The structure whose edge it is on. */
   readonly owner: string;
   readonly side: Side;
 }

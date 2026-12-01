@@ -4,7 +4,6 @@ import type { MapData } from "./map-data.ts";
 import { hopLabelOf } from "./map-data.ts";
 import type { Names } from "./review-kinds.ts";
 
-/** The title of the entry `id` in `held`, or the id when there is none. */
 const titleIn =
   (held: ReadonlyArray<{ readonly id: string; readonly title: string }>) =>
   (id: string): string =>

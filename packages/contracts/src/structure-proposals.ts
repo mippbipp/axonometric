@@ -41,7 +41,6 @@ const noGroup = (group: string) =>
 const hasGroup = (world: StructureWorld, group: string) =>
   Arr.some(world.data.groups, ({ id }) => id === group);
 
-/** Why `change` can't be proposed against `world`, or nothing. */
 const worldRefusal = (
   world: StructureWorld,
   change: StructureChange
@@ -78,7 +77,6 @@ const worldRefusal = (
   );
 };
 
-/** Whether the map already has the value `change` proposes. */
 const currentValue = (
   world: StructureWorld,
   change: StructureChange
@@ -94,7 +92,6 @@ const currentValue = (
     }
   );
 
-/** An open add changed in the one field `change` names, or taken off with a delete. */
 const editedAdd = (
   open: ReadonlyArray<StructureProposal>,
   change: StructureChange
@@ -131,7 +128,6 @@ const editedAdd = (
   });
 };
 
-/** What the propose engine needs to know about structure proposals on `world`. */
 const structureKind = (
   world: StructureWorld
 ): ProposalKind<StructureChange> => ({

@@ -8,7 +8,6 @@ import type { MapData } from "./map-data.ts";
 const sameTitle = (a: string, b: string) =>
   Str.toLowerCase(Str.trim(a)) === Str.toLowerCase(Str.trim(b));
 
-/** Why no other group may be called `title`, or nothing. */
 export const titleClash: {
   (
     group: string,
@@ -36,12 +35,6 @@ export const titleClash: {
     )
 );
 
-/**
- * Why `change` doesn't fit `data`, the map as proposed without it: a title
- * another group has, a new group's id the map already uses, or a rename of a
- * group the map lacks. `proposeGroup` runs this on a fresh proposal and
- * `reopenItem` on an item edited again.
- */
 export const groupFit: {
   (
     data: Pick<MapData, "groups">

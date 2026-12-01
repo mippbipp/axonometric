@@ -75,13 +75,11 @@ export type ChapterChange = typeof ChapterChange.Type;
 
 const equivalent = Schema.toEquivalence(ChapterChange);
 
-/** Whether two chapter changes are the same change. */
 export const sameChapterChange: {
   (b: ChapterChange): (a: ChapterChange) => boolean;
   (a: ChapterChange, b: ChapterChange): boolean;
 } = dual(2, (a: ChapterChange, b: ChapterChange): boolean => equivalent(a, b));
 
-/** The change for one action. */
 type Of<A extends ChapterChange["action"]> = Extract<
   ChapterChange,
   { action: A }
@@ -114,55 +112,31 @@ export const resequenced: {
   ]
 );
 
-/** What a message calls the structures, hops and chapters of the map. */
 export interface Called {
   readonly chapter: (id: string) => string;
   readonly hop: (id: string) => string;
   readonly structure: (id: string) => string;
 }
 
-/**
- * Everything the map does with one action of a chapter change. A new action
- * adds one entry here, and `ChapterChange` a member, so none of the code that
- * handles an action by name has to change: the kind, the proposals, the page
- * and `review` all read this table, as they read `structureActions`.
- */
 export interface ChapterAction<A extends ChapterChange["action"]> {
-  /**
-   * `chapter` once the change is taken. With `holdRemovals`, a hide and an
-   * unplay leave it as it is, which is how the page draws them: the structure
-   * or hop stays in the chapter in the pending look, as a proposed deletion
-   * leaves a structure on the map.
-   */
   readonly apply: (
     change: Of<A>,
     chapter: Chapter,
     holdRemovals: boolean
   ) => Chapter;
-  /** What the Pending list says, in plain words. */
   readonly describe: (change: Of<A>, called: Called) => string;
-  /** The chapter's `reveals` or `plays` for `review`'s before and after. */
   readonly facts: (
     chapter: Chapter
   ) => Readonly<Record<string, ReadonlyArray<string>>>;
-  /** Whether the chapter, among `chapters`, already has what the change proposes. */
   readonly holds: (
     change: Of<A>,
     chapter: Chapter,
     chapters: ReadonlyArray<Chapter>
   ) => boolean;
-  /** The hops the change names. */
   readonly hops: (change: Of<A>) => ReadonlyArray<string>;
-  /** A word for the kind of item, as `review` lists it. */
   readonly label: string;
-  /** What the change puts a pending look on in its chapter: structures or hops. */
   readonly marks: (change: Of<A>) => ReadonlyArray<string>;
-  /** The structures the change names. */
   readonly structures: (change: Of<A>) => ReadonlyArray<string>;
-  /**
-   * What makes two changes about the same thing, so a second change to it
-   * replaces or undoes the first.
-   */
   readonly subject: (change: Of<A>) => string;
 }
 
@@ -176,8 +150,6 @@ const hasRevealed = (
   id: string
 ) => revealedUpTo(chapters, chapter).has(id);
 
-/** The table: one entry for every action of a chapter change. */
-/** The table's type: one entry per action, each typed by its own action's change. */
 type ChapterActions = {
   readonly [A in ChapterChange["action"]]: ChapterAction<A>;
 };
@@ -268,7 +240,6 @@ const chapterActions: ChapterActions = {
   },
 };
 
-/** The entry for `change`'s action, bound to `change`. */
 export const actionOf = (change: ChapterChange): BoundAction => ({
   label: chapterActions[change.action].label,
   subject: subjectBy(change),
@@ -281,7 +252,6 @@ export const actionOf = (change: ChapterChange): BoundAction => ({
   marks: marksBy(change),
 });
 
-/** The table's entry for one change, bound to it. */
 export interface BoundAction {
   readonly apply: (chapter: Chapter, holdRemovals: boolean) => Chapter;
   readonly describe: (called: Called) => string;
@@ -401,12 +371,10 @@ const marksBy = (change: ChapterChange): ReadonlyArray<string> =>
 /** What a change is about, so a second change to the same thing replaces or undoes the first. */
 export const subjectOf = (change: ChapterChange): string => subjectBy(change);
 
-/** The structures a change names. */
 export const structuresOfChange = (
   change: ChapterChange
 ): ReadonlyArray<string> => structuresBy(change);
 
-/** The hops a change names. */
 export const hopsOfChange = (change: ChapterChange): ReadonlyArray<string> =>
   hopsBy(change);
 
@@ -468,7 +436,6 @@ export const revealedUpTo: {
   }
 );
 
-/** Whether `chapters` already hold what `change` proposes. */
 export const chapterHolds: {
   (change: ChapterChange): (chapters: ReadonlyArray<Chapter>) => boolean;
   (chapters: ReadonlyArray<Chapter>, change: ChapterChange): boolean;
@@ -484,7 +451,6 @@ export const chapterHolds: {
     )
 );
 
-/** What a chapter's walkthrough gets wrong once changes are folded in. */
 export const ChapterProblem = Schema.Union([
   Schema.Struct({
     kind: Schema.Literal("unrevealed-hop"),
@@ -661,7 +627,6 @@ export const chapterBreakage = ({
       );
 };
 
-/** The order chapters come in, as the walkthrough has them. */
 export const byChapterOrder = (chapters: ReadonlyArray<Chapter>) =>
   Order.mapInput(Order.Number, (change: ChapterChange) =>
     Arr.findFirstIndex(chapters, ({ id }) => id === change.chapter).pipe(

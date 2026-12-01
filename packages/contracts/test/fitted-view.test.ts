@@ -24,7 +24,6 @@ const stopsOf = (name: string) =>
     return { state, stops: chapterStopsOf(state) };
   });
 
-/** The clashes that put text over text or over a box. */
 const textClashes = (scene: Scene) =>
   Arr.map(
     Arr.filter(
@@ -52,7 +51,6 @@ describe("zoom to fit on the pipeline map at 1280×800", () => {
 
         assert.lengthOf(scene.structures, last(stops).revealed.size);
 
-        // Text draws at its font size times the growth, through the camera.
         assert.isAtLeast(
           textSizes.tag.font * scene.growth.tag * camera.zoom,
           textSizes.tag.least - 0.05
@@ -64,7 +62,6 @@ describe("zoom to fit on the pipeline map at 1280×800", () => {
         );
 
         assert.isNotEmpty(labels);
-        // At fit the pipeline map has more hops than readable labels.
         assert.isBelow(labels.length, scene.hops.length);
 
         for (const _ of labels) {

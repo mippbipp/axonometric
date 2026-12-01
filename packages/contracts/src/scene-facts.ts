@@ -15,7 +15,6 @@ export interface SceneFacts {
   readonly zoom: number;
 }
 
-/** The scenes `sceneFactsOf` has read, so a scene gives the same facts each time. */
 const factsCache = new WeakMap<Scene, SceneFacts>();
 
 /**

@@ -26,7 +26,6 @@ const base = {
   whatItDoes: "Does.",
 };
 
-/** The problems decoding a structure with `sources` gives, as `path: message`. */
 const sourceProblems = (sources: ReadonlyArray<object>) =>
   Result.match(decodeStructure({ ...base, sources }), {
     onFailure: (error) =>
@@ -143,7 +142,6 @@ const mapWith = (sources: ReadonlyArray<Source>): MapData => ({
 
 const pinned = { commit: "3f2a9c1", path: "src/server.ts" };
 
-/** Checks one structure whose only source has `fact`, as `severity path: message`. */
 const check = (source: Source, fact?: SourceFact) => {
   const facts: SourceFacts | undefined =
     fact === undefined ? undefined : () => fact;

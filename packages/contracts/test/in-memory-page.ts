@@ -31,54 +31,30 @@ import type {
   WriteAnswer,
 } from "../src/index.ts";
 
-/** A layout write the page sent, as the server got it. */
 export interface Sent {
   readonly baseFileRevision: number;
   readonly layout: ReadonlyArray<LayoutChange>;
 }
 
-/**
- * A served page and its server, in memory. The page is the pending changes
- * session the served store drives; the server holds the map files, answers
- * writes as `serve` does, and tells the page of every change, as the events
- * stream does. Writes wait until `settle`, one at a time in the order the
- * page asked for them, so a test can write from outside in between.
- */
 export interface InMemoryPage {
-  /** The page's input, as the engineer or the events stream gives it. */
   readonly dispatch: (input: PendingInput) => string | undefined;
-  /** What the server holds. */
   readonly server: {
-    /**
-     * The agent proposes `proposal` for `reason`, as `layout --propose`
-     * does, and the page hears of it. Returns why it was refused, when it
-     * was, and then writes nothing.
-     */
     readonly propose: (
       proposal: AgentProposal,
       reason: string
     ) => string | undefined;
-    /**
-     * `proposals.json` is replaced on disk by `proposals`. With `mapBroken`,
-     * the map files don't make a map, so the page is sent the proposals alone.
-     */
     readonly replaceProposals: (
       proposals: Proposals,
       { mapBroken }: { readonly mapBroken: boolean }
     ) => void;
-    /** The layout writes the page sent, oldest first. */
     readonly sent: () => ReadonlyArray<Sent>;
-    /** The accepted map, with what `proposals.json` holds. */
     readonly state: () => MapState;
-    /** Another process writes the pending layout changes, which the page hears of. */
     readonly writeLayout: (layout: ReadonlyArray<LayoutChange>) => void;
   };
-  /** Sends the writes waiting their turn, and every write they lead to. */
   readonly settle: () => void;
   readonly view: () => PendingView;
 }
 
-/** Change ids "c1", "c2", ... in the order the page asks for them. */
 export const countingIds = (): (() => ChangeId) => {
   let made = 0;
 
@@ -91,7 +67,6 @@ export const countingIds = (): (() => ChangeId) => {
 
 const proposalsOf = (state: MapState) => state.proposals ?? emptyProposals;
 
-/** A page that `serve` served for `initial`. */
 export const inMemoryPage = (initial: MapState): InMemoryPage => {
   let server: MapState = initial;
   let session = startPending({ initial, newId: countingIds() });
@@ -203,7 +178,6 @@ export const inMemoryPage = (initial: MapState): InMemoryPage => {
     };
   };
 
-  /** Sends one write and gives the page the answer, after telling it of the change. */
   const send = (write: PendingWrite) =>
     Match.valueTags(write, {
       Accept: ({ ids }) => {
@@ -216,7 +190,6 @@ export const inMemoryPage = (initial: MapState): InMemoryPage => {
         dispatch({ _tag: "Accepted", answer });
       },
       Layout: ({ write: layout }) => {
-        // A failure or conflict dropped it from the queue while it waited.
         if (!isQueued(session, layout)) {
           return;
         }
@@ -227,7 +200,6 @@ export const inMemoryPage = (initial: MapState): InMemoryPage => {
 
         const answer = putLayout(body);
 
-        // The server tells every page of a write before it answers.
         if (Predicate.isTagged(answer, "Saved")) {
           tell();
         }
@@ -334,6 +306,5 @@ export const inMemoryPage = (initial: MapState): InMemoryPage => {
   };
 };
 
-/** The ids of `changes`, for comparing lists without their content. */
 export const idsOf = (changes: ReadonlyArray<LayoutChange>) =>
   Arr.map(changes, ({ id }) => id);

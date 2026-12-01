@@ -33,9 +33,6 @@ import {
   rectCorners,
 } from "./screen-geometry.ts";
 
-// What a hop label has to satisfy, measured here with the screen geometry
-// the tests keep apart from the scene's own.
-
 const throughRect = (
   points: Scene["hops"][number]["points"],
   rect: ScreenRect
@@ -44,7 +41,6 @@ const throughRect = (
     crossesPolygon({ end, start }, rectCorners(rect))
   );
 
-/** How far a rect is from a route: its nearest corner or edge midpoint. */
 const gapTo = (points: Scene["hops"][number]["points"], rect: ScreenRect) => {
   if (throughRect(points, rect)) {
     return 0;
@@ -70,10 +66,6 @@ const gapTo = (points: Scene["hops"][number]["points"], rect: ScreenRect) => {
 const rectsOverlap = (a: ScreenRect, b: ScreenRect) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-/**
- * What's wrong with the placed labels of a scene, as readable lines. A label
- * may sit over a faded hop's route, so only labelled hops' routes count.
- */
 const labelProblems = (scene: Scene) =>
   Arr.flatMap(scene.hops, ({ hop, label, labelled, points }) => {
     if (label === undefined) {
@@ -103,7 +95,6 @@ const labelProblems = (scene: Scene) =>
         ? [`${hop.id}: its label is ${ownGap.toFixed(1)} from its route`]
         : [];
 
-    // Plan view never puts a label nearer another route than its own.
     const nearer =
       scene.view === "plan"
         ? Arr.flatMap(lit, (other) =>
@@ -131,7 +122,6 @@ const chaptersFor = (data: MapData) =>
 
 type Chapter = ReturnType<typeof chaptersFor>[number];
 
-/** A chapter's scene, labelled as the page labels it for `choice`. */
 const sceneIn = ({
   chapter,
   choice = { kind: "chapter" },
@@ -160,7 +150,6 @@ const sceneIn = ({
     zoom,
   });
 
-/** The flow picker's choices besides the chapter's own: each flow, and all. */
 const flowChoicesOf = (data: MapData): ReadonlyArray<FlowChoice> => [
   ...Arr.map(data.flows, ({ id }): FlowChoice => ({ id, kind: "flow" })),
   { kind: "all" },
@@ -169,7 +158,6 @@ const flowChoicesOf = (data: MapData): ReadonlyArray<FlowChoice> => [
 const choiceName = (choice: FlowChoice) =>
   choice.kind === "flow" ? `flow ${choice.id}` : choice.kind;
 
-/** Every chapter with its own plays, then the last with each flow choice. */
 const chapterChoicesOf = (data: MapData) => {
   const chapters = chaptersFor(data);
   const last = Arr.last(chapters);
@@ -188,10 +176,8 @@ const chapterChoicesOf = (data: MapData) => {
   ];
 };
 
-/** Plan view at full size, and zoomed out so the map fits a 1280 × 800 page. */
 const zooms = [1, 0.6, 0.4241];
 
-/** A map of two structures and the hop `h` between them, with `chapters`. */
 const mapWith = (chapters: MapData["chapters"]): MapData => ({
   chapters,
   flows: [],
@@ -230,14 +216,11 @@ const chapterOf = (id: string, plays: ReadonlyArray<string>) => ({
   title: id,
 });
 
-/** What `check` says of a hop whose label has no spot, where it is in Plan view. */
 const warningText = (where: string) =>
   `the label of hop "h" has no clear spot beside its route${where} in Plan view, so the drawing leaves it out and it shows only on hover. Move the structures it passes apart, or shorten the label.`;
 
-// JSON has no -0, so a rounded -0 is written as 0.
 const twoPlaces = (value: number) => Number(value.toFixed(2)) + 0;
 
-/** A rect rounded to 2 decimals, as all-flows-labels.json holds it. */
 const rounded = (rect: ScreenRect | undefined) =>
   rect === undefined
     ? null
@@ -294,9 +277,6 @@ describe("hop labels", () => {
     }
   }
 
-  // all-flows-labels.json was recorded on main at effd82c, before the
-  // labelled set existed, by sceneOf with no labelFirst and no labelled,
-  // under Node as the tests run. Bun places one Iso label elsewhere.
   it.effect("All flows draws the labels main drew, on flake-pipeline", () =>
     Effect.gen(function* () {
       const { data, layout } = yield* fixture("flake-pipeline");
@@ -369,9 +349,6 @@ describe("hop labels", () => {
     }
   }
 
-  // Plan view at about the fit zoom of a 1280 × 800 page. f-repair's four
-  // stay hidden even when each is placed first: full-strength routes and
-  // fixed text leave them no spot.
   const mostHiddenInPlan = [
     { flow: "f-weekly", most: 1 },
     { flow: "f-repair", most: 4 },
@@ -458,8 +435,6 @@ describe("hop labels", () => {
   );
 
   describe("with no room beside the route", () => {
-    // The boxes are tall and half a unit apart, so no spot beside the route
-    // is within reach of it and clear of both boxes.
     const layout: Layout = {
       format: 1,
       revision: 0,
@@ -480,8 +455,6 @@ describe("hop labels", () => {
       "warns once per hop in Plan view, whether a chapter plays it",
       () =>
         Effect.sync(() => {
-          // The first chapter plays the hop and the second plays nothing but
-          // shows it again; the warning comes once, at the first.
           const data = mapWith([chapterOf("c1", ["h"]), chapterOf("c2", [])]);
 
           assert.deepStrictEqual(hiddenLabelWarnings(data), [

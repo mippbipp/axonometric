@@ -113,7 +113,6 @@ export const AcceptedItem = Schema.Union([
 
 export type AcceptedItem = typeof AcceptedItem.Type;
 
-/** One item a revision turned down, with the reason it did. */
 export const RejectedItem = Schema.Union([
   Schema.Struct({
     kind: Schema.Literal("layout"),
@@ -273,7 +272,6 @@ export const Revision = Schema.Struct({
 
 export type Revision = typeof Revision.Type;
 
-/** The text of a revision file, decoded. */
 export const RevisionFile = JsonText.pipe(Schema.decodeTo(Revision));
 
 /** The name of revision `n`'s file: at least four digits, so names sort. */

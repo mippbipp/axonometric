@@ -25,12 +25,10 @@ export type Alignment =
   | "centre-x"
   | "centre-y";
 
-/** The ground axis `distributeMoves` spreads structures along. */
 export type Axis = "x" | "y";
 
 const snap = (value: number) => Math.round(value * 2) / 2;
 
-/** The structures in `ids` that `placements` places, as `[id, placement]`. */
 const placed = (placements: Placements, ids: ReadonlyArray<string>) =>
   Arr.flatMap(Arr.dedupe(ids), (id) =>
     Option.match(Option.fromNullishOr(placements[id]), {
@@ -44,7 +42,6 @@ const toMove = (id: string, position: GridPoint): StructureMove => ({
   target: { id, kind: "structure" },
 });
 
-/** The moves that put each structure at `positionOf(placement)`, less those already there. */
 const movesTo = (
   structures: ReadonlyArray<readonly [string, Placement]>,
   positionOf: (placement: Placement, index: number) => GridPoint
@@ -99,9 +96,7 @@ export const alignMoves = ({
 
 type Entry = readonly [string, Placement];
 
-/** What `distributeMoves` reads and writes along one ground axis. */
 interface Along {
-  /** `placement`'s position with its start along the axis set to `start`. */
   readonly setStart: (placement: Placement, start: number) => GridPoint;
   readonly size: (placement: Placement) => number;
   readonly start: (placement: Placement) => number;
@@ -137,8 +132,6 @@ export const distributeMoves = ({
 }): ReadonlyArray<StructureMove> => {
   const { setStart, size, start } = along[axis];
 
-  // By position along the axis, then by id, so equal positions order the
-  // same each time.
   const byStart: Order.Order<Entry> = Order.combine(
     Order.mapInput(Order.Number, ([, placement]: Entry) => start(placement)),
     Order.mapInput(Order.String, ([id]: Entry) => id)
@@ -205,7 +198,6 @@ export const structuresInBox = ({
   placements,
 }: {
   readonly box: GroundBox;
-  /** The structures to look at. */
   readonly ids: ReadonlyArray<string>;
   readonly placements: Placements;
 }): ReadonlyArray<string> => {

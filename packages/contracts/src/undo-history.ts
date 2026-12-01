@@ -37,7 +37,6 @@ export interface UndoHistory {
 
 export const emptyHistory: UndoHistory = { future: [], past: [] };
 
-/** The changes in `list` that act on any of `keys`, in list order. */
 const project = (
   list: ReadonlyArray<LayoutChange>,
   keys: ReadonlyArray<string>
@@ -198,7 +197,6 @@ export const dropConflicted = ({
     : { ...history, future: kept };
 };
 
-/** What `observeFile` decides. */
 export interface Observed {
   /** Whether the history had steps that were just thrown away. */
   readonly cleared: boolean;

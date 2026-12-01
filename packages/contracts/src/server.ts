@@ -49,7 +49,6 @@ export const RecordedServer = Schema.Struct({
 
 export type RecordedServer = typeof RecordedServer.Type;
 
-/** The server's paths. The page is served at the root. */
 export const serverPaths = {
   page: "/",
   state: "/api/state",
@@ -90,7 +89,6 @@ export const AgentDecision = Schema.Struct({
 
 export type AgentDecision = typeof AgentDecision.Type;
 
-/** What `status --json` asks the running server for. */
 export const ServerStatus = Schema.Struct({
   /** How many pages hold the events stream open, the engineer's and an agent's own tabs together. */
   pages: Schema.Int,
@@ -119,7 +117,6 @@ export type ServerStatus = typeof ServerStatus.Type;
 /** The largest request body the server reads, in bytes. */
 export const maxWriteBytes = 256 * 1024;
 
-/** A write to the pending layout changes. */
 export const PendingLayoutWrite = Schema.Struct({
   /** The `proposals.json` revision the page based the write on. */
   baseFileRevision: Schema.Int,
@@ -169,7 +166,6 @@ export type AcceptWrite = typeof AcceptWrite.Type;
  * revision file are written, and SYSTEM.md and the read-only page rebuilt.
  */
 export const Accepted = Schema.Struct({
-  /** The revision just saved: its number, and the name of its file. */
   revision: Schema.Int,
   /** The revision's message, written by the server when the write gave none. */
   message: Schema.String,
@@ -216,12 +212,6 @@ export class MapFilesUnreadable extends Schema.TaggedError<
   { httpApiStatus: 409 }
 ) {}
 
-/**
- * The `:n` in a revision's path: digits only, no sign, no leading zero, no
- * exponent or hex, so `Number` can't read it as anything but a whole number
- * of at least 1. Nine digits keep it a safe integer. The server builds the
- * revision's file name from the number alone, never from the path text.
- */
 const revisionNumberMessage =
   "expected a revision number: a whole number from 1, such as 3.";
 
@@ -262,7 +252,6 @@ const countBy = (revision: Revision, who: "engineer" | "agent") =>
     (item) => item.kind === "layout" && item.change.by === who
   ).length;
 
-/** The History panel's line for `revision`. */
 export const historyEntryOf = (revision: Revision): HistoryEntry => ({
   revision: revision.revision,
   message: revision.message,

@@ -55,7 +55,6 @@ export const summarizeHop: {
   hopActionOf(change).summary(item, names)
 );
 
-/** `review`'s before and after for a hop change, given the map as data.mjs has it. */
 export const factsOfHop: {
   (data: Pick<MapData, "hops" | "flows"> | undefined): (change: HopChange) => {
     readonly after: Facts;
@@ -114,7 +113,6 @@ export const referencesToHop: {
   ]
 );
 
-/** What `hopBreakage` needs to know about the map. */
 export interface HopLanding {
   /** The map's data, which a deletion is checked against. */
   readonly data: Pick<MapData, "flows" | "chapters"> | undefined;

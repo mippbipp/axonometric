@@ -74,7 +74,6 @@ const membersOf = (group: string, count: number) =>
 const groupsNamed = (ids: ReadonlyArray<string>) =>
   Arr.map(ids, (id) => ({ id, title: id }));
 
-/** Asserts that no two of the map's zones share ground. */
 const assertSeparate = (parts: MapParts, placed: Layout) => {
   const zones = zonesOf({ data: parts, layout: placed });
 
@@ -174,7 +173,6 @@ describe("zone overlap check", () => {
 
   it.effect("is quiet when zones only touch along an edge", () =>
     Effect.sync(() => {
-      // With web at x 2, front's zone ends at x 5, where back's starts.
       const touching = layoutOf({ ...layout.structures, web: at(2, 0) });
       const problems = layoutProblems(mapOf(data), touching);
 
@@ -211,7 +209,6 @@ describe("placement and zones", () => {
           layoutOf({})
         ).layout;
 
-        // Members arrive one at a time, as when an agent grows a map.
         const additions = [
           structure("a4", "a"),
           structure("b4", "b"),
@@ -251,7 +248,6 @@ describe("placement and zones", () => {
             (zone) => zone.group.id === added.group
           );
 
-          // Next to its zone means within one slot of the zone's edge.
           if (Option.isSome(own)) {
             assert.isTrue(
               footprintsOverlap(grow(own.value.box, 4), spot),
@@ -283,7 +279,6 @@ describe("placement and zones", () => {
       const { a2 } = placed.structures;
 
       assert.isDefined(a2);
-      // b1 sits to the right of a1, so a2 goes anywhere but further right.
       assert.isAtMost(a2.x + a2.w, 2, "a2 grows a's zone towards b1");
       assertSeparate(parts, placed);
     })

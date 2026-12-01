@@ -43,8 +43,6 @@ import { fixture } from "./fixture-maps.ts";
 import { layoutProblems } from "./layout-problems.ts";
 import { asOf, changedAs, changedOf, unwrap } from "./review-helpers.ts";
 
-// Seam 3: the pure functions behind structure proposals, with plain data.
-
 const at = "2026-11-01T09:00:00.000Z";
 
 const structure = (
@@ -147,7 +145,6 @@ const world = { data, layout };
 const proposed = (change: StructureChange) =>
   proposedMap({ proposals: withStructures(["p1", change]), state });
 
-/** The structures the first chapter reveals in the proposed map. */
 const revealedFirst = (
   shown: ReturnType<typeof proposedMap>
 ): ReadonlyArray<string> =>
@@ -156,7 +153,6 @@ const revealedFirst = (
     onSome: ({ reveals }) => reveals,
   });
 
-/** The structures the proposal `id` touches. */
 const touchedBy = (
   shown: ReturnType<typeof proposedMap>,
   id: string
@@ -166,7 +162,6 @@ const touchedBy = (
     onSome: ({ structures }) => structures,
   });
 
-/** The first structure proposal's change, which must be an add. */
 const addedBy = (proposals: Proposals) => {
   const change = proposals.structures?.[0]?.change;
 
@@ -175,7 +170,6 @@ const addedBy = (proposals: Proposals) => {
   return change?.action === "add" ? change : add;
 };
 
-/** The structure item in a revision's accepted list. */
 const structureEntry = (entries: ReadonlyArray<AcceptedItem>) => {
   const entry = Arr.findFirst(entries, ({ kind }) => kind === "structure");
 
@@ -187,7 +181,6 @@ const structureEntry = (entries: ReadonlyArray<AcceptedItem>) => {
 const targetOf = (entry: AcceptedItem) =>
   "target" in entry && "id" in entry.target ? entry.target.id : "";
 
-/** What `build` does: a structure with no saved position is placed. */
 const placedLike = (nextData: MapData, saved: Layout): Layout => ({
   ...saved,
   structures: {
@@ -242,7 +235,6 @@ const breakageWithout = (patch: Partial<MapData>) =>
 
 const decodeChange = Schema.decodeUnknownResult(StructureChange);
 
-/** A placement the add form could send, for the cap test. */
 interface Spot {
   readonly d: number;
   readonly w: number;
@@ -252,7 +244,6 @@ interface Spot {
 
 const addAt = (spot: Spot) => decodeChange({ ...add, at: spot });
 
-/** The batch of adds `ids` names, frozen, with item ids `p-<id>`. */
 const frozenAddsOf = (ids: ReadonlyArray<string>): Proposals => {
   const changes = Arr.map(ids, (id): readonly [string, StructureChange] => [
     `p-${id}`,
@@ -264,7 +255,6 @@ const frozenAddsOf = (ids: ReadonlyArray<string>): Proposals => {
   return unwrap(freezeOpen({ at, proposals: open })).proposals;
 };
 
-/** How far a spot is from the left edge of group g2's structure b, by taxicab. */
 const distanceFromB = (spot: Spot) => Math.abs(spot.x - 8) + Math.abs(spot.y);
 
 const distanceFrom = (spot: Spot, x: number) =>
@@ -284,7 +274,6 @@ describe("the proposed map, for each structure action", () => {
     assert.strictEqual(made?.group, "g2");
     assert.strictEqual(made?.status, "planned");
     assert.deepStrictEqual(shown.state.layout.structures["new-1"], add.at);
-    // Chapter data is left alone: the page shows a proposed add in every chapter.
     assert.notInclude(revealedFirst(shown), "new-1");
     assert.deepStrictEqual([...shown.structures], ["new-1"]);
     assert.deepStrictEqual([...touchedBy(shown, "p1")], ["new-1"]);
@@ -885,13 +874,11 @@ describe("the prompt line", () => {
 });
 
 describe("dropping a structure into a zone", () => {
-  // g1 holds a (0,0) and b (4,0); g2 holds c (8,0). Zones reach 1 past them.
   it("proposes the other group when the footprint's centre is in its zone", () => {
     assert.deepStrictEqual(droppedAt("a", 8, 0), Option.some("g2"));
   });
 
   it("proposes nothing for a drop in the structure's own zone", () => {
-    // b is a's only neighbour; its zone covers x 3 to 7.
     assert.deepStrictEqual(droppedAt("a", 4, 0), Option.none());
     assert.deepStrictEqual(droppedAt("a", 3, 0), Option.none());
   });
@@ -901,7 +888,6 @@ describe("dropping a structure into a zone", () => {
   });
 
   it("is not stretched by the dropped structure itself", () => {
-    // c is alone in g2: with c gone, g2 has no zone to land in.
     assert.deepStrictEqual(droppedAt("c", 8, 0), Option.none());
     assert.deepStrictEqual(droppedAt("b", 8, 0), Option.some("g2"));
   });
@@ -1029,7 +1015,6 @@ describe("--as", () => {
 
     assert.include(Result.merge(refused), "item p-n1");
 
-    // The same item may be given its verdict again.
     const again = recordVerdict({
       id: "p-n1",
       proposals: first,
@@ -1052,7 +1037,6 @@ describe("the structures a batch is frozen against", () => {
 
     assert.deepStrictEqual(frozen.batches?.[0]?.structures, ["a", "b"]);
 
-    // "a" is on the frozen list, so --as a is refused whatever else is passed.
     const refused = recordVerdict({
       accepted: noKnownIds,
       id: "p1",
@@ -1062,7 +1046,6 @@ describe("the structures a batch is frozen against", () => {
 
     assert.include(Result.merge(refused), "already has");
 
-    // An id that is not on it is allowed, even if the caller's set has it.
     const allowed = recordVerdict({
       accepted: { ...noKnownIds, structure: new Set(["fresh"]) },
       id: "p1",
@@ -1080,7 +1063,6 @@ describe("the structures a batch is frozen against", () => {
 
     assert.isUndefined(frozen.batches?.[0]?.structures);
 
-    // With no list in the batch, the caller's set is what --as is checked against.
     const refused = recordVerdict({
       accepted: { ...noKnownIds, structure: new Set(["b"]) },
       id: "p1",
@@ -1092,7 +1074,6 @@ describe("the structures a batch is frozen against", () => {
   });
 });
 
-/** A map with three groups in a row, each a zone with room between. */
 const rowData: MapData = {
   ...data,
   chapters: [],
@@ -1193,7 +1174,6 @@ const spotFor = (group: string, mapData = rowData, map = rowLayout) =>
     shape: "box",
   });
 
-/** How many times `turns` pauses before it gives its answer. */
 const pausesOf = <A>(turns: Turns<A>) => {
   let pauses = 0;
 
@@ -1220,8 +1200,6 @@ describe("the default spot for a new structure", () => {
           })
         );
 
-        // The first spot tried draws each chapter of the map with the new
-        // structure in it, and of the map before.
         assert.isAtLeast(pauses, 2 * map.data.chapters.length);
       })
   );
@@ -1236,7 +1214,6 @@ describe("the default spot for a new structure", () => {
         (other) => !footprintsOverlap(spot, other)
       )
     );
-    // Beside g2's zone: nearer to b than to a or c.
     assert.isBelow(distanceFromB(spot), distanceFrom(spot, 0));
     assert.isBelow(distanceFromB(spot), distanceFrom(spot, 16));
   });
@@ -1258,8 +1235,6 @@ describe("the default spot for a new structure", () => {
   });
 
   it("takes the spot that adds the fewest warnings when none adds nothing, and says how many", () => {
-    // Four other groups hem g1 in on every side, so any spot beside a
-    // stretches g1's zone over at least one of theirs.
     const walls = ["g2", "g3", "g4", "g5"];
 
     const walled: MapData = {
@@ -1298,7 +1273,6 @@ describe("the default spot for a new structure", () => {
 const lineOf = ({ message, path }: { message: string; path: string }) =>
   `${path}: ${message}`;
 
-/** What `check` reports for the map with a new box in `group` at `spot` that it didn't before. */
 const newWarnings = ({
   group,
   map,

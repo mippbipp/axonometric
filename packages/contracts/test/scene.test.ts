@@ -54,10 +54,6 @@ import {
   segmentDistance,
 } from "./screen-geometry.ts";
 
-/**
- * Whether a leg along x and a leg along y cross: each passes strictly
- * through the other's span. Legs that only meet at an end don't cross.
- */
 const legsCross = (a: Leg, b: Leg) => {
   const [across, down] = a.start.y === a.end.y ? [a, b] : [b, a];
 
@@ -97,7 +93,6 @@ interface Span {
   readonly to: number;
 }
 
-/** Whether two spans share more than a half unit, room for a straight leg. */
 const spansShare = (a: Span, b: Span) =>
   Math.max(a.from, b.from) + 0.5 <= Math.min(a.to, b.to) - 0.5;
 
@@ -107,11 +102,6 @@ const alongX = ({ w, x }: Placement): Span => ({ from: x, to: x + w });
 
 const alongY = ({ d, y }: Placement): Span => ({ from: y, to: y + d });
 
-/**
- * The fewest bends any right-angled route between two footprints needs
- * with nothing in the way: 1 when they're apart on both axes, 0 when a
- * straight leg fits between them, and 2 otherwise.
- */
 const fewestBends = (a: Placement, b: Placement) => {
   const apartX = apart(alongX(a), alongX(b));
   const apartY = apart(alongY(a), alongY(b));
@@ -127,7 +117,6 @@ const fewestBends = (a: Placement, b: Placement) => {
   return straight ? 0 : 2;
 };
 
-/** One hop routed on its own around the revealed structures. */
 const alone = (
   { data, layout }: { readonly data: MapData; readonly layout: Layout },
   revealed: ReadonlySet<string>,
@@ -142,21 +131,8 @@ const alone = (
   return routes[id]?.points ?? [];
 };
 
-/** How far a bend may sit outside its route's area, in grid units. */
 const strayLimit = 3;
 
-/**
- * Hops in chapter 1 of the pipeline map allowed to bend outside their area,
- * and why. Each entry is checked: the test fails once a route with at most
- * two bends could stay inside the area, so the exception can't outlive its
- * reason.
- *
- * - h-upstream-updater: every 2-bend route that stays inside its area runs
- *   under main or through Updater's name tag. It bends 1.18 units outside.
- * - h-main-updater: on its own it stays inside its area, but beside
- *   h-upstream-updater no pair of routes that don't cross keeps both
- *   inside. It bends 0.74 units outside.
- */
 const chapterOneExceptions = new Set(["h-upstream-updater", "h-main-updater"]);
 
 const hopOf = (data: MapData, id: string) => {
@@ -183,7 +159,6 @@ const areaOf = (
     { placement: placementOf(layout, hop.to), shape: shapeOf(data, hop.to) }
   );
 
-/** How far a route's furthest bend sits outside its area, in grid units. */
 const strayOf = (
   map: { readonly data: MapData; readonly layout: Layout },
   hop: { readonly from: string; readonly to: string },
@@ -199,7 +174,6 @@ const strayOf = (
   );
 };
 
-/** The points on a footprint's edges, on half units. */
 const edgePointsOf = ({ d, w, x, y }: Placement): ReadonlyArray<GridPoint> => [
   ...Arr.flatMap(Arr.range(0, w * 2), (step) => [
     { x: x + step / 2, y },
@@ -211,14 +185,12 @@ const edgePointsOf = ({ d, w, x, y }: Placement): ReadonlyArray<GridPoint> => [
   ]),
 ];
 
-/** Whether a leg leaves a footprint's edge outwards. */
 const leaves = (point: GridPoint, next: GridPoint, box: Placement) =>
   (point.x === box.x && next.x < box.x) ||
   (point.x === box.x + box.w && next.x > box.x + box.w) ||
   (point.y === box.y && next.y < box.y) ||
   (point.y === box.y + box.d && next.y > box.y + box.d);
 
-/** Whether a leg runs through a footprint's inside or along its edge. */
 const legTouches = (leg: Leg, box: Placement) => {
   const left = Math.min(leg.start.x, leg.end.x);
   const right = Math.max(leg.start.x, leg.end.x);
@@ -233,20 +205,12 @@ const legTouches = (leg: Leg, box: Placement) => {
   );
 };
 
-/** Whether a leg's line on screen runs through a name tag. */
 const legCrossesTag = (leg: Leg, tag: ScreenRect) =>
   crossesPolygon(
     { end: project(leg.end), start: project(leg.start) },
     rectCorners(tag)
   );
 
-/**
- * The least stray any route with at most two bends could have: leaving its
- * source squarely, entering its target squarely, and keeping off every
- * other revealed footprint, off the ends' footprints after its first leg
- * and before its last, and off every revealed name tag. Infinity when no
- * such route exists.
- */
 const clearRoutes = (
   map: { readonly data: MapData; readonly layout: Layout },
   hop: { readonly from: string; readonly to: string },
@@ -307,10 +271,6 @@ const clearRoutes = (
   return Arr.filter(candidates, clear);
 };
 
-/**
- * The least stray any route with at most two bends could have, clear of
- * every revealed box and name tag. Infinity when no such route exists.
- */
 const fewestStrayClear = (
   map: { readonly data: MapData; readonly layout: Layout },
   hop: { readonly from: string; readonly to: string },
@@ -323,7 +283,6 @@ const fewestStrayClear = (
     )
   );
 
-/** Whether two routes share a half-unit step anywhere. */
 const shareStep = (
   a: ReadonlyArray<GridPoint>,
   b: ReadonlyArray<GridPoint>
@@ -333,11 +292,6 @@ const shareStep = (
   return Arr.some(stepsOf(b), (step) => first.has(step));
 };
 
-/**
- * The least of the two strays that a pair of clear routes with at most two
- * bends each, neither crossing nor sharing a step with the other, could
- * have. Infinity when no such pair exists.
- */
 const fewestPairStray = (
   map: { readonly data: MapData; readonly layout: Layout },
   hops: readonly [
@@ -348,7 +302,6 @@ const fewestPairStray = (
 ) => {
   const [first, second] = hops;
 
-  // Inside the area is all that matters, so keep the routes that are.
   const inside = (hop: (typeof hops)[number]) =>
     Arr.filter(
       clearRoutes(map, hop, revealed),
@@ -365,11 +318,6 @@ const fewestPairStray = (
 const distance = (a: ScreenPoint, b: ScreenPoint) =>
   Math.hypot(a.sx - b.sx, a.sy - b.sy);
 
-/**
- * How far a line is from a rect on screen: 0 when the line runs into it.
- * A segment that misses a rect is nearest it at one of its own ends or at
- * one of the rect's corners.
- */
 const rectGap = (points: ReadonlyArray<ScreenPoint>, rect: ScreenRect) => {
   const box = rectCorners(rect);
 
@@ -379,7 +327,6 @@ const rectGap = (points: ReadonlyArray<ScreenPoint>, rect: ScreenRect) => {
   const gaps = Arr.flatMap(points.slice(1), (b, at) => {
     const a = points[at] ?? b;
 
-    // Sample the segment so one that passes right through counts as 0.
     const through = Arr.some(Arr.range(0, 100), (step) =>
       inside({
         sx: a.sx + ((b.sx - a.sx) * step) / 100,
@@ -404,7 +351,6 @@ const rectGap = (points: ReadonlyArray<ScreenPoint>, rect: ScreenRect) => {
   return Math.min(...gaps);
 };
 
-/** How far a point sits from the segment between `a` and `b`. */
 const offSegment = (point: ScreenPoint, a: ScreenPoint, b: ScreenPoint) => {
   const length = distance(a, b);
 
@@ -415,26 +361,9 @@ const offSegment = (point: ScreenPoint, a: ScreenPoint, b: ScreenPoint) => {
   return Math.abs(across);
 };
 
-// The pipeline map routes 29 hops for each of its eight chapters, and some
-// tests search every short route for comparison: a few seconds each, more
-// when the browser tests run alongside.
-
 const clashKey = ({ between: [first, second] }: SceneClash) =>
   `${first} × ${second}`;
 
-/**
- * Clashes a fixture draws on purpose, by fixture and chapter. Each is
- * checked both ways: any other clash fails, and so does an allowed one
- * that's no longer drawn.
- *
- * - crowded, chapter c-all, Iso view: the north and west walls' boxes are
- *   drawn over the vault's box. The walls stand half a unit from the vault
- *   so that no route can reach it without running under one, which is what
- *   the map is for, and at that distance their iso boxes overlap the
- *   vault's on screen.
- * - shapes, Iso view: two boxes stand on the name tags in front of them.
- *   The map packs its boxes tight, and `check` warns about both tags.
- */
 const allowedClashes: ReadonlyMap<string, ReadonlyArray<string>> = new Map([
   ["crowded c-all iso", ["box:north × box:vault", "box:west × box:vault"]],
   ["shapes all iso", ["box:document × tag:job", "box:store × tag:cards"]],
@@ -482,8 +411,6 @@ describe("scene", () => {
                 where
               );
 
-              // Each allowed clash must still happen, so none outlives its
-              // reason.
               assert.deepStrictEqual(
                 Arr.filter(allowed, (clash) => !clashes.includes(clash)),
                 [],
@@ -508,8 +435,6 @@ describe("scene", () => {
           view: "plan",
         });
 
-        // One scale for the whole map, read off the server's width. The
-        // server is a plain box, drawn as its footprint exactly.
         const server = Arr.findFirst(
           scene.structures,
           ({ structure }) => structure.id === "server"
@@ -521,7 +446,6 @@ describe("scene", () => {
 
         assert.isAbove(scale, 0);
 
-        /** A ground rectangle drawn flat: its corners clockwise from the top left. */
         const flat = ({ d, w, x, y }: Placement) => [
           { sx: x * scale, sy: y * scale },
           { sx: (x + w) * scale, sy: y * scale },
@@ -534,7 +458,6 @@ describe("scene", () => {
           flat(placementOf(layout, "server"))
         );
 
-        // Other shapes may overhang their footprint, the same on every side.
         for (const { outline, structure } of scene.structures) {
           const { d, w, x, y } = placementOf(layout, structure.id);
           const by = x - (outline[0]?.sx ?? 0) / scale;
@@ -652,7 +575,6 @@ describe("scene", () => {
             `${hop.hop.id} ends off its target`
           );
           assert.isBelow(offSegment(head.base, before, head.tip), 1e-6);
-          // Every arrowhead is 10 px long.
           assert.closeTo(distance(head.base, head.tip), 10, 1e-6);
         }
       })
@@ -708,7 +630,6 @@ describe("scene", () => {
         p.y + p.d,
       ]);
 
-      // Zones reach one unit past their structures; routes may go two more.
       const margin = 3;
 
       for (const route of Rec.values(
@@ -773,7 +694,6 @@ describe("scene", () => {
             assert.isDefined(first);
             assert.isDefined(last);
 
-            // The cap: half as long again as the ends are apart, plus a unit.
             const ends =
               Math.abs(last.x - first.x) + Math.abs(last.y - first.y);
 
@@ -806,7 +726,6 @@ describe("scene", () => {
             revealed: chapter.revealed,
           });
 
-          // Every end on every box, with the edge it leaves or enters by.
           const ends = Arr.flatMap(data.hops, (hop) => {
             const route = routes[hop.id];
             const [first] = route?.points ?? [];
@@ -878,9 +797,6 @@ describe("scene", () => {
           assert.isAtMost(bendsOf(route.points), 2, id);
 
           if (chapterOneExceptions.has(id)) {
-            // The exception holds only while nothing better exists: no
-            // clear route on its own, or no non-crossing pair with the
-            // other hop, stays inside.
             const others = Arr.filter(routes, ([other]) => other !== id);
 
             const onItsOwn = fewestStrayClear(
@@ -961,8 +877,6 @@ describe("scene", () => {
               const fewest = fewestBends(source, target);
               const bends = bendsOf(route.points);
 
-              // A revealed box in the way can force more: check that
-              // the hop on its own, around the same boxes, needs them too.
               const forced = bendsOf(
                 alone({ data, layout }, chapter.revealed, hop.id)
               );
@@ -980,7 +894,6 @@ describe("scene", () => {
   }
 });
 
-/** A one-group map with 2×2 boxes at `placements` and route overrides. */
 const groundMap = (
   placements: Readonly<Record<string, GridPoint>>,
   hops: ReadonlyArray<{
@@ -1023,7 +936,6 @@ const groundMap = (
   return { data, layout, revealed: new Set(ids) };
 };
 
-/** The ground clashes of a map's scene in each view, as `a × b` keys. */
 const groundClashesOf = (map: ReturnType<typeof groundMap>) =>
   Arr.map(views, (view) => {
     const clashes = sceneClashes(sceneOf({ ...map, view }));
@@ -1034,11 +946,9 @@ const groundClashesOf = (map: ReturnType<typeof groundMap>) =>
     );
   });
 
-/** What `check` warns about a map, by message. */
 const warningsOf = (map: ReturnType<typeof groundMap>) =>
   Arr.map(layoutProblems(map.data, map.layout), ({ message }) => message);
 
-/** The warning `check` gives in each view for a clash between two things. */
 const drawnOver = (first: string, second: string) =>
   Arr.map(
     ["", " in Plan view"],
@@ -1058,8 +968,6 @@ describe("the scene cache", () => {
         assert.isDefined(second);
         assert.isDefined(third);
 
-        // Two hops named "a" and "b", and one named "a,b", join to the same
-        // text, so a key that joins ids would hand one set the other's scene.
         const renamed: MapData = {
           ...data,
           hops: [
@@ -1161,8 +1069,6 @@ describe("the scene cache", () => {
 describe("ground clashes", () => {
   it.effect("reports a route that touches another box's corner", () =>
     Effect.sync(() => {
-      // The route turns on m's corner at (4, 0) without running along or
-      // under m, so only the outline check sees it.
       const map = groundMap(
         { a: { x: 0, y: 0 }, b: { x: 8, y: 0 }, m: { x: 4, y: 0 } },
         [{ from: "a", id: "h", to: "b" }],
@@ -1213,7 +1119,6 @@ describe("ground clashes", () => {
 
   it.effect("reports a route that lies along a zone's outline", () =>
     Effect.sync(() => {
-      // The zone reaches one unit past the boxes, to y = -1.
       const map = groundMap(
         { a: { x: 0, y: 0 }, b: { x: 6, y: 0 } },
         [{ from: "a", id: "h", to: "b" }],
@@ -1238,8 +1143,6 @@ describe("ground clashes", () => {
     "draws two hops' overrides that share a stretch in lanes of their own",
     () =>
       Effect.sync(() => {
-        // Two hops between different pairs share a stretch at y = 5.
-        // Overrides keep their points, so the scene draws them as they are.
         const map = groundMap(
           {
             a: { x: 0, y: 0 },
@@ -1271,13 +1174,10 @@ describe("ground clashes", () => {
           Arr.map(sceneOf({ ...map, view }).hops, ({ points }) => points)
         );
 
-        // The scene gives each its own lane, so the lines don't coincide.
         for (const clashes of groundClashesOf(map)) {
           assert.notInclude(clashes, "route:one × route:two");
         }
 
-        // Two's first bend, at (5, 5), and one's second, at (11, 5), each lie
-        // on the other's line on the ground. Drawn, they sit off it.
         for (const [one, two] of lanes) {
           assert.isDefined(one);
           assert.isDefined(two);
@@ -1359,8 +1259,6 @@ describe("ground clashes", () => {
             assert.isBelow(lineDistance(edge, tip), 1e-6, view);
           }
 
-          // The lines keep apart wherever they run side by side: each of
-          // one's corners sits off the other's line, except where they cross.
           for (const [line, other] of [
             [main, upstream],
             [upstream, main],
@@ -1378,7 +1276,6 @@ describe("ground clashes", () => {
   );
 });
 
-/** Whether a point is inside a convex polygon, edges excluded. */
 const insidePolygon = (
   polygon: ReadonlyArray<ScreenPoint>,
   point: ScreenPoint
@@ -1397,16 +1294,11 @@ const insidePolygon = (
   );
 };
 
-/** One arrowhead: its tip, the way it points, and the edge it is on. */
 interface Head {
   readonly along: ScreenPoint;
   readonly tip: ScreenPoint;
 }
 
-/**
- * How far apart two heads' tips are across the direction the first points,
- * the part of the gap square to it.
- */
 const acrossGap = (first: Head, second: Head) =>
   Math.abs(
     (second.tip.sx - first.tip.sx) * first.along.sy -
@@ -1418,8 +1310,6 @@ describe("arrowheads", () => {
     "keep a head width plus 3 px apart across their direction on one edge, on every fixture, in the Iso view",
     () =>
       Effect.gen(function* () {
-        // The zoom that fits chapter 8 in a 1780×1020 window is 0.76; 0.4 is
-        // the least a map is shown at, so heads must clear each other there.
         const fit = 0.4;
         const need = 2 * arrowHalfWidth * fit + 3;
         const closest: Array<{ readonly gap: number; readonly where: string }> =
@@ -1446,7 +1336,6 @@ describe("arrowheads", () => {
               view: "iso",
             });
 
-            // Each head: its tip, its direction, and the edge it is on.
             const heads = Arr.flatMap(hops, ({ hop, points, route }) => {
               const tip = points.at(-1);
               const before = points.at(-2);
@@ -1527,9 +1416,6 @@ describe("arrowheads", () => {
                 ({ outline }) => outline
               );
 
-              // A solid head is drawn under every box, so it shows only
-              // where no box's outline covers its middle. The faint heads
-              // are the hidden stretches that reach the end.
               const wrong = Arr.flatMap(scene.hops, (hop) => {
                 const head = arrowheadOf(hop.points);
 
@@ -1581,8 +1467,6 @@ describe("arrowheads", () => {
         assert.isDefined(one);
         assert.isDefined(two);
 
-        // The router keeps the heads apart, so move the second hop's last
-        // leg 2 px from the first's, where the heads overlap.
         const [tip, before] = [one.points.at(-1), one.points.at(-2)];
 
         assert.isDefined(tip);
@@ -1623,7 +1507,6 @@ describe("arrowheads", () => {
       Effect.gen(function* () {
         const { data, layout } = yield* fixture("flake-pipeline");
 
-        // The scale that fits chapter 8 in a 1780×1020 window.
         const fit = { iso: 0.76, plan: 0.5 };
 
         for (const view of views) {

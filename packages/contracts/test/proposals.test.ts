@@ -38,7 +38,6 @@ const accepted: Layout = {
 
 const at = (x: number, y: number) => ({ x, y });
 
-/** A move of one structure to the `[x, y]` in `to`. */
 const move = (
   id: string,
   structureId: string,
@@ -55,7 +54,6 @@ const move = (
   ],
 });
 
-/** A resize of one structure to the `[w, d]` in `size`. */
 const resize = (
   id: string,
   structureId: string,
@@ -82,7 +80,6 @@ const structure = (id: string): Structure => ({
 
 const hops = [{ from: "a", id: "h-ab", to: "b" }];
 
-/** Ids the layout doesn't place: one it lacks, and prototype keys. */
 const unplacedIds = [
   "gone",
   "__proto__",
@@ -95,7 +92,6 @@ const decode = Schema.decodeUnknownResult(Proposals, {
   onExcessProperty: "error",
 });
 
-/** Whether `layoutRefusal` refuses going from `before` to `after`. */
 const refused = (
   before: ReadonlyArray<LayoutChange>,
   after: ReadonlyArray<LayoutChange>,
@@ -108,7 +104,6 @@ const file = (layout: ReadonlyArray<LayoutChange>, format = 1) => ({
   revision: 0,
 });
 
-/** Whether a file holding `layout`, any JSON, decodes. */
 const decodesRaw = (layout: ReadonlyArray<object>) =>
   Result.isSuccess(decode({ format: 1, layout, revision: 0 }));
 
@@ -200,7 +195,6 @@ const reroute = (
   target: { id: "h-ab", kind: "hop" },
 });
 
-/** A staircase: right half a unit, down half a unit, and so on. */
 const staircase = (count: number) =>
   Arr.makeBy(count, (index) => ({
     x: Math.ceil(index / 2) / 2,
@@ -330,9 +324,7 @@ describe("rerouting", () => {
   it("refuses moving a structure off the end of an override, but not a move that keeps it on", () => {
     const routed: Layout = { ...accepted, routes: { "h-ab": via } };
 
-    // The route starts at (2, 1). a at y 2–4 leaves that point off its edge.
     assert.isTrue(refused([], [move("m1", "a", [0, 2])], routed));
-    // At y 0.5–2.5 the point is still on a's +x edge.
     assert.isFalse(refused([], [move("m1", "a", [0, 0.5])], routed));
   });
 
@@ -350,7 +342,6 @@ describe("rerouting", () => {
       routes: { "h-ab": [{ x: 1, y: 1 }, ...via.slice(1)] },
     };
 
-    // Its start is off a already. b at y 0.5–2.5 keeps the end on b's edge.
     assert.isFalse(refused([], [move("m1", "b", [4, 0.5])], off));
   });
 
@@ -611,10 +602,6 @@ const groupMoveTo = (to: readonly [number, number]): LayoutChange => ({
   ],
 });
 
-/**
- * A frozen batch of `frozen`, with `open` waiting to be accepted. Hop "a"
- * shares its id with structure "a".
- */
 const waitingOn = (frozen: LayoutChange, open: LayoutChange): P => ({
   batches: [
     {
@@ -641,7 +628,6 @@ const rerouteA = (id: string): LayoutChange => ({
 
 describe("accepting next to a frozen change of the same id", () => {
   it("tells a structure and a hop with the same id apart", () => {
-    // The frozen move keeps a's +x edge under the route's start at (2, 1).
     const refusal = acceptRefusal({
       hops: hopA,
       ids: "all",
@@ -679,7 +665,6 @@ describe("moving a group", () => {
   };
 
   it("is refused when a member would land on a structure outside the group", () => {
-    // Moving a and b right by 4 puts b on c.
     assert.isTrue(refused([], [groupMoveTo([4, 0])], grouped));
   });
 
@@ -832,8 +817,6 @@ describe("refusing layout changes", () => {
   });
 
   it("refuses a discard that puts a structure back on a pending footprint, naming the other change", () => {
-    // a moved away, then b moved into a's old place. Discarding a's move
-    // would put it back on b.
     const before = [move("m1", "a", [0, 8]), move("m2", "b", [0, 0])];
 
     const refusal = layoutRefusal({
@@ -984,7 +967,6 @@ describe("a hop's name", () => {
   });
 });
 
-/** The authors of the changes in a proposals file holding `layout`, or the failure. */
 const authors = (layout: ReadonlyArray<object>) =>
   Result.map(decode({ format: 1, layout, revision: 0 }), (decoded) =>
     Arr.map(decoded.layout, ({ by }) => by)

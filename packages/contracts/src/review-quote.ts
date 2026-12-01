@@ -19,7 +19,6 @@ export const quoteText = (text: string): string =>
     Str.replaceAll("\u2029", String.raw`\u2029`)
   );
 
-/** `text` on one line, cut to `limit` characters. */
 export const oneLine: {
   (limit: number): (text: string) => string;
   (text: string, limit: number): string;
@@ -29,10 +28,6 @@ export const oneLine: {
   return flat.length <= limit ? flat : `${Str.slice(0, limit - 1)(flat)}…`;
 });
 
-/**
- * `base` with the verdict's reason, and `changed: true` when the agent took
- * the item in another form. How a kind records an accepted item.
- */
 export const decorate: {
   (
     verdict: Verdict

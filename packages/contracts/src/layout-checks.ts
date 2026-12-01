@@ -33,7 +33,6 @@ export const finished = <A>(turns: Turns<A>): A => {
   }
 };
 
-/** A structure and where the layout puts it. */
 export interface PlacedStructure {
   readonly placement: Placement;
   readonly structure: Structure;
@@ -80,7 +79,6 @@ export const spanOf: {
   };
 });
 
-/** Whether `a`'s name tag is drawn over `b`'s box in the Iso view. */
 export const tagCovers: {
   (b: PlacedStructure): (a: PlacedStructure) => boolean;
   (a: PlacedStructure, b: PlacedStructure): boolean;
@@ -124,13 +122,10 @@ const coveredTags = (placed: ReadonlyArray<PlacedStructure>) =>
     )
   );
 
-/** What `overlappingZones` looks at: the map, and optionally one chapter's drawing. */
 interface ZoneCheck {
   readonly data: MapData;
   readonly layout: Layout;
-  /** The structures the chapter has revealed; every structure when left out. */
   readonly revealed?: ReadonlySet<string>;
-  /** Where the zones are, such as ` in chapter "c-all"`. */
   readonly where?: string;
 }
 
@@ -180,7 +175,6 @@ const quotedList = (ids: ReadonlyArray<string>) =>
     ", "
   );
 
-/** The warnings about one hop's route, if it runs under a box or too far. */
 const routeWarnings = (
   hop: MapData["hops"][number],
   route: HopRoute
@@ -233,14 +227,12 @@ export const onOutline: {
   return (onX && withinY) || (onY && withinX);
 });
 
-/** A hop's id and the structures at its ends. */
 export interface HopEnds {
   readonly from: string;
   readonly id: string;
   readonly to: string;
 }
 
-/** A route override with an end off its footprint, and the problem it makes. */
 export interface OffEnd {
   readonly end: "first" | "last";
   readonly hop: HopEnds;
@@ -292,7 +284,6 @@ export const offEndFindings: {
     })
 );
 
-/** The errors `offEndFindings` finds. */
 export const offEndOverrides: {
   (layout: Layout): (hops: ReadonlyArray<HopEnds>) => ReadonlyArray<MapProblem>;
   (hops: ReadonlyArray<HopEnds>, layout: Layout): ReadonlyArray<MapProblem>;
@@ -375,42 +366,25 @@ const describeThing = (thing: string) => {
   return `${name} "${Arr.join(rest, ":")}"`;
 };
 
-/** What the footprint and name tag checks cover between them, by view. */
 const structureParts: Readonly<Record<View, ReadonlySet<string>>> = {
   iso: new Set(["box", "tag", "chip"]),
   plan: new Set(["box", "chip"]),
 };
 
-/**
- * Whether the older checks already warn about a clash. In the Iso view,
- * boxes, tags and chips drawn over each other come from overlapping
- * footprints or a tag on a box, which `overlaps` and `coveredTags` report.
- * Those checks measure the Iso view's tags, so in Plan view only boxes and
- * chips drawn over each other count as covered: they come from overlapping
- * footprints.
- */
 const coveredElsewhere = (view: View, first: string, second: string) =>
   structureParts[view].has(kindOf(first)) &&
   structureParts[view].has(kindOf(second));
 
-/** How a warning names the view it's about. The Iso view goes unnamed. */
 const viewNames: Readonly<Record<View, string>> = {
   iso: "",
   plan: " in Plan view",
 };
 
-/**
- * Which views `check` warns about hidden hop labels in. Plan view holds
- * every label to the strict rule, so a hidden one means the layout lacks
- * room. The Iso view lets a label sit nearer another route than its own to
- * save it, and still hides many labels, so it isn't held to this.
- */
 const labelsChecked: Readonly<Record<View, boolean>> = {
   iso: false,
   plan: true,
 };
 
-/** Every half-unit step a route takes, as order-free keys. */
 const stepKeysOf = (points: ReadonlyArray<GridPoint>) =>
   new Set(
     Arr.flatMap(points, (start, index) => {
@@ -433,12 +407,6 @@ const stepKeysOf = (points: ReadonlyArray<GridPoint>) =>
     })
   );
 
-/**
- * A finding for each labelled hop whose label the scene leaves out in a view
- * `check` holds to the label rule, keyed so it is reported once per hop and
- * view across chapters. A faded hop has no label by design, so it doesn't
- * warn.
- */
 const hiddenLabelFindings = ({
   scene,
   view,
@@ -446,7 +414,6 @@ const hiddenLabelFindings = ({
 }: {
   readonly scene: Scene;
   readonly view: View;
-  /** Where the scene is, such as ` in chapter "c-all"`. */
   readonly where: string;
 }): ReadonlyArray<ChapterFinding> => {
   if (!labelsChecked[view]) {
@@ -468,12 +435,6 @@ const hiddenLabelFindings = ({
   }));
 };
 
-/**
- * Warnings for two routes that run along the same segment, where at least
- * one is a route override. The router keeps its own routes apart, so only
- * an override can land on top of another route, and then the two hops read
- * as one line.
- */
 const sharedSegments = (
   data: MapData,
   routes: Readonly<Record<string, HopRoute>>
@@ -512,11 +473,6 @@ const sharedSegments = (
   );
 };
 
-/**
- * A finding for each clash in each view's scene of one chapter, except
- * those the older checks cover. The key holds the view as well as the pair,
- * so a pair that clashes in both views warns in both.
- */
 const clashFindings = ({
   clashes,
   where,
@@ -525,7 +481,6 @@ const clashFindings = ({
     readonly clashes: ReadonlyArray<SceneClash>;
     readonly view: View;
   }>;
-  /** Where the clashes are, such as ` in chapter "c-all"`. */
   readonly where: string;
 }): ReadonlyArray<ChapterFinding> =>
   Arr.flatMap(clashes, ({ clashes: drawn, view }) =>
@@ -545,13 +500,6 @@ const clashFindings = ({
     )
   );
 
-/**
- * Warnings about each chapter's drawing, as the walkthrough draws it: hops
- * routed around the structures revealed so far, and everything else the
- * Iso view or Plan view would draw over something by the scene's overlap
- * rule (chips, zone titles, labels and routes). Each warning is reported
- * once per view, at the first chapter it shows in.
- */
 /** Where a check looks: the whole map, or one chapter's drawing. */
 export type CheckScope =
   | { readonly of: "map" }
@@ -559,11 +507,6 @@ export type CheckScope =
 
 const everyChapter: CheckScope = { of: "map" };
 
-/**
- * A warning about one chapter's drawing, and the key `check` reports it once
- * by. A warning another chapter already gave, under the same key, is left out
- * of the later chapter's report.
- */
 export interface ChapterFinding {
   readonly key: string;
   readonly problem: MapProblem;
@@ -576,10 +519,6 @@ const keyedBy =
 
 const byMessage = keyedBy(({ message }) => message);
 
-/**
- * Every warning about one chapter's drawing, each with its key, before
- * warnings repeated from earlier chapters are dropped.
- */
 const findingsOf = (
   { data, layout }: Checkable,
   { id, plays, revealed }: ChapterView,
@@ -629,9 +568,6 @@ const findingsOf = (
 
   const shared = byMessage(sharedSegments(data, routes));
 
-  // A zone fits the structures revealed so far. `check` leaves this to the
-  // whole map's zones; a proposal to a chapter is judged by the zones that
-  // chapter draws.
   const zones =
     scope.of === "map"
       ? []
@@ -640,10 +576,6 @@ const findingsOf = (
   return [...routing, ...shared, ...zones, ...clashes, ...unlabelled];
 };
 
-/**
- * The chapters' findings as `check` reports them: in chapter order, each
- * warning once, at the first chapter it shows in.
- */
 export const firstShown = (
   chapters: ReadonlyArray<ReadonlyArray<ChapterFinding>>
 ): ReadonlyArray<MapProblem> => {
@@ -673,11 +605,6 @@ const chapterWarnings = (data: MapData, layout: Layout, scope: CheckScope) => {
   );
 };
 
-/**
- * The checks of `checkMap` that look at the whole layout, not at any one
- * chapter's drawing. They don't route or draw, so they are quick. `zones` are
- * apart because a chapter judges them by the structures it has revealed.
- */
 const layoutWide = (data: MapData, layout: Layout) => {
   const placed = placedStructures(data, layout);
 
@@ -693,7 +620,6 @@ const layoutWide = (data: MapData, layout: Layout) => {
   };
 };
 
-/** The layout-wide checks of `checkMap`, in the order it reports them. */
 export const layoutWideProblems: {
   (layout: Layout): (data: MapData) => ReadonlyArray<MapProblem>;
   (data: MapData, layout: Layout): ReadonlyArray<MapProblem>;
@@ -703,12 +629,6 @@ export const layoutWideProblems: {
   return [...others, ...zones];
 });
 
-/**
- * What one chapter's drawing depends on in the layout: the placements of the
- * structures it reveals, and every route override, since the router keeps
- * clear of all of them. Two layouts with the same key draw that chapter the
- * same, so its findings carry over.
- */
 const drawnKeyOf = (layout: Layout, { revealed }: ChapterView) =>
   // oxlint-disable-next-line effecttsgo/global-json -- a cache key, never decoded
   JSON.stringify([
@@ -724,12 +644,6 @@ const byHop = Order.mapInput(
   ([hop]: readonly [string, unknown]) => hop
 );
 
-/**
- * What one chapter's drawing reads from the data: the chapter, the groups,
- * the hops and the structures it reveals. A structure no chapter reveals
- * isn't drawn, so a map with one added, such as the add form's at each spot
- * it tries, draws every chapter as the map without it does.
- */
 const drawnDataOf = (data: MapData, { id, plays, revealed }: ChapterView) =>
   // oxlint-disable-next-line effecttsgo/global-json -- a cache key, never decoded
   JSON.stringify([
@@ -740,7 +654,6 @@ const drawnDataOf = (data: MapData, { id, plays, revealed }: ChapterView) =>
     Arr.filter(data.structures, (structure) => revealed.has(structure.id)),
   ]);
 
-/** Each chapter's `drawnDataOf`, by chapter id, worked out once per data. */
 const drawnDataOfMap = new WeakMap<MapData, Map<string, string>>();
 
 const drawnDataKeyOf = (data: MapData, view: ChapterView): string => {
@@ -760,25 +673,13 @@ const drawnDataKeyOf = (data: MapData, view: ChapterView): string => {
   return made;
 };
 
-/** How many chapter drawings a `ChapterDrawings` remembers. */
 const findingsKept = 256;
 
-/**
- * Draws one chapter as `check` covers it and returns its findings, with every
- * warning keyed. See `rememberedDrawings`.
- */
 export type ChapterDrawings = (
   map: Checkable,
   view: ChapterView
 ) => ReadonlyArray<ChapterFinding>;
 
-/**
- * A `ChapterDrawings` that remembers each chapter by what it draws, of the
- * data and of the layout. A drag that moves one structure leaves the chapters
- * that don't reveal it alone, so they aren't routed or drawn again, and
- * neither are the chapters of a map that adds a structure they don't reveal.
- * `view` is a chapter of `data`, as `chapterViews` gives it.
- */
 export const rememberedDrawings = (): ChapterDrawings => {
   const cache = new Map<string, ReadonlyArray<ChapterFinding>>();
 
@@ -792,7 +693,6 @@ export const rememberedDrawings = (): ChapterDrawings => {
 
     const found = findingsOf({ data, layout }, view, everyChapter);
 
-    // The oldest drawing goes first, so a long drag doesn't keep every spot.
     if (cache.size >= findingsKept) {
       const [oldest] = cache.keys();
 
@@ -807,10 +707,8 @@ export const rememberedDrawings = (): ChapterDrawings => {
   };
 };
 
-/** The chapter drawings every check shares, whatever data it asks about. */
 const drawings = rememberedDrawings();
 
-/** `drawingProblems`, pausing after each chapter it draws. */
 const drawingProblemTurns = function* (
   data: MapData,
   layout: Layout
@@ -838,12 +736,6 @@ export const drawingProblems: {
   finished(drawingProblemTurns(data, layout))
 );
 
-/**
- * `checkMap`, for the drawing of one chapter alone: the layout-wide checks
- * of the whole map except its zones, and the routing, zone and drawing checks
- * of `chapter` as the walkthrough draws it. A proposal to a chapter is judged
- * here against the chapter the engineer is viewing, not every chapter at once.
- */
 const checkChapter = (
   map: Checkable,
   chapter: string | undefined
@@ -862,7 +754,6 @@ export interface DraggedProblem {
   readonly problem: MapProblem;
 }
 
-/** `after`'s problems, each marked `added` when `before` doesn't have it. */
 export const markedAdded: {
   (
     before: ReadonlyArray<MapProblem>
@@ -891,12 +782,6 @@ const checked = new WeakMap<
   WeakMap<Layout, ReadonlyArray<MapProblem>>
 >();
 
-/**
- * Problems with how the layout reads: the layout-wide checks, then the
- * drawing warnings. Remembered for this data and this layout, since a proposal
- * asks about the same layout before again at every change, and the drawing
- * warnings are the slow part.
- */
 const checkLayoutTurns = function* (
   data: MapData,
   layout: Layout
@@ -912,8 +797,6 @@ const checkLayoutTurns = function* (
     ...(yield* drawingProblemTurns(data, layout)),
   ];
 
-  // Looked up again, since another check may have stored this data's
-  // layouts while this one was paused.
   const byLayout = checked.get(data) ?? new WeakMap();
 
   byLayout.set(layout, found);
@@ -928,7 +811,6 @@ export interface Checkable {
   readonly layout: Layout;
 }
 
-/** `changedProblems`, pausing after each chapter it draws. */
 export const changedProblemsTurns = function* ({
   after,
   before,

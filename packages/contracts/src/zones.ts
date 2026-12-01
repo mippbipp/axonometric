@@ -3,10 +3,6 @@ import { Array as Arr } from "effect";
 import type { Layout, Placement } from "./layout.ts";
 import type { Group, MapData } from "./map-data.ts";
 
-/**
- * How far a group's zone reaches past its structures' footprints, on every
- * side.
- */
 export const zonePadding = 1;
 
 /**
@@ -21,7 +17,6 @@ export interface Zone {
   readonly members: ReadonlyArray<string>;
 }
 
-/** What `zonesOf` fits zones to. */
 export interface ZoneSource {
   readonly data: Pick<MapData, "groups" | "structures">;
   readonly layout: Layout;

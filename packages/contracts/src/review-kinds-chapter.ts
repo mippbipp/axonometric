@@ -16,15 +16,8 @@ import { plain, touchesNothing } from "./review-kind-defaults.ts";
 import type { KindSpec, Pointer } from "./review-kinds.ts";
 import { decorate, quoteText } from "./review-quote.ts";
 
-// The kind for a proposed change to one chapter's walkthrough: which
-// structures it reveals, which hops it plays and in what order. It is a
-// chapter proposal, listed apart from the diagram proposals, and it changes
-// nothing about the diagram. It is one entry of the kind table;
-// `review-kinds.ts` lists it.
-
 type ChapterItem = Extract<BatchItem, { kind: "chapter" }>;
 
-/** Said once, in the prompt and in `review`, when a batch holds a chapter item. */
 const chapterNotice =
   "A chapter item changes one chapter in data.mjs, which only you edit: its reveals or its plays. Reveals are cumulative, so a chapter may play a hop only when it or an earlier chapter has revealed both of the hop's structures; review flags the ones that don't.";
 
@@ -37,7 +30,6 @@ const chapterOf = (data: Pick<MapData, "chapters">, id: string) =>
 const noChapter = (id: string) =>
   `No chapter in data.mjs has the id "${id}", so this item has nothing to act on.`;
 
-/** What a chapter's own lists hold, as `review` prints them. */
 const chapterFacts = (chapter: Chapter, change: ChapterChange) => ({
   chapter: { id: chapter.id, ...actionOf(change).facts(chapter) },
 });
@@ -58,9 +50,6 @@ export const chapterKind: KindSpec<ChapterItem> = {
     ...map,
     data: {
       ...map.data,
-      // A hide or an unplay leaves the structure or hop in the chapter, as a
-      // proposed deletion leaves a structure on the map: the page draws it in
-      // the pending look.
       chapters: applyChapterChange({
         change,
         chapters: map.data.chapters,
@@ -101,8 +90,6 @@ export const chapterKind: KindSpec<ChapterItem> = {
       );
     }
 
-    // Reveals are cumulative and the batch's items land together, so a hop
-    // counts as revealed when any chapter change of the batch reveals it.
     const together = Arr.flatMap(siblings ?? [item], (other) =>
       other.kind === "chapter" ? [other.change] : []
     );

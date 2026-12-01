@@ -2,17 +2,11 @@ import { Array as Arr } from "effect";
 
 import type { ScreenPoint, ScreenRect, View } from "../src/index.ts";
 
-// Distances on screen the tests measure drawings with, written out here
-// rather than taken from the geometry the scene places things with, so a
-// change there can't move the checks with it.
-
-/** The farthest a hop label's box may sit from its own route, in grid units. */
 export const labelReach: Readonly<Record<View, number>> = {
   iso: 1.5,
   plan: 2.5,
 };
 
-/** A rect's corners, clockwise from the top left. */
 export const rectCorners = (rect: ScreenRect): ReadonlyArray<ScreenPoint> => [
   { sx: rect.left, sy: rect.top },
   { sx: rect.right, sy: rect.top },
@@ -20,7 +14,6 @@ export const rectCorners = (rect: ScreenRect): ReadonlyArray<ScreenPoint> => [
   { sx: rect.left, sy: rect.bottom },
 ];
 
-/** How far `point` is from the segment `from` to `to`, ends included. */
 export const segmentDistance = (
   point: ScreenPoint,
   from: ScreenPoint,
@@ -44,11 +37,6 @@ export const segmentDistance = (
   return Math.hypot(point.sx - from.sx - dx * t, point.sy - from.sy - dy * t);
 };
 
-/**
- * How many pixels of the segment from `start` to `end` lie inside the convex
- * polygon. Each edge keeps the part of the segment on the polygon's side of
- * it, the side its centre is on.
- */
 const lengthInside = (
   start: ScreenPoint,
   end: ScreenPoint,
@@ -67,7 +55,6 @@ const lengthInside = (
   for (const [index, corner] of polygon.entries()) {
     const next = polygon[(index + 1) % polygon.length] ?? corner;
 
-    // How far a point is inside this edge, along its normal.
     const inside = ({ sx, sy }: ScreenPoint) => {
       const side =
         (next.sx - corner.sx) * (sy - corner.sy) -
@@ -99,16 +86,11 @@ const lengthInside = (
   );
 };
 
-/**
- * Whether the segment from `start` to `end` runs through a convex polygon for
- * more than half a pixel, rather than just touching it.
- */
 export const crossesPolygon = (
   { end, start }: { readonly end: ScreenPoint; readonly start: ScreenPoint },
   polygon: ReadonlyArray<ScreenPoint>
 ) => lengthInside(start, end, polygon) > 0.5;
 
-/** How far `point` is from the polyline `points`. */
 export const lineDistance = (
   points: ReadonlyArray<ScreenPoint>,
   point: ScreenPoint

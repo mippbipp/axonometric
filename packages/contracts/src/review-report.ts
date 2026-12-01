@@ -7,10 +7,6 @@ const Spot = Schema.Struct({ x: Schema.Finite, y: Schema.Finite });
 
 const Size = Schema.Struct({ w: Schema.Finite, d: Schema.Finite });
 
-/**
- * Text an item holds: a note's text and the spot it is pinned to, a text
- * suggestion's field and text, or an answer's question, text and date.
- */
 const TextFacts = Schema.Struct({
   text: Schema.String,
   field: Schema.optionalKey(Schema.String),
@@ -19,44 +15,26 @@ const TextFacts = Schema.Struct({
   spot: Schema.optionalKey(Spot),
 });
 
-/**
- * What an item changes or leaves: positions, a size, text, or a hop's
- * route, which is "automatic" or a route override's points.
- */
 const Route = Schema.Struct({
   route: Schema.Union([Schema.Literal("automatic"), Schema.Array(Spot)]),
 });
 
-/**
- * A structure as a proposal adds or changes it: the fields that differ, or
- * all of them for a new structure, and `deleted: true` when it is removed.
- */
 const StructureFacts = Schema.Struct({
   structure: Schema.Record(Schema.String, Schema.Json),
 });
 
-/**
- * A hop as a proposal draws, deletes or relabels it: the fields that differ,
- * or all of them for a new hop, and `deleted: true` when it is removed.
- */
 const HopFacts = Schema.Struct({
   hop: Schema.Record(Schema.String, Schema.Json),
 });
 
-/**
- * A flow as a proposal creates or changes it: its name, or its ordered hops,
- * or for a reorder the ids of the flows in their new order.
- */
 const FlowFacts = Schema.Struct({
   flow: Schema.Record(Schema.String, Schema.Json),
 });
 
-/** A group as a proposal adds or renames it: its id and title. */
 const GroupFacts = Schema.Struct({
   group: Schema.Record(Schema.String, Schema.Json),
 });
 
-/** A chapter's reveals or plays, before or after a chapter proposal. */
 const ChapterFacts = Schema.Struct({
   chapter: Schema.Record(Schema.String, Schema.Json),
 });

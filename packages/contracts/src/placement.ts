@@ -19,19 +19,15 @@ export const defaultFootprint = { d: 2, w: 2 } as const;
 /** Clear ground between two structures, so name tags and routes have room. */
 export const structureGap = 2;
 
-/** Clear ground left between two zones, for routes to run through. */
 const zoneGap = 2;
 
 /** Clear ground between the footprints of two groups' structures. */
 export const groupGap = 2 * zonePadding + zoneGap;
 
-/** Distance between neighbouring slots of a group's grid. */
 const pitch = defaultFootprint.w + structureGap;
 
-/** The widest a block's slots are spread to keep name tags clear. */
 const widestPitch = 4 * pitch;
 
-/** How far past the placed structures placement looks for a free slot. */
 const searchMargin = 3 * pitch;
 
 interface Point {
@@ -68,7 +64,6 @@ const centreOf = (box: Placement): Point => ({
   y: box.y + box.d / 2,
 });
 
-/** Grid distance between two footprints' centres, along the axes. */
 const distance = (a: Placement, b: Placement) => {
   const first = centreOf(a);
   const second = centreOf(b);
@@ -76,7 +71,6 @@ const distance = (a: Placement, b: Placement) => {
   return Math.abs(first.x - second.x) + Math.abs(first.y - second.y);
 };
 
-/** Rounds down to a half unit, so every position stays on the grid. */
 const toHalfUnit = (value: number) => Math.floor(value * 2) / 2;
 
 const footprints = (placed: ReadonlyArray<PlacedStructure>) =>
@@ -85,11 +79,9 @@ const footprints = (placed: ReadonlyArray<PlacedStructure>) =>
 const membersOf = (placed: ReadonlyArray<PlacedStructure>, group: string) =>
   Arr.filter(placed, ({ structure }) => structure.group === group);
 
-/** The ground a group's placed structures cover. */
 const zoneOf = (placed: ReadonlyArray<PlacedStructure>, group: string) =>
   boundsOf(footprints(membersOf(placed, group)));
 
-/** The zones of every group but `group`, from what's placed so far. */
 const otherZones = (placed: ReadonlyArray<PlacedStructure>, group: string) =>
   Arr.flatMap(
     Arr.dedupe(Arr.map(placed, ({ structure }) => structure.group)),
@@ -99,7 +91,6 @@ const otherZones = (placed: ReadonlyArray<PlacedStructure>, group: string) =>
 const apart = (a: Placement, b: Placement, gap: number) =>
   !footprintsOverlap(grow(a, gap / 2), grow(b, gap / 2));
 
-/** A placed structure's name tag and box outline on screen, in the Iso view. */
 interface Drawn {
   readonly outline: ReadonlyArray<ScreenPoint>;
   readonly tag: ScreenRect;
@@ -110,12 +101,9 @@ const drawnOf = ({ placement, structure }: PlacedStructure): Drawn => ({
   tag: nameTagRect(placement, nameTagText(structure)),
 });
 
-/** What `fits` measures a candidate against: the structures placed so far. */
 interface Ground {
-  /** Each placed structure's tag and outline, in `placed` order. */
   readonly drawn: ReadonlyArray<Drawn>;
   readonly placed: ReadonlyArray<PlacedStructure>;
-  /** The zones of every group but the candidate's. */
   readonly zones: ReadonlyArray<Placement>;
 }
 
@@ -128,11 +116,6 @@ const groundFor = (
   zones: otherZones(placed, group),
 });
 
-/**
- * Whether `candidate` is a good spot: clear of every footprint by the
- * structure gap, with no name tag drawn over a box either way, and with its
- * group's zone kept clear of every other zone by the group gap.
- */
 const fits = ({ drawn, placed, zones }: Ground, candidate: PlacedStructure) => {
   const spot = candidate.placement;
 
@@ -141,8 +124,6 @@ const fits = ({ drawn, placed, zones }: Ground, candidate: PlacedStructure) => {
     spot,
   ]).pipe(Option.getOrElse(() => spot));
 
-  // The zone test is the cheaper, and on a map of many groups it turns
-  // most slots away.
   if (!Arr.every(zones, (other) => apart(zone, other, groupGap))) {
     return false;
   }
@@ -160,10 +141,6 @@ const fits = ({ drawn, placed, zones }: Ground, candidate: PlacedStructure) => {
   });
 };
 
-/**
- * The ids of the structures `id`'s hops connect it to, once per hop, so a
- * structure joined by three hops counts three times.
- */
 const neighboursOf = (data: MapData, id: string) =>
   Arr.flatMap(data.hops, (hop) => {
     if (hop.from === id && hop.to !== id) {
@@ -173,10 +150,6 @@ const neighboursOf = (data: MapData, id: string) =>
     return hop.to === id && hop.from !== id ? [hop.from] : [];
   });
 
-/**
- * Slots on a grid of `pitch` units through `anchor`, covering everything
- * placed so far plus a margin.
- */
 const slotsAround = (
   placed: ReadonlyArray<PlacedStructure>,
   anchor: Point
@@ -204,12 +177,6 @@ const slotsAround = (
 const by = (key: (spot: Placement) => number) =>
   Order.mapInput(Order.Number, key);
 
-/**
- * The order slots are preferred in: closest to the group and to the
- * structures the hops connect to first. Ties go to slots that don't sit
- * above or left of the anchor, then to the topmost, then the leftmost, so a
- * group grows down and to the right from where it started.
- */
 const preference = (score: (spot: Placement) => number, anchor: Point) => {
   const backwards = by(
     (spot) => (spot.y < anchor.y ? 1 : 0) + (spot.x < anchor.x ? 1 : 0)
@@ -223,11 +190,6 @@ const preference = (score: (spot: Placement) => number, anchor: Point) => {
   return Order.combine(by(score), Order.combine(backwards, readingOrder));
 };
 
-/**
- * How many placed structures other than `a` and `b` stand in the ground
- * between them, the rectangle their footprints span. A hop's route has to
- * go round each one.
- */
 const inTheWay = (
   placed: ReadonlyArray<PlacedStructure>,
   a: Placement,
@@ -242,23 +204,10 @@ const inTheWay = (
   );
 };
 
-/**
- * The most slots placement draws to compare for the structure of a
- * one-member group.
- */
 const drawnCandidates = 6;
 
-/**
- * How many slots placement draws in all, shared between the one-member
- * groups, so a map with many keeps `build` quick. Each drawing routes and
- * lays out part of a chapter, a few tens of milliseconds.
- */
 const drawingBudget = 12;
 
-/**
- * The structures a hop away from `id`, and a hop away from those: the part
- * of the map a structure placed at a slot changes the drawing of.
- */
 const nearbyOf = (data: MapData, id: string) => {
   const first = new Set([id, ...neighboursOf(data, id)]);
 
@@ -268,10 +217,8 @@ const nearbyOf = (data: MapData, id: string) => {
   ]);
 };
 
-/** A slot placement tests against the ground, or one it draws to compare. */
 export type PlacementWork = "slot" | "drawing";
 
-/** A structure being placed, and the map placed around it so far. */
 interface Placing {
   readonly data: MapData;
   readonly onWork: (work: PlacementWork) => void;
@@ -279,11 +226,6 @@ interface Placing {
   readonly structure: Structure;
 }
 
-/**
- * The structures to draw for `structure`: those near it that are placed,
- * revealed by the chapter that reveals it, with that chapter's hops
- * labelled first. A map with no chapters draws them all.
- */
 const drawnAround = (
   { data, structure }: Placing,
   structures: Readonly<Record<string, Placement>>
@@ -312,13 +254,6 @@ const drawnAround = (
   });
 };
 
-/**
- * How many problems the drawing near the structure at `spot` has: the
- * detours, and the drawing warnings `check` gives, things drawn over each
- * other in either view and Plan labels with no spot. It draws the chapter
- * that reveals the structure (see `drawnAround`). Detours aren't problems
- * `check` reports, but placement counts them with the rest.
- */
 const drawnProblems = (placing: Placing, spot: Placement) => {
   const { data, onWork, placed, structure } = placing;
 
@@ -340,7 +275,6 @@ const drawnProblems = (placing: Placing, spot: Placement) => {
   return Arr.reduce(views, detours, (total, view) => {
     const scene = sceneOf({ data, labelFirst, layout, revealed, routes, view });
 
-    // `check` holds only Plan view to the label rule.
     const hidden =
       view === "plan"
         ? Arr.filter(scene.hops, ({ label }) => label === undefined).length
@@ -350,10 +284,6 @@ const drawnProblems = (placing: Placing, spot: Placement) => {
   });
 };
 
-/**
- * The slot of `best`, in its order, whose drawing has the fewest problems
- * near the structure. It stops at the first with none.
- */
 const fewestProblems = (
   placing: Placing,
   best: Arr.NonEmptyReadonlyArray<Placement>
@@ -377,16 +307,6 @@ const fewestProblems = (
   return chosen;
 };
 
-/**
- * Picks a spot for `structure`. It takes the free slot closest to its group
- * mates and to the structures its hops connect to, on a grid through its
- * first placed mate (or else its first placed neighbour). With nothing to be
- * near, it starts a new zone to the right of everything placed.
- *
- * With `drawn` above 1, as for the structure of a one-member group, it
- * compares that many of its best slots by what they draw (see
- * `drawnProblems`) and takes the one with the fewest problems.
- */
 const choose = (placing: Placing, drawn: number): Placement => {
   const { data, onWork, placed, structure } = placing;
 
@@ -455,14 +375,8 @@ const choose = (placing: Placing, drawn: number): Placement => {
     : ranked[0];
 };
 
-/** The same key for two ids whichever comes first. */
 const pairKey = (a: string, b: string) => (a < b ? `${a}\n${b}` : `${b}\n${a}`);
 
-/**
- * Orders a group's members so that structures joined by hops come next to
- * each other: each next member is the one with the most hops to those
- * already chosen, ties going to data.mjs order.
- */
 const connectedOrder = (data: MapData, members: ReadonlyArray<Structure>) => {
   const ids = new Set(Arr.map(members, ({ id }) => id));
 
@@ -496,13 +410,11 @@ const connectedOrder = (data: MapData, members: ReadonlyArray<Structure>) => {
   return chosen;
 };
 
-/** A cell of a block's grid of slots. */
 interface Slot {
   readonly column: number;
   readonly row: number;
 }
 
-/** A group's new structures laid out as a block, before it's moved into place. */
 interface Block {
   readonly columns: number;
   readonly members: ReadonlyArray<{
@@ -510,7 +422,6 @@ interface Block {
     readonly structure: Structure;
   }>;
   readonly rows: number;
-  /** Distance between neighbouring slots. */
   readonly spacing: number;
 }
 
@@ -519,14 +430,12 @@ const sizeOf = (block: Block) => ({
   w: (block.columns - 1) * block.spacing + defaultFootprint.w,
 });
 
-/** Where `slot` of a block with its top left corner at `offset` lies. */
 const slotSpot = (block: Block, offset: Point, slot: Slot): Placement => ({
   x: offset.x + slot.column * block.spacing,
   y: offset.y + slot.row * block.spacing,
   ...defaultFootprint,
 });
 
-/** A block's members placed with the block's top left corner at `offset`. */
 const layBlock = (
   block: Block,
   offset: Point
@@ -536,7 +445,6 @@ const layBlock = (
     structure,
   }));
 
-/** Whether no name tag in `members` is drawn over another member's box. */
 const tagsClear = (members: ReadonlyArray<PlacedStructure>) =>
   Arr.every(members, (a) =>
     Arr.every(
@@ -545,10 +453,6 @@ const tagsClear = (members: ReadonlyArray<PlacedStructure>) =>
     )
   );
 
-/**
- * `block` with the least spacing, `pitch` widened in half units, at which no
- * name tag covers a box.
- */
 const spaced = (block: Omit<Block, "spacing">): Block => {
   const spacings = Arr.map(
     Arr.range(0, (widestPitch - pitch) * 2),
@@ -565,11 +469,6 @@ const spaced = (block: Omit<Block, "spacing">): Block => {
   return { ...block, spacing };
 };
 
-/**
- * Lays out a new group as a block about as wide as it is deep, filled row by
- * row in a snake, so each member sits next to the one before it. Slots are
- * `pitch` apart, widened in half units until no name tag covers a box.
- */
 const blockOf = (data: MapData, members: ReadonlyArray<Structure>): Block => {
   const ordered = connectedOrder(data, members);
   const columns = Math.ceil(Math.sqrt(ordered.length));
@@ -586,35 +485,23 @@ const blockOf = (data: MapData, members: ReadonlyArray<Structure>): Block => {
   return spaced({ columns, members: slotted, rows });
 };
 
-/** Where row or column `index` starts, given the sizes of those before it. */
 const startOf = (sizes: ReadonlyArray<number>, index: number) =>
   Arr.reduce(sizes.slice(0, index), 0, (sum, size) => sum + size + groupGap);
 
-/** Marks a grid cell, or a block's slot, that nothing takes. */
 const empty = -1;
 
-/**
- * The grid of rows and columns blocks are arranged in: about as wide as it
- * is deep, with a cell for every block and the rest of the last row spare.
- */
 const gridFor = (count: number) => {
   const columns = Math.ceil(Math.sqrt(count));
 
   return { cells: columns * Math.ceil(count / columns), columns };
 };
 
-/** Where blocks start: the origin, or right of everything already placed. */
 const blocksStart = (placed: ReadonlyArray<PlacedStructure>): Point =>
   boundsOf(footprints(placed)).pipe(
     Option.map((all) => ({ x: all.x + all.w + groupGap, y: all.y })),
     Option.getOrElse(() => origin)
   );
 
-/**
- * Where each block's top left corner goes when `occupants[cell]` is the
- * block in each grid cell, or `empty`. Each row and column is as big as its
- * biggest block, `groupGap` from the next.
- */
 const blockOffsets = (
   placed: ReadonlyArray<PlacedStructure>,
   blocks: ReadonlyArray<Block>,
@@ -656,7 +543,6 @@ const blockOffsets = (
   }));
 };
 
-/** Every block's members, each block laid out at its offset. */
 const layBlocks = (
   blocks: ReadonlyArray<Block>,
   offsets: ReadonlyArray<Point>
@@ -665,17 +551,11 @@ const layBlocks = (
     layBlock(block, offsets[index] ?? origin)
   );
 
-/**
- * How well a layout serves its hops: their total length, as grid distance
- * between footprint centres, and how many of them join structures that share
- * neither a ground row nor a column.
- */
 interface HopCost {
   readonly length: number;
   readonly misaligned: number;
 }
 
-/** Whether two footprints' centres share neither a ground row nor a column. */
 const misaligned = (a: Placement, b: Placement) => {
   const first = centreOf(a);
   const second = centreOf(b);
@@ -683,7 +563,6 @@ const misaligned = (a: Placement, b: Placement) => {
   return first.x !== second.x && first.y !== second.y;
 };
 
-/** What `hops` cost with structures at `at`. Hops with an end not in `at` don't count. */
 const hopCost = (
   hops: MapData["hops"],
   at: ReadonlyMap<string, Placement>
@@ -702,7 +581,6 @@ const hopCost = (
     };
   });
 
-/** Shorter hops first, then fewer hops off a shared row or column. */
 const cheaper = Order.combine(
   Order.mapInput(Order.Number, (cost: HopCost) => cost.length),
   Order.mapInput(Order.Number, (cost: HopCost) => cost.misaligned)
@@ -722,11 +600,6 @@ const swapped = (items: ReadonlyArray<number>, i: number, j: number) =>
     return index === j ? (items[i] ?? item) : item;
   });
 
-/**
- * Starting from `start`, swaps pairs of entries while a swap makes `cost`
- * cheaper and is `allowed`, trying pairs in order. Every accepted swap
- * lowers the cost, so it stops.
- */
 const improveBySwaps = (
   start: ReadonlyArray<number>,
   cost: (items: ReadonlyArray<number>) => HopCost,
@@ -762,18 +635,6 @@ const improveBySwaps = (
   return best;
 };
 
-/**
- * What putting blocks in grid cells costs, worked out once so the search
- * never lays a block out. For blocks `a > b` in cells `ca` and `cb`, the
- * hops between them cost `pairLength` and `pairOff` at
- * `((a * blocks + b) * cells + ca) * cells + cb`, and at least
- * `pairLeast[a * blocks + b]` in any two different cells. A block's hops to
- * structures already placed cost `placedLength` and `placedOff` at
- * `block * cells + cell`. Lengths are grid distances between footprint
- * centres; the `Off` counts are hops whose ends share neither a ground row
- * nor a column. Cells are spaced as if every block were as big as the
- * biggest one.
- */
 interface CellWeights {
   readonly blocks: number;
   readonly cells: number;
@@ -784,7 +645,6 @@ interface CellWeights {
   readonly placedOff: Float64Array;
 }
 
-/** Adds one hop between centres `a` and `b` to the costs at `at`. */
 const addHop = (
   {
     length,
@@ -805,7 +665,6 @@ const shifted = (point: Point, offset: Point): Point => ({
   y: point.y + offset.y,
 });
 
-/** For each pair of blocks, the least their hops cost in two different cells. */
 const leastPairCosts = (
   pairLength: Float64Array,
   { blocks, cells }: { readonly blocks: number; readonly cells: number }
@@ -845,8 +704,6 @@ const cellWeights = (
     y: start.y + Math.floor(cell / columns) * cellD,
   }));
 
-  // Each new structure's block, and its centre with its block's top left
-  // corner at the origin.
   const member = new Map(
     Arr.flatMap(blocks, (block, index) =>
       Arr.map(layBlock(block, origin), ({ placement, structure }) => [
@@ -909,7 +766,6 @@ const cellWeights = (
   };
 };
 
-/** What `cells[block]`, the cell each block takes, costs under `weights`. */
 const cellsCost = (
   weights: CellWeights,
   cells: ReadonlyArray<number>
@@ -933,17 +789,8 @@ const cellsCost = (
   return { length, misaligned: off };
 };
 
-/** How many of the cheapest arrangements by weight are measured exactly. */
 const shortlist = 32;
 
-/**
- * Tries every way to give each block its own cell, block 0's choice first,
- * and returns the `shortlist` cheapest by `weights`, cheapest first, ties
- * in the order found. A partial arrangement that, with the least the
- * remaining blocks could add, already costs more than the last one kept is
- * skipped. This runs hundreds of thousands of times, so it works on plain
- * numbers and allocates nothing in the inner loop.
- */
 const cheapestCells = (
   weights: CellWeights
 ): ReadonlyArray<ReadonlyArray<number>> => {
@@ -957,9 +804,6 @@ const cheapestCells = (
     placedOff,
   } = weights;
 
-  // `rest[depth]` is the least the blocks from `depth` on can add: their
-  // hops to placed structures from their best cell, and their hops to
-  // earlier blocks at their shortest.
   const rest = new Float64Array(blocks + 1);
 
   for (let block = blocks - 1; block >= 0; block -= 1) {
@@ -1054,21 +898,11 @@ const cheapestCells = (
   return Arr.map(kept, ({ cells: found }) => found);
 };
 
-/**
- * The most groups whose every arrangement is tried. Eight groups fill a 3×3
- * grid, 9! = 362,880 arrangements. With precomputed weights and pruning,
- * that search took about 32 ms for 8 groups of 16, and all of placement
- * about 90 ms, inside the 100 ms `build` can spend. Nine groups need a 4×3
- * grid, 12!/3! = 80 million arrangements, well past that, so past eight the
- * search only improves `groups` order by swaps.
- */
 const exhaustiveGroups = 8;
 
-/** The cell each of `count` blocks takes, from the block in each cell. */
 const cellsOf = (occupants: ReadonlyArray<number>, count: number) =>
   Arr.map(Arr.range(0, count - 1), (block) => occupants.indexOf(block));
 
-/** The block in each of `cellCount` cells, or `empty`, from each block's cell. */
 const occupantsOf = (cells: ReadonlyArray<number>, cellCount: number) =>
   Arr.map(Arr.range(0, cellCount - 1), (cell) => {
     const block = cells.indexOf(cell);
@@ -1076,13 +910,6 @@ const occupantsOf = (cells: ReadonlyArray<number>, cellCount: number) =>
     return block === -1 ? empty : block;
   });
 
-/**
- * The block in each grid cell, or `empty`, so that hops are as short as they
- * can be and then as many as possible join blocks in a shared row or
- * column. Empty cells can fall anywhere. Ties keep `groups` order, with the
- * spare cells last, and then the first of the shortlist, which lists equal
- * weights in lexicographic order of each block's cell.
- */
 const occupantsFor = (
   data: MapData,
   placed: ReadonlyArray<PlacedStructure>,
@@ -1097,8 +924,6 @@ const occupantsFor = (
     );
   }
 
-  // The weights space cells evenly, but rows and columns really take only
-  // the room their blocks need, so the shortlist is measured as laid out.
   const measured = (occupants: ReadonlyArray<number>) => {
     const offsets = blockOffsets(placed, blocks, occupants);
 
@@ -1121,12 +946,6 @@ const occupantsFor = (
   ).occupants;
 };
 
-/**
- * Moves a block's members between its slots while that shortens the hops to
- * everything in `others`, so a structure whose hops leave the group sits on
- * the side of the block facing where they go. A move that would put a name
- * tag over a box is skipped.
- */
 const faceNeighbours = (
   data: MapData,
   others: ReadonlyArray<PlacedStructure>,
@@ -1136,7 +955,6 @@ const faceNeighbours = (
     Arr.map(Arr.range(0, block.columns - 1), (column) => ({ column, row }))
   );
 
-  // `order[slot]` is the index of the member in that slot, or `empty`.
   const start = Arr.map(slots, (slot) =>
     Option.getOrElse(
       Arr.findFirstIndex(
@@ -1160,8 +978,6 @@ const faceNeighbours = (
     }),
   });
 
-  // What each member's hops to `others` cost from each slot, and how many
-  // hops join each pair of members, worked out once for the search.
   const fixed = placementsOf(others);
   const count = block.members.length;
   const spots = Arr.map(slots, (slot) => slotSpot(block, offset, slot));
@@ -1257,7 +1073,6 @@ const faceNeighbours = (
         )
       );
 
-      // Only tags and boxes of the members that moved can newly clash.
       return Arr.every(laid, (a) =>
         Arr.every(
           laid,
@@ -1271,12 +1086,6 @@ const faceNeighbours = (
   );
 };
 
-/**
- * Lays out the blocks of groups that have nothing placed yet. Blocks take
- * the cells of a grid of rows and columns that make hops shortest, and then
- * each block's members move to the side facing the structures their hops
- * connect to.
- */
 const arrangeBlocks = (
   data: MapData,
   placed: ReadonlyArray<PlacedStructure>,
@@ -1318,20 +1127,12 @@ const arrangeBlocks = (
   return layBlocks(faced, offsets);
 };
 
-/**
- * The Euclidean distance between two footprints on the ground, 0 where they
- * touch or overlap.
- */
 const groundGap = (a: Placement, b: Placement) =>
   Math.hypot(
     Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w)),
     Math.max(0, b.y - (a.y + a.d), a.y - (b.y + b.d))
   );
 
-/**
- * The ways to stand two members: side by side in a row or stacked in a
- * column, each in both orders, in that order. Each is spaced as a block is.
- */
 const arrangementsOf = ([first, second]: readonly [
   Structure,
   Structure,
@@ -1362,19 +1163,8 @@ const arrangementsOf = ([first, second]: readonly [
       )
   );
 
-/**
- * How far along a side of the target zone, either way from the pair's hop
- * ends, a pair is tried. A saved zone's side can be any length, and this
- * keeps the spots tried, each scored by its hops, to a fixed number. Along a
- * side up to twice this long, every spot is tried.
- */
 const sideReach = 2 * searchMargin;
 
-/**
- * Values in half-unit steps from `from` to `to`: all of them when they span
- * no more than `2 * sideReach` units, else the `2 * sideReach` units of them
- * centred as close to `near` as they can be.
- */
 const halfSteps = (from: number, to: number, near: number) => {
   const steps = Math.round((to - from) * 2) + 1;
   const reach = sideReach * 2;
@@ -1385,11 +1175,6 @@ const halfSteps = (from: number, to: number, near: number) => {
   return Arr.makeBy(last - first + 1, (step) => from + (first + step) / 2);
 };
 
-/**
- * Where the top left corner of a box of `size` goes to stand `away` from
- * `target` on each of its four sides, overlapping it along that side by at
- * least half a unit, and no more than `sideReach` along it from `near`.
- */
 const besideOffsets = (
   target: Placement,
   size: Pick<Placement, "d" | "w">,
@@ -1415,13 +1200,8 @@ const besideOffsets = (
   ];
 };
 
-/** A way to stand a two-member group beside its target zone. */
 interface Siting {
   readonly arrangement: number;
-  /**
-   * How many structures of the ground stand between the members and the
-   * structures their hops connect to (see `inTheWay`).
-   */
   readonly blocked: number;
   readonly cost: HopCost;
   readonly laid: ReadonlyArray<PlacedStructure>;
@@ -1431,13 +1211,6 @@ interface Siting {
 const bySiting = (key: (siting: Siting) => number) =>
   Order.mapInput(Order.Number, key);
 
-/**
- * Fewest structures in the way of the members' hops first, then cheapest
- * hops, then the topmost and leftmost, then arrangement order. Each route
- * bends round a structure in its way, and the bends crowd out Plan labels, so
- * they count before length. In flake-pipeline, ranking by length alone left
- * a Plan label with no spot.
- */
 const betterSiting = Order.combineAll([
   bySiting((siting) => siting.blocked),
   Order.mapInput(cheaper, (siting: Siting) => siting.cost),
@@ -1446,15 +1219,6 @@ const betterSiting = Order.combineAll([
   bySiting((siting) => siting.arrangement),
 ]);
 
-/**
- * The group the two members share the most hops with, counting hops to
- * every structure, placed yet or not, and ties going to the group
- * `data.groups` lists first. Only groups in `zoned`, those with something
- * placed or laid out, can be the target. The rest are new one-member groups,
- * whose structure is placed after the pairs beside the structures its hops
- * connect to, so it comes to the pair. There is none when the members have
- * no hop to such a group.
- */
 const targetOf = (
   data: MapData,
   members: readonly [Structure, Structure],
@@ -1484,15 +1248,6 @@ const targetOf = (
   return busiest.hops > 0 ? Option.some(busiest.id) : Option.none();
 };
 
-/**
- * Finds the two members of a new group a spot beside `target`'s zone as it
- * stands in `ground`. It tries the four sides of that zone at `groupGap`,
- * then farther out up to `searchMargin`. Of the arrangements and offsets
- * whose zone is no farther from the target's than from any other zone, it
- * takes the first in `betterSiting` order where both members fit. There is
- * no result when `target` has nothing in `ground`, or none of the spots
- * fits.
- */
 const sitePair = (
   { data, onWork }: Pick<Placing, "data" | "onWork">,
   ground: ReadonlyArray<PlacedStructure>,
@@ -1530,8 +1285,6 @@ const sitePair = (
         ({ placement, structure }) => [structure.id, placement] as const
       );
 
-      // Where the pair's hops go, or the target's middle when none of them
-      // is placed yet.
       const endsBounds = boundsOf(footprints(ends));
 
       const near = Option.getOrElse(Option.map(endsBounds, centreOf), () =>
@@ -1632,20 +1385,11 @@ const sitePair = (
   );
 };
 
-/** A new two-member group, and the group it goes beside (see `targetOf`). */
 interface PairTarget {
   readonly members: readonly [Structure, Structure];
   readonly target: Option.Option<string>;
 }
 
-/**
- * `pairs` in the order they're sited: each after the pair it targets, so it
- * goes beside where that pair ends up, not where the grid first put it.
- * Pairs are taken in `groups` order, each after its chain of targets. A
- * chain that loops back, such as two pairs that target each other, is broken
- * where it was entered: that pair goes first, beside its target's grid spot,
- * and the rest of the loop then follows it back.
- */
 const settlingOrder = (
   pairs: ReadonlyArray<PairTarget>
 ): ReadonlyArray<PairTarget> => {
@@ -1688,12 +1432,6 @@ const settlingOrder = (
   return order;
 };
 
-/**
- * Moves each two-member group's members from their grid spots to beside the
- * zone they share the most hops with (see `targetOf` and `sitePair`), in
- * `settlingOrder`, so a pair sees where the pairs before it went. A group
- * that has nowhere to go keeps its grid spots.
- */
 const sitePairs = (
   context: Pick<Placing, "data" | "onWork">,
   layouts: {
@@ -1742,7 +1480,6 @@ const sitePairs = (
   );
 };
 
-/** What placement did to a layout. */
 export interface PlacedLayout {
   /** Every structure's placement, in data.mjs order. */
   readonly layout: Layout;
@@ -1784,9 +1521,6 @@ const place = (
     )
   );
 
-  // Groups with nothing placed yet are laid out as blocks, and those of two
-  // members then move beside the zone they share the most hops with. The rest
-  // of the new structures join their group one at a time.
   const placedGroups = new Set(
     Arr.map(initial, ({ structure }) => structure.group)
   );
@@ -1799,8 +1533,6 @@ const place = (
     (group) => !placedGroups.has(group)
   );
 
-  // A one-member group has no block to arrange. Its structure is placed
-  // after the blocks, beside the structures its hops connect to.
   const [oneMember, fresh] = Arr.partition(newGroups, (group) =>
     membersOfGroup(group).length === 1
       ? Result.succeed(group)
@@ -1837,15 +1569,12 @@ const place = (
 
   const blocked = new Set(Arr.map(blocks, ({ structure }) => structure.id));
 
-  // Block members go first, so a structure placed on its own never takes a
-  // block's ground.
   const inOrder = [
     ...Arr.filter(unplaced, ({ id }) => blocked.has(id)),
     ...Arr.filter(unplaced, ({ id }) => !blocked.has(id)),
   ];
 
   const placed = Arr.reduce(inOrder, initial, (sofar, structure) => {
-    // A block spot is kept unless something placed by hand is in its way.
     const planned = Option.filter(
       Option.fromNullishOr(blockSpot.get(structure.id)),
       (placement) => {
@@ -1928,7 +1657,6 @@ export const placeStructures: {
   (data: MapData, layout: Layout): PlacedLayout;
 } = dual(2, (data: MapData, layout: Layout) => place(data, layout, () => {}));
 
-/** `placeStructures`, calling `onWork` for each slot it tests or draws. */
 export const placeStructuresWith: {
   (
     layout: Layout,

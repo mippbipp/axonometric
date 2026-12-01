@@ -17,20 +17,14 @@ import type { KindSpec, Pointer } from "./review-kinds.ts";
 import { decorate } from "./review-quote.ts";
 import { refusalOf } from "./text-schemas.ts";
 
-// The kind for a proposed change to the flows: create one, rename one, set
-// the ordered hops of one, and reorder the flows. It is one entry of the
-// kind table; `review-kinds.ts` lists it.
-
 type FlowItem = Extract<BatchItem, { kind: "flow" }>;
 
 /** The name of the mark for flows a proposal creates or changes, in `Touches.marks`. */
 export const changedFlowMark = "changed-flows";
 
-/** Said once, in the prompt and in `review`, when a batch holds a flow item. */
 const flowNotice =
   "A flow item changes data.mjs, which only you edit. A new flow comes with a provisional id: add it to data.mjs under that id, or under another and give the verdict changed with --as <id>. A hops item gives the flow's whole list of hops in order; a reorder item lists the flows in their new order in the flows array. The last chapter's flow picker plays a flow's hops in the order the flow lists them.";
 
-/** What the flow kind adds under a provisional id, and how it says so. */
 const provisional = provisionalOf<FlowItem>({
   adds: ({ change }) =>
     change.action === "add" ? Option.some(change.flow.id) : Option.none(),
@@ -45,17 +39,6 @@ const finalIdOf = (item: FlowItem, verdict: Verdict): string =>
 
 export const flowKind: KindSpec<FlowItem> = {
   ...plain<FlowItem>(),
-  describe: ({ change }, called) =>
-    Option.some(describeFlow(change, { flow: (id) => id, hop: called.hop })),
-  listKey: "flows",
-  text: ({ change }) => flowActionOf(change).text(),
-  textLimit: maxFlowNameLength,
-  textRefusal: ({ change }, text) =>
-    Option.isNone(flowActionOf(change).text())
-      ? Option.none()
-      : refusalOf(FlowName, text),
-  // Whether a flow or its hops exist depends on what other proposals add, so
-  // `checkConnectionProposals` words these.
   accepted: (item, verdict) => {
     const base = { change: item.change, id: item.id, kind: "flow" } as const;
     const final = finalIdOf(item, verdict);
@@ -101,7 +84,10 @@ export const flowKind: KindSpec<FlowItem> = {
         );
   },
   dangling: () => Option.none(),
+  describe: ({ change }, called) =>
+    Option.some(describeFlow(change, { flow: (id) => id, hop: called.hop })),
   facts: ({ change }, _layout, data) => factsOfFlow(change, data),
+  listKey: "flows",
   name: ({ change }) => flowLabel(change),
   notice: flowNotice,
   open: (proposals) =>
@@ -169,6 +155,12 @@ export const flowKind: KindSpec<FlowItem> = {
       id,
       kind: "hop",
     })),
+  text: ({ change }) => flowActionOf(change).text(),
+  textLimit: maxFlowNameLength,
+  textRefusal: ({ change }, text) =>
+    Option.isNone(flowActionOf(change).text())
+      ? Option.none()
+      : refusalOf(FlowName, text),
   touches: ({ change }) => ({
     hops: [],
     marks: [{ ids: flowActionOf(change).flows(), name: changedFlowMark }],

@@ -19,18 +19,15 @@ type Axis = "x" | "y";
 
 const crossAxis = (axis: Axis): Axis => (axis === "x" ? "y" : "x");
 
-/** The axis a leg between two points runs along. */
 const axisOf = (a: GridPoint, b: GridPoint): Axis => (a.y === b.y ? "x" : "y");
 
 const startOf = (box: Placement, axis: Axis) => (axis === "x" ? box.x : box.y);
 
 const sizeOf = (box: Placement, axis: Axis) => (axis === "x" ? box.w : box.d);
 
-/** The point at `along` on `axis` and `across` on the other axis. */
 const pointAt = (axis: Axis, along: number, across: number): GridPoint =>
   axis === "x" ? { x: along, y: across } : { x: across, y: along };
 
-/** `point` with its `axis` coordinate set to `value`. */
 const withCoordinate = (
   point: GridPoint,
   axis: Axis,
@@ -38,10 +35,8 @@ const withCoordinate = (
 ): GridPoint =>
   axis === "x" ? { ...point, x: value } : { ...point, y: value };
 
-/** How far a route runs straight out of or into a footprint, at least. */
 const stubLength = 0.5;
 
-/** Rounds to the nearest half unit, the same way either side of zero. */
 const snapHalf = (value: number) =>
   Math.sign(value) * (Math.round(Math.abs(value) * 2) / 2);
 
@@ -50,20 +45,12 @@ interface Lateral {
   readonly low: number;
 }
 
-/** Where a leg along an axis meets a footprint. */
 interface Meeting {
-  /** The edge's coordinate on the leg's axis. */
   readonly edge: number;
-  /** The stretch of the edge an end may take, clear of the corners. */
   readonly lateral: Lateral;
-  /** Which way is out of the footprint there, along the leg's axis. */
   readonly out: 1 | -1;
 }
 
-/**
- * The edge of `box` that a leg along `axis` meets, at `coordinate` on that
- * axis: the nearer of the footprint's two edges across the axis.
- */
 const meetingOf = (box: Placement, axis: Axis, coordinate: number): Meeting => {
   const low = startOf(box, axis);
   const high = low + sizeOf(box, axis);
@@ -89,19 +76,16 @@ const clamp = (value: number, { high, low }: Lateral) =>
 const outside = (value: number, { high, low }: Lateral) =>
   value < low || value > high;
 
-/** `value`, or the nearest value a stub's length out of the footprint at `meeting`. */
 const pushedOut = (value: number, { edge, out }: Meeting) =>
   out > 0
     ? Math.max(value, edge + stubLength)
     : Math.min(value, edge - stubLength);
 
-/** The two footprints a route runs between. */
 export interface RouteEnds {
   readonly from: Placement;
   readonly to: Placement;
 }
 
-/** The first two and last two vertices of a route, which its end legs run between. */
 interface EndLegs {
   readonly before: GridPoint;
   readonly first: GridPoint;
@@ -109,7 +93,6 @@ interface EndLegs {
   readonly second: GridPoint;
 }
 
-/** The end legs of `vertices`, or nothing when it has fewer than two points. */
 const endLegsOf = (vertices: ReadonlyArray<GridPoint>): EndLegs | undefined => {
   const [first, second] = vertices;
   const last = vertices.at(-1);
@@ -123,7 +106,6 @@ const endLegsOf = (vertices: ReadonlyArray<GridPoint>): EndLegs | undefined => {
     : { before, first, last, second };
 };
 
-/** What a route must keep, as `check` requires, to be drawn between two footprints. */
 interface Keeping {
   readonly endAxis: Axis;
   readonly ends: RouteEnds;
@@ -132,11 +114,6 @@ interface Keeping {
   readonly startAxis: Axis;
 }
 
-/**
- * Whether `vertices` has each end on its footprint's outline, with the first
- * leg running at least a stub straight out of the source and the last leg at
- * least a stub straight into the target.
- */
 const keeps = (
   vertices: ReadonlyArray<GridPoint>,
   { endAxis, ends, entry, exit, startAxis }: Keeping
@@ -159,7 +136,6 @@ const keeps = (
   );
 };
 
-/** The ends of a route and the legs next to them. */
 interface Anatomy {
   readonly endAxis: Axis;
   readonly entry: Meeting;
@@ -191,7 +167,6 @@ const anatomyOf = (
   };
 };
 
-/** `vertices` with segment `segment` moved to `line` across its own axis. */
 const withSegmentAt = ({
   line,
   moves,
@@ -209,11 +184,6 @@ const withSegmentAt = ({
       : vertex
   );
 
-/**
- * The route with its first end jogged: out of the footprint half a unit at
- * the nearest point of the edge range, then across to `line`, where the
- * dragged segment is. The same goes for the last end, mirrored.
- */
 const jogged = ({
   anatomy,
   jogs,
@@ -320,11 +290,9 @@ export const dragSegment = ({
     start: slidesStart && outside(line, exit.lateral),
   };
 
-  // A straight route that jogs needs room for both stubs.
   const room =
     legs > 1 || (entry.edge - exit.edge) * exit.out >= 2 * stubLength;
 
-  // Where jogging isn't possible, the segment stops at the edge range.
   const stoppedAt = clamp(
     clamp(line, slidesEnd ? entry.lateral : unbounded),
     slidesStart ? exit.lateral : unbounded
@@ -351,14 +319,12 @@ export const dragSegment = ({
   );
 };
 
-/** Where one segment of a route is drawn, and the axis it runs along. */
 export interface SegmentGuide {
   readonly axis: Axis;
   readonly from: GridPoint;
   readonly to: GridPoint;
 }
 
-/** How far a drawn line may sit from its route, in grid units: a lane or a jog. */
 const laneReach = 1;
 
 const alongOf = (guide: SegmentGuide) => {

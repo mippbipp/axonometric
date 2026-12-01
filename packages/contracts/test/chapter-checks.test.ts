@@ -22,14 +22,12 @@ import type {
 import { fixture } from "./fixture-maps.ts";
 import { layoutProblems } from "./layout-problems.ts";
 
-/** How far to move a structure, in grid units. */
 interface Nudge {
   readonly dx: number;
   readonly dy: number;
   readonly id: string;
 }
 
-/** `layout` with a structure moved by `nudge`. */
 const nudged = (layout: Layout, { dx, dy, id }: Nudge): Layout => {
   const at = layout.structures[id];
 
@@ -54,14 +52,11 @@ const checkOf = ({
 
 const idsOf = (data: MapData) => Arr.map(chapterViews(data), ({ id }) => id);
 
-/** The answers a drag check gives for one step, in the order it gives them. */
 const answersTo = (check: DragCheck, step: DragStep) => [...check.step(step)];
 
-/** The chapter a drawing warning names, if it names one. */
 const chapterOf = ({ message }: MapProblem) =>
   /in chapter "(?<id>[^"]+)"/u.exec(message)?.groups?.id;
 
-/** What `check` reports in layout.json for the layout, in its order. */
 const printedFor = (data: MapData, after: Layout) =>
   Arr.filter(
     checkMap(
@@ -71,7 +66,6 @@ const printedFor = (data: MapData, after: Layout) =>
     ({ file }) => file === "layout.json"
   );
 
-/** The chapter ids of the map, in order. */
 const chapterIds = (data: MapData) =>
   Arr.filter(idsOf(data), Predicate.isNotUndefined);
 
@@ -92,8 +86,6 @@ describe("checking a drag a chapter at a time", () => {
           Arr.map(ids, (_, index) => index === ids.length - 1)
         );
 
-        // A drawing warning names its chapter. Until the others are in, the
-        // only chapter the answers can name is the one on screen.
         const named = (index: number) =>
           new Set(
             Arr.flatMap(answers[index]?.problems ?? [], ({ problem }) =>
@@ -130,8 +122,6 @@ describe("checking a drag a chapter at a time", () => {
         assert.isAbove(dragged.length, 0);
         assert.isTrue(Arr.some(dragged, ({ added }) => added));
 
-        // One check for every chapter on screen, as one drag has: what an
-        // earlier step drew is remembered, and the answers don't depend on it.
         const check = checkOf(map);
 
         for (const onScreen of chapterIds(map.data)) {
@@ -208,8 +198,6 @@ describe("the drawing warnings of two maps with one layout", () => {
     Effect.gen(function* () {
       const { data, layout } = yield* fixture("crowded");
 
-      // The same chapters, with h-secret's ends swapped, so its warning
-      // names them the other way round.
       const swapped: MapData = {
         ...data,
         hops: Arr.map(data.hops, (hop) =>
@@ -231,8 +219,6 @@ describe("the drawing warnings of two maps with one layout", () => {
   );
 });
 
-// The boxes of a and b are tall and half a unit apart, so h's label has no
-// spot. Only a chapter that plays h, or plays nothing, labels it.
 const crampedLayout: Layout = {
   format: 1,
   revision: 0,
@@ -244,7 +230,6 @@ const crampedLayout: Layout = {
   },
 };
 
-/** A map of a, b and c with one chapter, which plays `plays`. */
 const playing = (plays: ReadonlyArray<string>): MapData => ({
   chapters: [
     {
@@ -320,8 +305,6 @@ describe("the drag preview and the layout a drop saves", () => {
       Effect.gen(function* () {
         const { data, layout: saved } = yield* fixture("review");
 
-        // h-store takes a detour right of the server and the proposals, past
-        // the pull request.
         const layout: Layout = {
           ...saved,
           routes: {
@@ -335,8 +318,6 @@ describe("the drag preview and the layout a drop saves", () => {
           },
         };
 
-        // Moving both ends together drags the override with them, as it does
-        // when a drop is saved.
         const changes: ReadonlyArray<LayoutChange> = [
           {
             by: "engineer",
@@ -361,7 +342,6 @@ describe("the drag preview and the layout a drop saves", () => {
           layout,
         });
 
-        // What the store saves: the moves, then the reroutes it makes for them.
         const reroutes = Arr.filter(
           withCarriedRoutes({
             changes,
@@ -390,8 +370,6 @@ describe("the drag preview and the layout a drop saves", () => {
 
         assert.isAbove(shown.length, 0);
         assert.deepStrictEqual(shown, layoutProblems(data, savedLayout));
-        // Without the carried override the layout reads differently, so the
-        // comparison would notice a preview that left it behind.
         assert.notDeepEqual(
           layoutProblems(data, applyLayoutChanges(layout, changes)),
           shown

@@ -19,8 +19,6 @@ import type {
 } from "../src/index.ts";
 import { fixture } from "./fixture-maps.ts";
 
-// Seam 3: the diff between two maps, as plain data in and plain data out.
-
 const withLayout = (
   { data, layout }: MapSnapshot,
   structures: Layout["structures"],
@@ -56,7 +54,6 @@ describe("diffMaps()", () => {
 
       assert.isDefined(structure);
 
-      // Change each field the schema has, one at a time, and see it named.
       const named = (field: string) =>
         withData(map, (data) => ({
           ...data,
@@ -284,7 +281,6 @@ describe("diffMaps()", () => {
         removed: ["h-pr"],
       });
 
-      // Change each field of a hop, alone and together, and see it named.
       const edited = (edit: Partial<Hop>) =>
         withData(before, (data) => ({
           ...data,
@@ -576,7 +572,6 @@ describe("ghostedMap()", () => {
         ghosted.layout.structures.upstream,
         current.layout.structures.upstream
       );
-      // The revision's own structures keep their own places.
       assert.deepStrictEqual(
         ghosted.layout.structures.page,
         revision.layout.structures.page
@@ -640,7 +635,6 @@ describe("describeDifferences()", () => {
         "The overview differs",
       ]);
 
-      // Each line names the structure to select, and no two share a key.
       assert.deepStrictEqual(
         Arr.map(lines.layout, ({ structureId }) => structureId),
         ["page", "server"]

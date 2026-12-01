@@ -5,7 +5,6 @@ import type { FlowChange } from "./flow-change.ts";
 import type { HopChange } from "./hop-change.ts";
 import type { FlowProposal, Proposals } from "./proposals.ts";
 
-/** What a list of proposals holds, for the helpers below. */
 type Held = Pick<Proposals, "hops" | "flows" | "batches">;
 
 /** The changes of the hop items open now, not in a batch yet. */
@@ -52,10 +51,6 @@ export const addedFlowIds = (
     change.action === "add" ? [change.flow.id] : []
   );
 
-/**
- * `proposals` without hop `hop` in the open flow proposals: a flow that
- * listed it loses it, and a flow left with no hop loses its proposal.
- */
 export const withoutOpenHop: {
   (hop: string): (proposals: Proposals) => Proposals;
   (proposals: Proposals, hop: string): Proposals;

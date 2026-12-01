@@ -8,10 +8,8 @@ import type { Facts } from "./review-report.ts";
 
 type Action = FlowChange["action"];
 
-/** The change for one action. */
 type Of<A extends Action> = Extract<FlowChange, { action: A }>;
 
-/** The names a flow description uses. */
 export interface FlowNames {
   readonly flow: (id: string) => string;
   readonly hop: (id: string) => string;
@@ -67,32 +65,22 @@ const named = (flow: string, data: Pick<MapData, "flows"> | undefined) =>
     ? Option.none<Flow>()
     : Arr.findFirst(data.flows, ({ id }) => id === flow);
 
-/**
- * Everything the map does with one action of a flow change. A new action adds
- * one entry here, and `FlowChange` a member, so none of the code that handles
- * an action by name has to change.
- */
 export interface FlowAction<A extends Action> {
   readonly describe: (change: Of<A>, names: FlowNames) => string;
   readonly facts: (
     change: Of<A>,
     data: Pick<MapData, "flows"> | undefined
   ) => { readonly after: Facts; readonly before: Facts };
-  /** The flows the change names. */
   readonly flows: (change: Of<A>) => ReadonlyArray<string>;
-  /** The hops the change lists, in order. */
   readonly hops: (change: Of<A>) => ReadonlyArray<string>;
-  /** Whether the map already has the value the change proposes. */
   readonly isCurrent: (change: Of<A>, data: Pick<MapData, "flows">) => boolean;
   readonly label: string;
   readonly summary: (change: Of<A>, item: string, names: FlowNames) => string;
   readonly text: (change: Of<A>) => Option.Option<string>;
-  /** `data` once the change is applied. */
   readonly toData: (change: Of<A>, data: MapData) => MapData;
   readonly withText: (change: Of<A>, text: string) => FlowChange;
 }
 
-/** The table: one entry for every action of a flow change. */
 const flowActions = {
   add: {
     describe: ({ flow, hops }) =>

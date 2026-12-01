@@ -3,31 +3,17 @@ import { Array as Arr, Option } from "effect";
 import type { ChapterStop } from "./chapters.ts";
 import type { Hop, MapData } from "./map-data.ts";
 
-/** A hop or a structure that the pointer is on, or that is pinned. */
 export type SpotlightTarget =
   | { readonly id: string; readonly kind: "hop" }
   | { readonly id: string; readonly kind: "structure" };
 
-/** What the spotlight is worked out from. */
 interface SpotlightChoice {
-  /**
-   * The ends of a hop being drawn: the structure it starts at and, once the
-   * pointer is on one, the structure it would end at. Left out when no hop is
-   * being drawn.
-   */
   readonly drawing?: DrawingHop | null | undefined;
-  /** What the pointer is on, if anything. */
   readonly hovered: SpotlightTarget | null;
-  /** The selected packet's hop, or the selected structure. */
   readonly pinned: SpotlightTarget | null;
-  /**
-   * The ids of the hops the chapter plays, or the picked flow's. `"all"` is
-   * every flow, which fades nothing, as does playing no hops.
-   */
   readonly play: ReadonlyArray<string> | "all";
 }
 
-/** The ends of a hop being drawn on the page. */
 export interface DrawingHop {
   readonly from: string;
   readonly over: string | null;
@@ -53,21 +39,6 @@ const spotlightOfHops = (
   ]),
 });
 
-/**
- * What to draw at full strength, or `null` when nothing fades. It comes from
- * the first of these that applies:
- *
- * 1. The ends of a hop being drawn.
- * 2. The hovered hop or structure.
- * 3. The pinned hop or structure.
- * 4. The hops in `play`.
- *
- * A hop's spotlight is the hop and its two structures. A structure's is its
- * hops, in and out, and the structures at their other ends. A play's is its
- * hops and their ends. Only hops between revealed structures count, since
- * only those are drawn, so a hovered or pinned item that isn't drawn, or a
- * play with no drawn hop, gives way to the next.
- */
 const spotlightOf = ({
   data,
   drawing = null,
@@ -77,7 +48,6 @@ const spotlightOf = ({
   revealed,
 }: SpotlightChoice & {
   readonly data: Pick<MapData, "hops">;
-  /** The structures drawn. */
   readonly revealed: ReadonlySet<string>;
 }): Spotlight | null => {
   const drawn = Arr.filter(
@@ -118,8 +88,6 @@ const spotlightOf = ({
     return hops.length === 0 ? null : spotlightOfHops(hops);
   };
 
-  // A hop being drawn has no line yet, so only its two ends are lit. The
-  // pointer is captured by the drag, so hover can't say which one it is over.
   const ofDrawing = (): Spotlight | null =>
     drawing === null
       ? null

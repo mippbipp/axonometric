@@ -21,7 +21,6 @@ const names = [
   "pipeline",
 ] as const;
 
-/** Every structure of a fixture, revealed, routed once. */
 const sourceOf = (name: string, view: "iso" | "plan") =>
   Effect.gen(function* () {
     const { data, layout } = yield* fixture(name);
@@ -36,7 +35,6 @@ const sourceOf = (name: string, view: "iso" | "plan") =>
     } satisfies SceneSource;
   });
 
-/** Clashes that put text over text or a box, the rule the page keeps. */
 const textClashes = (scene: Scene) =>
   Arr.map(
     Arr.filter(
@@ -46,7 +44,6 @@ const textClashes = (scene: Scene) =>
     ({ between }) => Arr.join(between, " × ")
   );
 
-/** The structure whose outline `id`'s tag sits nearest, if `id` is drawn. */
 const nearestBoxOf = (scene: Scene, id: string) =>
   Option.map(
     Arr.findFirst(scene.structures, ({ structure }) => structure.id === id),
@@ -86,10 +83,6 @@ describe("text placed at the size it's drawn", () => {
     );
   }
 
-  // Fixtures with room for it. The crowded map walls its vault in, so no
-  // spot is nearer the vault than a wall; the shapes map packs boxes so
-  // tight that `check` warns about their tags. At full size the Iso view
-  // keeps each tag under its front corner, as `check` measures.
   for (const name of ["flake-pipeline", "review", "pipeline"] as const) {
     it.effect(
       `puts every grown name tag nearest its own box on the ${name} fixture`,
@@ -116,7 +109,6 @@ describe("text placed at the size it's drawn", () => {
   }
 });
 
-/** The route ends in a scene that land inside a name tag, as keys. */
 const endsOnTags = (scene: Scene) =>
   Arr.flatMap(scene.hops, ({ hop, points }) =>
     Arr.flatMap([points.at(0), points.at(-1)], (end) =>
@@ -134,8 +126,6 @@ const endsOnTags = (scene: Scene) =>
   );
 
 describe("route ends", () => {
-  // A paused packet may sit over a tag, but no route may start or end on
-  // one. Bends may pass under a tag, which has a paper fill.
   for (const name of names) {
     it.effect(`stay off name tags on the ${name} fixture`, () =>
       Effect.gen(function* () {
@@ -158,8 +148,6 @@ describe("route ends", () => {
 });
 
 describe("name tags at full size", () => {
-  // The exemption in `fitFloorOf` for clashes that exist at full size is
-  // safe only if `check` warns about them.
   it.effect("clash only where `check` already warns", () =>
     Effect.gen(function* () {
       for (const name of names) {
@@ -183,7 +171,6 @@ describe("name tags at full size", () => {
             const where = `${name} ${view}: ${Arr.join(between, " × ")}`;
 
             if (Option.isSome(tag) && !kinds.includes("route")) {
-              // `check` warns only about a tag on a box.
               assert.isTrue(Option.isSome(box), where);
               assert.isTrue(
                 Option.isSome(box) &&
@@ -229,7 +216,6 @@ describe("the fit floor", () => {
         assert.isAbove(floor, 0.2);
         assert.isNotEmpty(tagsOn(textZoomOf(0.2)));
         assert.isEmpty(tagsOn(textZoomOf(floor)));
-        // One text size step below the floor, the tags land on boxes.
         assert.isNotEmpty(tagsOn(textZoomOf(floor / 1.1)));
       })
   );

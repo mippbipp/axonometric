@@ -13,7 +13,6 @@ export const noteMarkerRadius = 5;
 /** The width of a ring's stroke, as the page draws it. */
 export const noteMarkerStroke = 2;
 
-/** The width of a hop's line, as the drawing strokes it. */
 const hopStroke = 1.4;
 
 /** The width of a box's outline, as the drawing strokes it. */
@@ -22,12 +21,6 @@ export const boxStroke = 1.2;
 /** The width of the thin edges of name tags, chips, labels and zone titles. */
 export const edgeStroke = 1;
 
-/**
- * The gap a ring keeps from everything it must clear, measured between the
- * edges of the strokes: its own and the line's or box's. Every kind of
- * thing gets the same one, so a ring sits as far from a hop's line as from
- * a box. This is the gap in drawing units at full size.
- */
 const visibleGap = 1.5;
 
 /**
@@ -46,10 +39,6 @@ export const minScreenGap = 3;
 export const gapAt = (zoom: number): number =>
   Math.max(visibleGap, minScreenGap / zoom);
 
-/**
- * How far a ring's centre must be from the middle of a stroke `stroke` wide
- * so that the gap between the two strokes' edges is `gapAt(zoom)`.
- */
 const centreClearance: {
   (zoom: number): (stroke: number) => number;
   (stroke: number, zoom: number): number;
@@ -72,13 +61,11 @@ const squareAround = ({ sx, sy }: NoteMarkerSpot): ScreenRect => ({
   top: sy - noteMarkerRadius,
 });
 
-/** Something a ring must stay clear of: a polygon and how wide its edge is drawn. */
 interface Solid {
   readonly polygon: ReadonlyArray<ScreenPoint>;
   readonly stroke: number;
 }
 
-/** The polygons a marker must stay clear of: boxes, name tags, chips, zone titles and hop labels. */
 const solidsOf = (scene: Scene): ReadonlyArray<Solid> => [
   ...Arr.map(scene.structures, ({ outline }) => ({
     polygon: outline,
@@ -103,13 +90,6 @@ const solidsOf = (scene: Scene): ReadonlyArray<Solid> => [
   ),
 ];
 
-/**
- * Spots a ring can rest at against `outline` (the structure's own outline) or
- * its name tag, ordered nearest the top right corner first. Along each edge
- * a ring sits the box's clearance out on the edge's own normal, so the
- * visible gap is the same on every edge; at the corners it sits that far out
- * from the centre. Beside the tag it sits the tag's clearance out.
- */
 const candidatesOf = ({
   outline,
   tag,
@@ -133,8 +113,6 @@ const candidatesOf = ({
     Arr.drop(ring, 1)
   );
 
-  // Points along each edge, pushed out along the edge's normal, on the side
-  // away from the centre.
   const alongEdges = Arr.flatMap(edges, ([from, to]) => {
     const dx = to.sx - from.sx;
     const dy = to.sy - from.sy;
@@ -155,7 +133,6 @@ const candidatesOf = ({
     }));
   });
 
-  // At the corners, straight out from the centre.
   const atCorners = Arr.map(outline, (corner) => {
     const dx = corner.sx - centre.sx;
     const dy = corner.sy - centre.sy;
@@ -167,7 +144,6 @@ const candidatesOf = ({
     };
   });
 
-  // Beside the name tag, left and right of it.
   const middle = (tag.top + tag.bottom) / 2;
   const byTag = centreClearance(edgeStroke, zoom);
 
@@ -176,7 +152,6 @@ const candidatesOf = ({
     { sx: tag.left - byTag, sy: middle },
   ];
 
-  // Nearest the top right of the outline first.
   const top = Math.min(...Arr.map(outline, ({ sy }) => sy));
   const right = Math.max(...Arr.map(outline, ({ sx }) => sx));
 
@@ -188,21 +163,14 @@ const candidatesOf = ({
   );
 };
 
-/** The segments of every hop's route, for keeping rings off the lines. */
 const routesOf = (scene: Scene): ReadonlyArray<ReadonlyArray<ScreenPoint>> =>
   Arr.map(scene.hops, ({ points }) => points);
 
-/** How far `spot` is from the edge of `polygon`, whichever side it is on. */
 const distanceToEdge = (
   polygon: ReadonlyArray<ScreenPoint>,
   spot: NoteMarkerSpot
 ) => distanceToPolyline([...polygon, ...Arr.take(polygon, 1)], spot);
 
-/**
- * Whether a ring at `spot` is clear: it shares no area with a solid, keeps
- * the visible gap from the edge of each solid and each hop's line, counting
- * both strokes, and doesn't touch a marker in `taken`.
- */
 const isClear = ({
   lines,
   solids,
@@ -258,16 +226,10 @@ export interface PlacedMarkers {
   readonly structures: ReadonlyMap<string, NoteMarkerSpot>;
 }
 
-/** How far from a hop's line a ring sits: just past the clearance every line needs. */
 const besideLine = (zoom: number) => centreClearance(hopStroke, zoom) + 0.01;
 
-/** The shares along a hop's line a ring is tried at, middle first. */
 const alongShares = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9];
 
-/**
- * Spots on either side of `line`, a clearance from it, at the shares along
- * its length, middle first. The line is a polyline on screen.
- */
 const besideCandidates = (
   line: ReadonlyArray<ScreenPoint>,
   zoom: number
@@ -315,16 +277,10 @@ const besideCandidates = (
   });
 };
 
-/** How far apart the rings tried around a busy spot are, in screen units. */
 const searchStep = 2 * noteMarkerRadius;
 
-/** How many steps out from its own spot a spot's marker may move. */
 const searchSteps = 10;
 
-/**
- * Spots around `at`, nearest first: `at` itself, then rings of eight
- * directions at each step out.
- */
 const aroundCandidates = (
   at: NoteMarkerSpot
 ): ReadonlyArray<NoteMarkerSpot> => [

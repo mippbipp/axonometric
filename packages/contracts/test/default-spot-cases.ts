@@ -4,7 +4,6 @@ import { defaultSpotFor, proposalProblems } from "../src/index.ts";
 import type { Layout, MapData, Shape } from "../src/index.ts";
 import { fixture, placedFixture } from "./fixture-maps.ts";
 
-/** Every fixture map in the CLI's tests. */
 export const spotFixtures = [
   "pipeline",
   "shapes",
@@ -15,26 +14,17 @@ export const spotFixtures = [
   "update-pipeline",
 ] as const;
 
-/** A fixture map as the page loads it. update-pipeline has no layout.json. */
 const spotMap = (
   name: string
 ): Effect.Effect<{ readonly data: MapData; readonly layout: Layout }> =>
   name === "update-pipeline" ? placedFixture(name) : fixture(name);
 
-/** A new structure the add form asks `defaultSpotFor` to place. */
 export interface SpotCase {
   readonly group: string;
   readonly name: string;
   readonly shape: Shape;
 }
 
-/**
- * A fixture map, and a box with each of two names for each of its groups.
- * The name sets the width of the name tag, so the two names can find
- * different spots. A map with no chapters gets its first group alone: its
- * one drawing shows the new structure, so no drawing carries over between
- * spots, and the search is as slow as it ever was.
- */
 export const spotCasesOf = (name: string) =>
   Effect.map(spotMap(name), (map) => ({
     cases: Arr.flatMap(
@@ -51,10 +41,6 @@ export const spotCasesOf = (name: string) =>
     map,
   }));
 
-/**
- * Where `defaultSpotFor` puts `asked` on `map`, how many warnings it adds
- * there, and what `check` then reports, as the add form's panel lists it.
- */
 export const spotAnswer = (
   { data, layout }: { readonly data: MapData; readonly layout: Layout },
   asked: SpotCase

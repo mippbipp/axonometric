@@ -33,13 +33,8 @@ import {
   rectCorners,
 } from "./screen-geometry.ts";
 
-// The geometry the editing layers draw on top of a scene, measured in screen
-// pixels at the camera Zoom to fit gives. The pixel floors are written out
-// here, apart from the constants the code keeps clear with.
-
 const canvas = { height: 800, width: 1280 };
 
-/** The fewest screen pixels an editing mark keeps from text. */
 const minScreenClearance = 3;
 
 const fitted = (name: string, view: View) =>
@@ -57,7 +52,6 @@ const fitted = (name: string, view: View) =>
     };
   });
 
-/** How far `point` is from `rect`, 0 inside it. */
 const distanceToRect = (rect: ScreenRect, { sx, sy }: ScreenPoint) =>
   Math.hypot(
     Math.max(rect.left - sx, 0, sx - rect.right),
@@ -80,13 +74,11 @@ const textOf = (scene: Scene): ReadonlyArray<ScreenRect> => [
   ),
 ];
 
-/** The handles of every structure in `scene`. */
 const handlesOf = (scene: Scene) =>
   Arr.flatMap(scene.structures, ({ structure }) =>
     edgeSpotsOf({ scene, structure: structure.id })
   );
 
-/** The handles closer than 3 screen px to text, as readable lines. */
 const handlesNearText = (scene: Scene, zoom: number) => {
   const edgePx = (handleRadius + handleStroke / 2) * zoom;
 
@@ -101,7 +93,6 @@ const handlesNearText = (scene: Scene, zoom: number) => {
   );
 };
 
-/** Where a hop's cross runs over text or a box, as readable lines. */
 const strikeOver = (scene: Scene, hop: string) => {
   const strike = hopStrikeOf({ hop, scene });
 
@@ -123,7 +114,6 @@ const strikeOver = (scene: Scene, hop: string) => {
   ]);
 };
 
-/** The structures whose strike runs over their own chip or name tag. */
 const structureStrikeOver = (scene: Scene) =>
   Arr.flatMap(scene.structures, ({ chip, structure, tag }) => {
     const own = chip === undefined ? [tag] : [tag, chip];
@@ -136,13 +126,11 @@ const structureStrikeOver = (scene: Scene) =>
       : [];
   });
 
-/** The pieces of the preview of `line` that run over text. */
 const previewOverText = (scene: Scene, line: ReadonlyArray<ScreenPoint>) =>
   Arr.filter(previewPieces({ line, scene }), (piece) =>
     Arr.some(textOf(scene), (rect) => crossesPolygon(piece, rectCorners(rect)))
   );
 
-/** How far `point` is off the line through `a` and `b`. */
 const offLine = (a: ScreenPoint, b: ScreenPoint, point: ScreenPoint) =>
   Math.abs(
     (b.sx - a.sx) * (point.sy - a.sy) - (b.sy - a.sy) * (point.sx - a.sx)
@@ -267,7 +255,6 @@ describe("the cross on a hop proposed for deletion", () => {
   );
 });
 
-/** `data` with a hop from `from` to `to` that no proposal has accepted yet. */
 const withPendingHop = (
   data: MapData,
   hop: { readonly from: string; readonly to: string }
@@ -383,7 +370,6 @@ describe("the preview of a hop being drawn", () => {
 
         assert.isNotEmpty(pieces);
 
-        // Cut where it meets text, every piece still lies on the one line.
         const bent = Arr.filter(
           Arr.flatMap(pieces, (piece) => [piece.start, piece.end]),
           (point) => offLine(start, end ?? start, point) >= 1

@@ -115,7 +115,6 @@ export interface CommitContext {
   readonly saved: Layout;
 }
 
-/** The two parts of a map that proposals change on the page. */
 export interface MapShape {
   readonly data: MapData;
   readonly layout: Layout;
@@ -330,7 +329,6 @@ const sizeOf = (layout: Layout, id: string): Facts => {
   return placement === undefined ? null : { w: placement.w, d: placement.d };
 };
 
-/** A hop's route override, or "automatic" when it routes itself. */
 const routeOf = (layout: Layout, hop: string): Facts => {
   const points = layout.routes?.[hop];
 
@@ -398,7 +396,6 @@ const layoutKind: KindSpec<LayoutItem> = {
   listKey: "layout",
   text: () => Option.none(),
   describe: () => Option.none(),
-  // `check` already warns about layout changes, with the change's own wording.
   dangling: () => Option.none(),
   targets: ({ change }) => [
     ...Arr.map(structuresOf(change), (id): Pointer => ({
@@ -442,7 +439,6 @@ const layoutKind: KindSpec<LayoutItem> = {
   },
   breakage: (item, { layout, hops }) =>
     layoutRefusal({ accepted: layout, before: [], after: [item.change], hops }),
-  // A changed layout item is not applied: the agent set the layout itself.
   applies: (item, { verdict }) => (verdict === "accepted" ? [item.change] : []),
   accepted: (item, verdict) =>
     decorate(
@@ -468,8 +464,6 @@ const noteKind: KindSpec<NoteItem> = {
   retargeted: (item, renames) => {
     const { target } = item;
 
-    // A spot has no id to follow. A structure or a hop accepted under
-    // another id is followed.
     if (target.kind === "structure") {
       const id = followed(renames, "structure", target.id);
 
@@ -603,10 +597,6 @@ const noteKind: KindSpec<NoteItem> = {
   }),
 };
 
-/**
- * The table: one entry for every `kind` of `BatchItem`. It is typed by that
- * union, so a kind added there without an entry here fails to compile.
- */
 const kindTable = {
   layout: layoutKind,
   note: noteKind,
@@ -622,7 +612,6 @@ const kindTable = {
   readonly [K in BatchItem["kind"]]: KindSpec<Extract<BatchItem, { kind: K }>>;
 };
 
-/** `kinds` if it lists every kind of item; a missing kind won't compile. */
 function satisfiesEvery<const K extends ReadonlyArray<BatchItem["kind"]>>(
   kinds: K &
     ([BatchItem["kind"]] extends [K[number]] ? unknown : "a kind is missing")
@@ -652,7 +641,6 @@ export const applyOrder: ReadonlyArray<BatchItem["kind"]> = satisfiesEvery([
   "question",
 ]);
 
-/** The table seen through `BatchItem`, for code that handles any kind. */
 const kinds: Readonly<Record<BatchItem["kind"], KindSpec<BatchItem>>> =
   kindTable;
 

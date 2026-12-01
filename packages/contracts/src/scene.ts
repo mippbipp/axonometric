@@ -52,31 +52,18 @@ import type { TextGrowth } from "./text-size.ts";
 import { zonesOf } from "./zones.ts";
 import type { Zone } from "./zones.ts";
 
-// The scene: everything a view draws for one set of revealed structures, in
-// screen space, for the Iso view or Plan view. The editor draws from it, and
-// `check` runs the same overlap test over both views, so the page and
-// `check` can't disagree. The views differ only in their geometry: how the
-// ground projects, each box's outline, where tags, chips and zone titles may
-// go. Placing text in clear spots is shared.
-
-/** Approximate width of one character of the code chip's font. */
 const chipCharWidth = 6.4;
 
-/** The code chip is this much wider than its text. */
 const chipPadding = 8;
 
 const chipHeight = textSizes.chip.height;
 
-/** Shapes with no flat top to hold the code chip. */
 const chipless: ReadonlySet<Shape> = new Set(["person", "document"]);
 
-/** How far past its footprint a shape may draw, in grid units. */
 const overhang: Partial<Record<Shape, number>> = { external: 0.2 };
 
-/** How far above its top an external shape's halo reaches. */
 const haloLift = 4;
 
-/** One structure as a view draws it. */
 export interface SceneStructure {
   /** The smallest rect holding `outline`. */
   readonly bounds: ScreenRect;
@@ -93,39 +80,28 @@ export interface SceneStructure {
   readonly tag: ScreenRect;
 }
 
-/** Room around the code chip inside a box in Plan view. */
 const planChipInset = 6;
 
-/** Approximate width of one character of a zone title, tracking included. */
 const titleCharWidth = 7.2;
 
-/** How far the title's text reaches above and below its baseline. */
 const titleAscent = 10;
 
 const titleDescent = 3;
 
-/** Clear space kept around a title. */
 const titleMargin = 3;
 
-/** How far apart the candidate title spots are, in screen units. */
 const titleStep = 3;
 
-/** The screen direction of a grid unit along x: the front-left edge. */
 const alongX = {
   sx: tileWidth / 2 / gridOnScreen,
   sy: tileHeight / 2 / gridOnScreen,
 };
 
-/**
- * The screen direction up the front-right edge, from the front corner
- * towards the right corner: a grid unit along -y.
- */
 const upFrontRight = {
   sx: tileWidth / 2 / gridOnScreen,
   sy: -tileHeight / 2 / gridOnScreen,
 };
 
-/** A zone as a view draws it. */
 export interface SceneZone {
   /** The smallest rect holding `plate`: in Plan view, the plate itself. */
   readonly bounds: ScreenRect;
@@ -157,13 +133,10 @@ export interface HiddenStretch {
   readonly reachesEnd: boolean;
 }
 
-/** How tall a hop label's box is, in screen units. */
 const labelHeight = textSizes.label.height;
 
-/** Room either side of a label's text, in screen units. */
 const labelPadding = 3;
 
-/** One hop as a view draws it. */
 export interface SceneHop {
   /**
    * Where the route turns, which the Iso view marks with diamonds: one per
@@ -220,7 +193,6 @@ export interface Scene {
   readonly zoom: number;
 }
 
-/** The width of a hop label's box for `text`, in screen units. */
 const labelWidth = (text: string, grow: number) =>
   (text.length * tagCharWidth + 2 * labelPadding) * grow;
 
@@ -232,10 +204,6 @@ type ChipSource = Pick<Structure, "code" | "shape">;
 const chipWidth = (structure: ChipSource, grow: number) =>
   (structure.code.length * chipCharWidth + chipPadding) * grow;
 
-/**
- * Where a structure's code chip goes in Plan view: inside the box's top
- * left corner, or nothing when the box is too narrow for it.
- */
 const planChipRect = (
   structure: ChipSource,
   placement: Placement,
@@ -255,10 +223,6 @@ const planChipRect = (
       };
 };
 
-/**
- * Where a structure's code chip goes: the middle of its shape's top, or
- * nothing when the shape has no top or the top is too small for the chip.
- */
 const chipRect = (
   structure: ChipSource,
   placement: Placement,
@@ -313,7 +277,6 @@ export const silhouette: {
   }
 );
 
-/** The rectangle a shape draws in Plan view, halo included. */
 const planOutline = (
   placement: Placement,
   shape: Shape
@@ -336,10 +299,6 @@ const byDepth = Order.mapInput(
     placement.x + placement.y + placement.w + placement.d
 );
 
-/**
- * Whether `a` sits behind `b`, so `b` must be drawn over it: `a` ends
- * before `b` starts along one axis and they share some of the other.
- */
 const behind = (
   { placement: a }: SceneStructure,
   { placement: b }: SceneStructure
@@ -347,11 +306,6 @@ const behind = (
   (a.x + a.w <= b.x && a.y < b.y + b.d) ||
   (a.y + a.d <= b.y && a.x < b.x + b.w);
 
-/**
- * Painter's order: every box is drawn after the boxes it sits in front of.
- * Of the boxes ready to draw, the one whose front corner is furthest back
- * goes first.
- */
 const paintOrder = (
   items: ReadonlyArray<SceneStructure>
 ): ReadonlyArray<SceneStructure> => {
@@ -365,17 +319,11 @@ const paintOrder = (
     Arr.every(sorted, (other) => other === item || !behind(other, item))
   );
 
-  // Overlapping footprints can make a cycle; fall back to depth order.
   const next = Option.getOrElse(ready, () => sorted[0]);
 
   return [next, ...paintOrder(Arr.filter(sorted, (item) => item !== next))];
 };
 
-/**
- * The four corners of a title of `width` skewed along an edge, grown by
- * `margin`: its baseline runs from `start` in the direction `along`, and its
- * upright strokes stay vertical.
- */
 const titleQuad = (
   { along, start }: Pick<TitleSpot, "start" | "along">,
   { grow, width }: TitleSize,
@@ -406,7 +354,6 @@ const plateOf = (zone: Zone): ReadonlyArray<ScreenPoint> => {
 const planPlateOf = (zone: Zone): ReadonlyArray<ScreenPoint> =>
   rectPolygon(planRect(zone.box));
 
-/** Whether every point is inside a convex polygon, edges included. */
 const insideConvex = (
   polygon: ReadonlyArray<ScreenPoint>,
   points: ReadonlyArray<ScreenPoint>
@@ -429,24 +376,17 @@ const insideConvex = (
   });
 };
 
-/** A zone title's width on screen, and how much its text is grown. */
 interface TitleSize {
   readonly grow: number;
   readonly width: number;
 }
 
-/** Where a title's baseline starts and the way it runs. */
 interface TitleSpot {
   readonly along: ScreenPoint;
-  /** Whether the spot is outside the plate, below its edge. */
   readonly outside: boolean;
   readonly start: ScreenPoint;
 }
 
-/**
- * The offsets along an edge of `length` a title of `width` may start at,
- * from the edge's start. A title longer than the edge is centred on it.
- */
 const runsAlong = (length: number, width: number) =>
   length >= width
     ? Arr.map(
@@ -455,10 +395,6 @@ const runsAlong = (length: number, width: number) =>
       )
     : [(length - width) / 2];
 
-/**
- * The offsets a title outside the plate may start at: anywhere it still
- * overlaps at least half its width with the edge, middle first.
- */
 const runsBeside = (length: number, width: number) => {
   const steps = Arr.range(0, Math.floor(length / titleStep));
   const runs = Arr.map(steps, (step) => step * titleStep - width / 2);
@@ -470,14 +406,6 @@ const runsBeside = (length: number, width: number) => {
   return Arr.sort(runs, middleFirst);
 };
 
-/**
- * Baseline starts for a zone's title, best first. A title lies along one of
- * the plate's edges, reading left to right: first on the plate's strip
- * along a front edge (front-left from the left corner, then front-right
- * from the front corner), then on the strip along a back edge, then just
- * outside the plate beyond a front edge and beyond a back edge. On each,
- * spots nearest the edge come first.
- */
 const titleSpots = (zone: Zone, size: TitleSize): ReadonlyArray<TitleSpot> => {
   const { back, front, left } = corners(zone.box, 0);
   const wide = zone.box.w * gridOnScreen;
@@ -504,20 +432,13 @@ const titleSpots = (zone: Zone, size: TitleSize): ReadonlyArray<TitleSpot> => {
 /** How round a zone's corners are in Plan view, in screen units. */
 export const planZoneRadius = 10;
 
-/** The screen direction along a horizontal edge in Plan view. */
 const across = { sx: 1, sy: 0 };
 
-/**
- * Baseline starts for a zone's title in Plan view, best first: inside the
- * plate along its top edge, then along its bottom edge, then just outside
- * above the top edge and below the bottom edge.
- */
 const planTitleSpots = (
   zone: Zone,
   size: TitleSize
 ): ReadonlyArray<TitleSpot> => {
   const plate = planRect(zone.box);
-  // Titles keep off the plate's rounded corners.
   const wide = plate.right - plate.left - 2 * planZoneRadius;
   const deep = plate.bottom - plate.top;
   const topLeft = { sx: plate.left + planZoneRadius, sy: plate.top };
@@ -539,21 +460,14 @@ const planTitleSpots = (
   ];
 };
 
-/** An edge a title may lie along. */
 interface TitleEdge {
   readonly along: ScreenPoint;
-  /** +1 when the plate lies above the edge on screen. */
   readonly inward: number;
   readonly length: number;
-  /** How far into the plate titles may move off the edge, doubled. */
   readonly room: number;
   readonly start: ScreenPoint;
 }
 
-/**
- * Title spots along `edges`: on the plate's strip by each edge, or just
- * outside it. On each, spots nearest the edge come first.
- */
 const spotsBy = (
   edges: ReadonlyArray<TitleEdge>,
   { grow, width }: TitleSize,
@@ -581,28 +495,21 @@ const spotsBy = (
     );
   });
 
-/** Lifts off an edge towards the screen's top, nearest first. */
 const liftsAbove = (count: number, grow: number) =>
   Arr.map(
     Arr.range(0, count),
     (step) => titleDescent * grow + titleMargin + step * titleStep
   );
 
-/** Lifts off an edge towards the screen's bottom, nearest first. */
 const liftsBelow = (count: number, grow: number) =>
   Arr.map(
     Arr.range(0, count),
     (step) => -(titleAscent * grow + titleMargin) - step * titleStep
   );
 
-/**
- * The SVG transform that skews a title's baseline onto its edge, and grows
- * its text by `grow`.
- */
 const transformOf = ({ along, start }: TitleSpot, grow: number) =>
   `matrix(${along.sx * grow} ${along.sy * grow} 0 ${grow} ${start.sx} ${start.sy})`;
 
-/** Something text must keep clear of, with its bounds for a quick test. */
 interface Obstacle {
   readonly bounds: ScreenRect;
   readonly polygon: ReadonlyArray<ScreenPoint>;
@@ -612,11 +519,8 @@ interface LineObstacle extends Segment {
   readonly bounds: ScreenRect;
 }
 
-/** What text must keep clear of. */
 interface Obstacles {
-  /** Route segments. */
   readonly lines: ReadonlyArray<LineObstacle>;
-  /** Boxes, zone titles, plates of other zones, tags, chips and labels. */
   readonly shapes: ReadonlyArray<Obstacle>;
 }
 
@@ -630,14 +534,12 @@ const lineObstacle = (segment: Segment): LineObstacle => ({
   bounds: boundsOfPoints([segment.start, segment.end]),
 });
 
-/** Whether `rect` lies inside `bounds`. */
 const isInside = (rect: ScreenRect, bounds: ScreenRect) =>
   rect.left >= bounds.left &&
   rect.right <= bounds.right &&
   rect.top >= bounds.top &&
   rect.bottom <= bounds.bottom;
 
-/** Whether two bounds share area or touch. */
 const boundsMeet = (a: ScreenRect, b: ScreenRect) =>
   a.left <= b.right &&
   b.left <= a.right &&
@@ -670,23 +572,18 @@ const withShapes = (
   shapes: [...avoid.shapes, ...Arr.map(polygons, obstacle)],
 });
 
-/** A spot a label may take, and what it offers. */
 interface AssessedSpot {
-  /** The most clearance it keeps from other text, boxes and routes. */
   readonly clearance: number;
-  /** How much nearer it sits to its own route than to any other. */
   readonly margin: number;
   readonly rect: ScreenRect;
 }
 
-/** What differs between the Iso view and Plan view. */
 interface ViewGeometry {
   readonly chip: (
     structure: ChipSource,
     placement: Placement,
     grow: number
   ) => ScreenRect | undefined;
-  /** Puts the structures in the order they're drawn. */
   readonly order: (
     items: ReadonlyArray<SceneStructure>
   ) => ReadonlyArray<SceneStructure>;
@@ -696,14 +593,7 @@ interface ViewGeometry {
   ) => ReadonlyArray<ScreenPoint>;
   readonly plate: (zone: Zone) => ReadonlyArray<ScreenPoint>;
   readonly project: (point: GridPosition) => ScreenPoint;
-  /**
-   * Whether the tag goes in the first of `tagSpots` that's clear, or always
-   * in the first. At base size the Iso view keeps every tag under its box's
-   * front corner, where `check` warns about it; grown, it moves tags to find
-   * room, as Plan view always does.
-   */
   readonly tagPlacement: "fixed" | "first-clear";
-  /** Where the name tag may go, best first. */
   readonly tagSpots: (
     placed: Pick<SceneStructure, "placement" | "outline">,
     size: TagSize
@@ -714,30 +604,18 @@ interface ViewGeometry {
   ) => ReadonlyArray<TitleSpot>;
 }
 
-/** How long one grid unit is on screen, in each view. */
 const groundUnit: Readonly<Record<View, number>> = {
   iso: gridOnScreen,
   plan: planUnit,
 };
 
-/** A name tag's size for `text`, grown by `grow`. */
 const tagSizeOf = (text: string, grow: number): TagSize => ({
   height: textSizes.tag.height * grow,
   width: (text.length * tagCharWidth + tagPadding) * grow,
 });
 
-/**
- * How many tag heights further down a grown Iso tag may drop below its
- * front corner, nearest first, to clear a neighbour.
- */
 const isoTagRows = [0, 0.5, 1] as const;
 
-/**
- * Where a grown name tag may go in the Iso view, best first: under the
- * front corner, as at base size, sliding sideways while it still spans the
- * corner, then a little lower; then under the left and right corners; then
- * beside them; then above the box.
- */
 const isoTagSpots = (
   { outline, placement }: Pick<SceneStructure, "placement" | "outline">,
   { height, width }: TagSize
@@ -793,11 +671,6 @@ const geometries: Readonly<Record<View, ViewGeometry>> = {
   },
 };
 
-/**
- * Places every zone's title along one of its plate's front edges, in the
- * first spot clear of `avoid`, the other plates and the titles placed
- * before it. A title with no clear spot is left out.
- */
 const placeZones = ({
   avoid,
   geometry,
@@ -806,7 +679,6 @@ const placeZones = ({
 }: {
   readonly avoid: Obstacles;
   readonly geometry: ViewGeometry;
-  /** How much the titles' text is grown. */
   readonly grow: number;
   readonly zones: ReadonlyArray<Zone>;
 }): ReadonlyArray<SceneZone> => {
@@ -858,20 +730,12 @@ const placeZones = ({
   });
 };
 
-/** A hop's turns on the ground, as its grid corners and its laned ones. */
 interface Turning {
   readonly corners: ReadonlyArray<GridPoint>;
   readonly id: string;
   readonly laned: ReadonlyArray<GridPosition>;
 }
 
-/**
- * The turns the Iso view marks with a diamond, by hop id. Hops that turn the
- * same way at the same grid corner, as the lanes of a bundle do, share one
- * diamond: the first of them draws it, on the middle of their lanes. A lone
- * hop's diamond sits on its own line. Turns within `bendMargin` of either
- * end of a route get none.
- */
 const turnsOf = ({
   hops,
 }: {
@@ -938,10 +802,8 @@ const turnsOf = ({
   );
 };
 
-/** How far from a route's end a bend must be to get a diamond, in grid units. */
 const bendMargin = 1;
 
-/** Stretches shorter than this, in screen units, aren't worth redrawing. */
 const shortestStretch = 1;
 
 interface Piece {
@@ -962,7 +824,6 @@ const byStart = Order.mapInput(
   ({ from }: { readonly from: number }) => from
 );
 
-/** Merges overlapping intervals, in order. */
 const merge = (
   intervals: ReadonlyArray<{ readonly from: number; readonly to: number }>
 ) =>
@@ -981,7 +842,6 @@ const merge = (
     }
   );
 
-/** Joins pieces that meet at a bend into one stretch. */
 const joinPieces = (pieces: ReadonlyArray<Piece>) =>
   Arr.reduce(pieces, Arr.empty<Stretch>(), (stretches, piece) => {
     const last = stretches.at(-1);
@@ -1000,12 +860,6 @@ const joinPieces = (pieces: ReadonlyArray<Piece>) =>
       : [...stretches, { last: piece, points: [piece.a, piece.b] }];
   });
 
-/**
- * The stretches of a route on the ground that boxes are drawn over: the
- * parts of its polyline inside a box's outline. Routes are drawn on the
- * ground before every box, so in the painter's order any box whose outline
- * reaches over a stretch hides it.
- */
 const hiddenStretches = ({
   outlines,
   points,
@@ -1045,15 +899,10 @@ const hiddenStretches = ({
   }));
 };
 
-/** How far a label's nearest edge may sit from its leg, in screen units. */
 const labelGaps = [3, 10, 18] as const;
 
 const farthestLabelGap = Math.max(...labelGaps);
 
-/**
- * Every gap a label of `height` may keep from its leg within `reach`: the
- * `labelGaps`, then one label height further at a time.
- */
 const gapsWithin = (reach: number, height: number) => [
   ...labelGaps,
   ...Arr.makeBy(
@@ -1062,53 +911,27 @@ const gapsWithin = (reach: number, height: number) => [
   ),
 ];
 
-/** Clear space a label keeps from everything but its own line. */
 const labelClearance = 3;
 
-/**
- * The clear space a label keeps, tried in turn: a label with no spot at one
- * keeps less, down to touching, before it hides.
- */
 const labelClearances = [labelClearance, 1, 0] as const;
 
 const leastFirst = Arr.reverse(labelClearances);
 
-/**
- * How much nearer a label's box sits to its own route than to any other,
- * tried in turn so the reader can tell whose it is: a label's height, then
- * `labelClearance`, then no farther.
- */
 const labelOwnMargins = (height: number) => [height, labelClearance, 0];
 
-/**
- * Whether a view lets a label with no spot nearer its own route than any
- * other take one that isn't, if it is clear of every box, text and route.
- * The Iso view does, because its crowded maps would hide many more labels
- * otherwise. Plan view never does, because there the reader would have to
- * guess whose label it is.
- */
 const labelMayBeNearerAnother: Readonly<Record<View, boolean>> = {
   iso: true,
   plan: false,
 };
 
-/** Clear space a name tag in Plan view keeps from everything else. */
 const tagClearance = 2;
 
-/** A leg is divided into this many steps for where a label may sit on it. */
 const shareSteps = 20;
 
-/** How many steps in from a leg's end the nearest label centre sits. */
 const shareInset = 2;
 
-/** How many steps past a leg's end a label's centre may go, with an overhang. */
 const shareOverhang = 12;
 
-/**
- * Where along a leg a label may sit, as a share of its length, the middle
- * first and then outwards. With an overhang a share may fall outside the
- * leg, which puts the label beside the route's previous or next leg.
- */
 const labelShares = ({
   overhangAfter,
   overhangBefore,
@@ -1132,7 +955,6 @@ interface Leg extends Segment {
   readonly length: number;
 }
 
-/** The rect of `size` centred on `centre`. */
 const rectAround = (centre: ScreenPoint, { height, width }: TagSize) => ({
   bottom: centre.sy + height / 2,
   left: centre.sx - width / 2,
@@ -1140,12 +962,6 @@ const rectAround = (centre: ScreenPoint, { height, width }: TagSize) => ({
   top: centre.sy - height / 2,
 });
 
-/**
- * The spots a label of `size` may take at a point `share` of the way along
- * a leg: beside it, its centre on the leg's perpendicular with its nearest
- * edge one of `gaps` from the line, on either side, and straight above and
- * below it.
- */
 const spotsBeside = (
   { leg, share }: { readonly leg: Leg; readonly share: number },
   size: TagSize,
@@ -1163,14 +979,10 @@ const spotsBeside = (
   const halfDepth =
     (Math.abs(normal.sx) * width) / 2 + (Math.abs(normal.sy) * tall) / 2;
 
-  // A leg's slope on screen, for the spots straight above and below it,
-  // whose nearest corner sits `gap` from the line.
   const slope =
     (leg.end.sy - leg.start.sy) / (leg.end.sx - leg.start.sx || tiny);
 
   const upright = (gap: number, side: -1 | 1) => {
-    // How far the label's centre sits above or below the line so that its
-    // corner nearest the line clears it by `gap` along the vertical.
     const lift = tall / 2 + (Math.abs(slope) * width) / 2 + gap;
 
     return rectAround({ sx: at.sx, sy: at.sy + side * lift }, size);
@@ -1187,35 +999,26 @@ const spotsBeside = (
       alongNormal(-(halfDepth + gap)),
       alongNormal(halfDepth + gap),
     ]),
-    // A vertical leg, which only Plan view draws, has no spots straight
-    // above and below it; the spots beside it sit level with it.
     ...(leg.end.sx === leg.start.sx
       ? []
       : Arr.flatMap(gaps, (gap) => [upright(gap, -1), upright(gap, 1)])),
   ];
 };
 
-/** The spot of `size` centred on the middle of `leg`, for the hover fallback. */
 const spotOnLeg = (leg: Leg, size: TagSize) =>
   rectAround(lerp({ from: leg.start, t: 0.5, to: leg.end }), size);
 
-/** How big a hop label's box is, for `text` grown by `grow`. */
 const labelSizeOf = (text: string, grow: number): TagSize => ({
   height: labelHeight * grow,
   width: labelWidth(text, grow),
 });
 
-/** A route's legs, each with its length. */
 const legsOf = (points: ReadonlyArray<ScreenPoint>): ReadonlyArray<Leg> =>
   Arr.map(segmentsOf(points), (segment) => ({
     ...segment,
     length: segmentLength(segment),
   }));
 
-/**
- * The order a label tries legs in: legs long enough for it first, then the
- * longer, then the earlier.
- */
 const legOrder = (size: TagSize) =>
   Order.combine(
     Order.mapInput(Order.Number, (leg: Leg) =>
@@ -1227,17 +1030,12 @@ const legOrder = (size: TagSize) =>
     )
   );
 
-/**
- * Where a label with no clear spot shows on hover: the middle of the first
- * leg in `legOrder`.
- */
 const hoverSpotOf = (sorted: ReadonlyArray<Leg>, size: TagSize) => {
   const [longest] = sorted;
 
   return longest === undefined ? undefined : spotOnLeg(longest, size);
 };
 
-/** `hoverSpotOf` a hop's route, for a label that isn't placed. */
 const unplacedHoverSpot = ({
   grow,
   points,
@@ -1252,16 +1050,11 @@ const unplacedHoverSpot = ({
   return hoverSpotOf(Arr.sort(legsOf(points), legOrder(size)), size);
 };
 
-/** How far along itself a label of `width` reaches. */
 const roomNeeded = (leg: Leg, { height, width }: TagSize) =>
   (Math.abs(leg.end.sx - leg.start.sx) * width +
     Math.abs(leg.end.sy - leg.start.sy) * height) /
   Math.max(leg.length, tiny);
 
-/**
- * How far a label's box sits from its route, in screen units: from the
- * nearest point on the box's edge, 0 when the route runs through it.
- */
 const labelGap: {
   (label: ScreenRect): (points: ReadonlyArray<ScreenPoint>) => number;
   (points: ReadonlyArray<ScreenPoint>, label: ScreenRect): number;
@@ -1288,48 +1081,21 @@ const labelGap: {
     : Math.min(...Arr.map(edge, (point) => distanceToPolyline(points, point)));
 });
 
-/**
- * The farthest a label's box may sit from its own route, in grid units. A
- * label with no clear spot that close shows only on hover.
- *
- * Plan view looks further than Iso, because a label there only takes a spot
- * nearer its own route than any other. Iso reaches the farthest of
- * `labelGaps` plus two label heights, and stays inside `within`.
- */
 const labelReachLimit: Readonly<Record<View, number>> = {
   iso: (farthestLabelGap + 2 * labelHeight) / gridOnScreen,
   plan: 2.5,
 };
 
-/**
- * Whether a view lets a label sit past either end of a leg, beside the
- * route's next or previous leg. Only Plan view does, as the Iso view keeps
- * labels inside `within`.
- */
 const labelMayOverhang: Readonly<Record<View, boolean>> = {
   iso: false,
   plan: true,
 };
 
-/** Where a hop's label goes, and whether it fits there. */
 interface LabelPlacement {
-  /** Where to show the label on hover: the clear spot or the best try. */
   readonly fallback: ScreenRect | undefined;
-  /** The clear spot, or `undefined` when there's none. */
   readonly spot: ScreenRect | undefined;
 }
 
-/**
- * The first clear spot for a hop's label, or none. A spot sits beside the
- * route, within `reach` of it, off every route including its own, and clear
- * of `avoid`. Nearer spots come first. At each distance, legs long enough
- * for the label come before the rest, longer legs first, and on each leg
- * the spots nearest the middle come first.
- *
- * The search relaxes `labelClearances` and `labelOwnMargins` in turn before
- * it gives up. `mayBeNearerAnother` lets a label with no spot that is
- * nearer its own route take any clear one.
- */
 const labelSpot = ({
   avoid,
   grow,
@@ -1341,21 +1107,12 @@ const labelSpot = ({
   within,
 }: {
   readonly avoid: Obstacles;
-  /** How much the label's text is grown. */
   readonly grow: number;
-  /** Whether the label may sit nearer another route than its own. */
   readonly mayBeNearerAnother: boolean;
-  /** Whether the label may sit past either end of a leg. */
   readonly mayOverhang: boolean;
   readonly points: ReadonlyArray<ScreenPoint>;
-  /** How far the label may sit from the route, in screen units. */
   readonly reach: number;
   readonly text: string;
-  /**
-   * The rect the label stays inside: the extent of everything but labels. A
-   * label past it stretches the drawing, so the page fits it at a smaller
-   * zoom and every other text grows.
-   */
   readonly within: ScreenRect;
 }): LabelPlacement => {
   const size = labelSizeOf(text, grow);
@@ -1405,7 +1162,6 @@ const labelSpot = ({
       return Option.none();
     }
 
-    // Most spots fail the least clearance, so test upwards and stop there.
     const kept = Arr.takeWhile(leastFirst, (by) => isClear(rect, by));
 
     if (!Arr.isReadonlyArrayNonEmpty(kept)) {
@@ -1430,8 +1186,6 @@ const labelSpot = ({
     });
   };
 
-  // Rects are assessed as the search reaches them, so a label that finds
-  // room near its route never looks further.
   const candidates = rects();
   const assessed: Array<AssessedSpot> = [];
 
@@ -1484,11 +1238,9 @@ const labelSpot = ({
   return { fallback: spot ?? hoverSpotOf(sorted, size), spot };
 };
 
-/** Whether a name tag at a spot keeps clear of `around`. */
 const tagClearIn = (around: Obstacles) => (spot: ScreenRect) =>
   clearOf(rectPolygon(growRect(spot, tagClearance)), around);
 
-/** A box that gets a name tag. */
 export interface TaggedBox {
   /** Everything the box draws, as a convex polygon. */
   readonly outline: ReadonlyArray<ScreenPoint>;
@@ -1496,7 +1248,6 @@ export interface TaggedBox {
   readonly text: string;
 }
 
-/** What placing name tags is given, besides the boxes. */
 interface TagPlacing {
   readonly boxes: ReadonlyArray<TaggedBox>;
   readonly chips?: ReadonlyArray<ScreenRect> | undefined;
@@ -1505,14 +1256,6 @@ interface TagPlacing {
   readonly zoom?: number | undefined;
 }
 
-/**
- * Places each box's name tag at the size it's drawn at `zoom` (see
- * `textGrowthAt`), in `boxes`' order. A tag prefers the first spot that is
- * nearer its own box than any other, clear of the boxes, `chips`, `lines`
- * and the tags placed before it; then such a spot clear of all but the
- * lines; then those two again wherever it sits; then its first spot.
- * `moves` is false to keep every tag in its first spot.
- */
 const placeTags = (
   { boxes, chips = [], lines = [], view = "iso", zoom = 1 }: TagPlacing,
   moves: boolean
@@ -1560,7 +1303,6 @@ const placeTags = (
       tagClearIn(shapesOnly),
     ];
 
-    // Each preference is tried over every spot before the next is.
     const tag = Option.getOrElse(
       Arr.reduce(preferences, Option.none<ScreenRect>(), (found, prefer) =>
         Option.orElse(found, () => Arr.findFirst(spots, prefer))
@@ -1594,7 +1336,6 @@ export const placeMovingNameTags = (
   placing: TagPlacing
 ): ReadonlyArray<ScreenRect> => placeTags(placing, true);
 
-/** What a scene is computed from. */
 export interface SceneSource {
   readonly data: MapData;
   /**
@@ -1627,7 +1368,6 @@ export interface SceneSource {
   readonly zoom?: number | undefined;
 }
 
-/** A hop that has a route, with its route on screen. */
 interface RoutedHop {
   readonly bends: ReadonlyArray<ScreenPoint>;
   readonly hop: Hop;
@@ -1651,7 +1391,6 @@ interface Frame {
   readonly zoom: number;
 }
 
-/** What a scene is built on: boxes with tags and chips, and routes. */
 const frameOf = ({
   data,
   layout,
@@ -1685,7 +1424,6 @@ const frameOf = ({
 
   const outlines = Arr.map(boxes, ({ outline }) => outline);
 
-  // A grown chip that reaches over another box doesn't fit, and is left out.
   const fitted = Arr.map(boxes, (item, index) =>
     item.chip === undefined ||
     growth.chip === 1 ||
@@ -1801,12 +1539,6 @@ const frameOf = ({
   };
 };
 
-/**
- * The scene's bare drawing, `frame`: the boxes with their tags and chips,
- * the zones as plates and the hops as routes, with no zone titles, hop
- * labels or hidden stretches. It places quickly, so callers can try many
- * zooms to see where tags go and how far the drawing reaches.
- */
 export const tagScene = (source: SceneSource): Scene => {
   const { geometry, growth, routed, structures, zoneList, zoom } =
     frameOf(source);
@@ -1897,12 +1629,6 @@ export const sceneOf = (source: SceneSource): Scene => {
     Arr.map(structures, ({ outline, structure }) => [structure.id, outline])
   );
 
-  // A route is drawn behind its own source box where it leaves a back edge,
-  // which reads as leaving from behind, so that stretch isn't redrawn. Over
-  // the target box only the stretch that reaches the route's end is
-  // redrawn. Routes are drawn under every box, so a solid head whose tip is
-  // inside a box's outline is hidden; the stretch that reaches the end then
-  // carries a faint head, once. A head on a visible edge is solid already.
   const hiddenOf = (hop: Hop, points: ReadonlyArray<ScreenPoint>) => {
     const others = Arr.flatMap(structures, ({ outline, structure }) =>
       structure.id === hop.from || structure.id === hop.to ? [] : [outline]
@@ -2015,7 +1741,6 @@ export const sceneOf = (source: SceneSource): Scene => {
   return { growth, hops, structures, view, zones, zoom };
 };
 
-/** One way a scene breaks the overlap rule. */
 export interface SceneClash {
   /** What's drawn over what, such as `["tag:a", "box:b"]`. */
   readonly between: readonly [string, string];
@@ -2023,7 +1748,6 @@ export interface SceneClash {
   readonly parts: readonly [ClashPart, ClashPart];
 }
 
-/** One side of a clash. */
 export interface ClashPart {
   /** The structure, group or hop it belongs to. */
   readonly id: string;
@@ -2106,31 +1830,18 @@ const rectShape = (part: ClashPart, rect: ScreenRect): Shape2d => ({
   polygon: rectPolygon(rect),
 });
 
-/**
- * How close a route may come to a box or zone outline on screen, other than
- * at its own ends, and how far a crossing's lines may run on past each
- * other. Half the gap between a bundle's lines.
- */
 const outlineClearance = laneGap * 0.75;
 
-/**
- * How far apart two hops' lines must stay, outside a crossing: a little
- * less than half the bundle gap, which is as close as a line's lanes come
- * where more lines share it than fit at the full gap.
- */
 const lineClearance = laneGap * 0.4;
 
-/** How near a route's end may sit to a box's corner, in grid units. */
 const cornerClearance = 0.5;
 
 const pointToSegment = (point: ScreenPoint, { end, start }: Segment) =>
   distanceToPolyline([start, end], point);
 
-/** Which side of the line from `p` to `q` the point `r` is on, or 0. */
 const side = (p: ScreenPoint, q: ScreenPoint, r: ScreenPoint) =>
   Math.sign((q.sx - p.sx) * (r.sy - p.sy) - (q.sy - p.sy) * (r.sx - p.sx));
 
-/** Whether two segments cross or touch. */
 const segmentsMeet = (a: Segment, b: Segment) => {
   const overlap = (pick: (point: ScreenPoint) => number) =>
     Math.max(
@@ -2151,7 +1862,6 @@ const segmentsMeet = (a: Segment, b: Segment) => {
   );
 };
 
-/** The least distance between two segments on screen. */
 const segmentGap = (a: Segment, b: Segment) =>
   segmentsMeet(a, b)
     ? 0
@@ -2178,7 +1888,6 @@ const parallel = (a: Segment, b: Segment) => {
   return Math.abs(u.sx * v.sy - u.sy * v.sx) < 1e-6;
 };
 
-/** How far two parallel segments run alongside each other. */
 const sideBySide = (a: Segment, b: Segment) => {
   const u = unitOf(a);
   const along = (point: ScreenPoint) => point.sx * u.sx + point.sy * u.sy;
@@ -2191,7 +1900,6 @@ const sideBySide = (a: Segment, b: Segment) => {
   );
 };
 
-/** A segment with `by` cut off its start, its end, or both. */
 const trim = (
   { end, start }: Segment,
   {
@@ -2218,7 +1926,6 @@ const closedEdges = (
     start,
   }));
 
-/** The four corners of a footprint on the ground, in a view. */
 const groundCorners = (view: View, { d, w, x, y }: Placement) =>
   Arr.map(
     [
@@ -2230,14 +1937,12 @@ const groundCorners = (view: View, { d, w, x, y }: Placement) =>
     groundProjections[view].toScreen
   );
 
-/** How far a route's end sits from the nearer corner along its edge, in grid units. */
 const cornerGap = (end: GridPoint, { d, w, x, y }: Placement) => {
   const onX = end.x === x || end.x === x + w;
   const onY = end.y === y || end.y === y + d;
   const fromX = Math.min(Math.abs(end.x - x), Math.abs(end.x - x - w));
   const fromY = Math.min(Math.abs(end.y - y), Math.abs(end.y - y - d));
 
-  // On a vertical edge (x fixed) the end slides along y, and the reverse.
   if (onX && !onY) {
     return d >= 1 ? fromY : Number.POSITIVE_INFINITY;
   }
@@ -2249,15 +1954,6 @@ const cornerGap = (end: GridPoint, { d, w, x, y }: Placement) => {
   return onX && onY ? 0 : Number.POSITIVE_INFINITY;
 };
 
-/**
- * The clashes on the ground, in the view's screen space: a route that comes
- * within `outlineClearance` of a box's outline other than at its own ends,
- * or lies along a zone's outline; a route's end within half a unit of its
- * box's corner on an edge at least a unit long; and two hops' lines closer
- * than `laneGap`, other than where they cross. A route that runs under a
- * box counts only as running under it, and a hop between overlapping
- * footprints not at all: `check` reports both already.
- */
 const groundClashes = (scene: Scene): ReadonlyArray<SceneClash> => {
   const placements = new Map(
     Arr.map(scene.structures, ({ placement, structure }) => [
@@ -2266,8 +1962,6 @@ const groundClashes = (scene: Scene): ReadonlyArray<SceneClash> => {
     ])
   );
 
-  // Overlapping footprints leave a hop between them no clear way out,
-  // and `check` warns about the overlap itself.
   const apart = ({ from, to }: Hop) => {
     const a = placements.get(from);
     const b = placements.get(to);
@@ -2298,8 +1992,6 @@ const groundClashes = (scene: Scene): ReadonlyArray<SceneClash> => {
         const trimmed = trim(segment, {
           atEnd: index === segments.length - 1 && structure.id === hop.to,
           atStart: index === 0 && structure.id === hop.from,
-          // In the Iso view a leg leaves its edge at a slant on screen, so
-          // it needs to run further to clear it.
           by: laneGap,
         });
 
@@ -2370,8 +2062,6 @@ const groundClashes = (scene: Scene): ReadonlyArray<SceneClash> => {
             );
           }
 
-          // Lines that cross may meet, as long as each runs on well past
-          // the other: a crossing, not one ending or turning on the other.
           if (!segmentsMeet(a, b)) {
             return segmentGap(a, b) < lineClearance;
           }
@@ -2399,7 +2089,6 @@ const groundClashes = (scene: Scene): ReadonlyArray<SceneClash> => {
   return [...boxes, ...zones, ...nearCorners, ...routes];
 };
 
-/** Every pair of hops whose arrowheads overlap. */
 const arrowClashes = (scene: Scene): ReadonlyArray<SceneClash> => {
   const heads = Arr.flatMap(scene.hops, ({ hop, points }) => {
     const polygon = arrowPolygon(points);
@@ -2418,7 +2107,6 @@ const arrowClashes = (scene: Scene): ReadonlyArray<SceneClash> => {
   );
 };
 
-/** A shape's name in a clash, such as `tag:a`. */
 const nameOf = ({ id, kind }: ClashPart) => `${kind}:${id}`;
 
 const clashOf = (first: ClashPart, second: ClashPart): SceneClash => ({

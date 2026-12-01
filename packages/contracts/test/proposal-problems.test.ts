@@ -5,10 +5,6 @@ import { proposalProblems } from "../src/index.ts";
 import type { BatchItem, CheckScope } from "../src/index.ts";
 import { fixture } from "./fixture-maps.ts";
 
-// Seam 3: what the layout checks report for a group or chapter proposal, with
-// plain data. The review map has the groups people, loop and outside; its
-// chapters reveal engineer and page, then server and proposals, then the rest.
-
 const newGroup: BatchItem = {
   change: { action: "add", group: { id: "data-1", title: "Data layer" } },
   id: "g",
@@ -29,7 +25,6 @@ const reveal: BatchItem = {
 
 const inChapter = (chapter: string): CheckScope => ({ chapter, of: "chapter" });
 
-/** What the proposal adds to the report, as the panel marks it "New from this change". */
 const addedBy = (items: ReadonlyArray<BatchItem>, scope: CheckScope) =>
   Effect.gen(function* () {
     const { data, layout } = yield* fixture("review");
@@ -107,8 +102,6 @@ describe("what a chapter proposal adds to the layout checks", () => {
 
   it.effect("says nothing in a chapter the proposal does not change", () =>
     Effect.gen(function* () {
-      // c-page reveals only engineer and page, so a reveal in c-save
-      // changes nothing it draws.
       const added = yield* addedBy([reveal], inChapter("c-page"));
 
       assert.deepStrictEqual(added, []);
@@ -124,8 +117,6 @@ describe("what a chapter proposal adds to the layout checks", () => {
       };
 
       const problems = yield* addedBy([play], inChapter("c-page"));
-      // The hop's ends are not revealed in c-page, so it is not drawn there and
-      // adds nothing to the drawing; review, not the layout checks, says it breaks.
       assert.deepStrictEqual(problems, []);
     })
   );

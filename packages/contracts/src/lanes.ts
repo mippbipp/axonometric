@@ -8,14 +8,6 @@ import { planUnit } from "./plan.ts";
 import type { View } from "./plan.ts";
 import type { HopRoute } from "./routing.ts";
 
-// Routes may share grid points: a bundle's hops share a trunk, and the router
-// lets other hops share a stretch when nothing else gets through. The views
-// draw each hop as its own line. Every leg that runs on the same grid line as
-// another leg, overlapping or touching it, gets its own lane beside the line,
-// and lanes are ordered so lines that run together don't cross: two routes
-// sharing a stretch keep the same side of each other along all of it, the
-// side they turn off to where they part.
-
 /**
  * How far apart the lines of a bundle are drawn, in screen units, the same
  * in both views. At the zoom that fits a 15-structure map in a 1780×1020
@@ -23,7 +15,6 @@ import type { HopRoute } from "./routing.ts";
  */
 export const laneGap = 8;
 
-/** The sine of the angle between the x and y axes on screen in each view. */
 const axisSine = (() => {
   const x = project({ x: 1, y: 0 });
   const y = project({ x: 0, y: 1 });
@@ -44,7 +35,6 @@ export const laneWidths: Readonly<Record<View, number>> = {
   plan: laneGap / planUnit,
 };
 
-/** A route's corners in half units, with repeated and straight-through points dropped. */
 export const routeCorners = (points: ReadonlyArray<GridPoint>) => {
   const halves = Arr.dedupeAdjacentWith(
     Arr.map(points, ({ x, y }) => ({
@@ -72,24 +62,18 @@ interface Cell {
 }
 
 interface Leg {
-  /** Whether the leg runs along x. */
   readonly alongX: boolean;
   readonly high: number;
   readonly hop: number;
   readonly index: number;
-  /** The grid line it runs on: y for a leg along x, x for one along y. */
   readonly line: number;
   readonly low: number;
 }
 
-/** One hop's route, as the lanes need it. */
 interface Path {
-  /** The index in `cells` of each point, by key. */
   readonly at: ReadonlyMap<string, number>;
-  /** Every half-unit point it passes, in order. */
   readonly cells: ReadonlyArray<Cell>;
   readonly corners: ReadonlyArray<Cell>;
-  /** For each cell, the leg the step from it belongs to. */
   readonly legOfStep: ReadonlyArray<number>;
   readonly legs: ReadonlyArray<Leg>;
 }
@@ -158,20 +142,12 @@ const directionOf = (a: Cell, b: Cell): Cell => ({
   y: Math.sign(b.y - a.y),
 });
 
-/**
- * Which way `next` turns from `heading`: -1 left, 1 right, 0 straight on or
- * no step at all, as when the route ends.
- */
 const turnOf = (heading: Cell, next: Option.Option<Cell>) =>
   Option.match(next, {
     onNone: () => 0,
     onSome: ({ x, y }) => Math.sign(heading.x * y - heading.y * x),
   });
 
-/**
- * Where a path goes from its point `cells[at]`, other than to `back`: the
- * direction of its neighbouring point there, or none when it ends.
- */
 const awayFrom = (
   path: Path,
   at: number | undefined,
@@ -195,10 +171,6 @@ const awayFrom = (
   );
 };
 
-/**
- * Which way `p` and `q` turn, -1 left to 1 right, where they part at `p`'s
- * point `cells[at]`, having come along the shared stretch from `back`.
- */
 const turnsAt = (
   p: Path,
   q: Path,
@@ -220,12 +192,6 @@ const turnsAt = (
   };
 };
 
-/**
- * For two paths that share the steps from `p.cells[from]` to
- * `p.cells[to + 1]`, whether `p` runs on the left of `q` there, looking
- * along `p`'s direction of travel: the side each turns off to where they
- * part ahead, else where they part behind, else `p` on the left.
- */
 const leftOf = (
   p: Path,
   q: Path,
@@ -246,7 +212,6 @@ const leftOf = (
   if (second !== undefined) {
     const { mine, theirs } = turnsAt(p, q, { at: from, back: second });
 
-    // Looking backwards, left and right swap.
     if (mine !== theirs) {
       return mine > theirs;
     }
@@ -255,10 +220,6 @@ const leftOf = (
   return true;
 };
 
-/**
- * Whether a leg of `p` that runs left of another leg, looking along `p`,
- * sits at the smaller coordinate across the line.
- */
 const leftIsLower = (p: Path, step: number) => {
   const here = p.cells[step];
   const next = p.cells[step + 1];
@@ -269,7 +230,6 @@ const leftIsLower = (p: Path, step: number) => {
 
   const { x, y } = directionOf(here, next);
 
-  // The left of heading (x, y) is (y, -x).
   return (x === 0 ? y : -x) < 0;
 };
 
@@ -285,7 +245,6 @@ const stepsOfPath = (path: Path) =>
     })
   );
 
-/** The runs of steps `p` shares with `theirs`, as first and last step. */
 const sharedRuns = (p: Path, theirs: ReadonlySet<string>) => {
   const shares = Arr.map(p.cells.slice(0, -1), (cell, index) => {
     const next = p.cells[index + 1];
@@ -310,16 +269,11 @@ const sharedRuns = (p: Path, theirs: ReadonlySet<string>) => {
   );
 };
 
-/** One leg that must sit lower across its line than another. */
 interface Below {
   readonly lower: string;
   readonly upper: string;
 }
 
-/**
- * Which of two paths' legs sits lower across their line along each step
- * they share: `p` keeps the side it turns off to where they part.
- */
 const pairOrder = (
   [pi, p]: readonly [number, Path],
   [qi, q]: readonly [number, Path],
@@ -347,10 +301,6 @@ const pairOrder = (
     });
   });
 
-/**
- * For every pair of legs that share steps, which sits lower across their
- * line: keyed by `hop:leg`, the legs that must sit below it.
- */
 const orderings = (paths: ReadonlyArray<Path>) => {
   const steps = Arr.map(paths, stepsOfPath);
   const below = new Map<string, Set<string>>();
@@ -379,14 +329,8 @@ const legId = (leg: Leg) => `${leg.hop}:${leg.index}`;
 
 const meets = (a: Leg, b: Leg) => a.low <= b.high && b.low <= a.high;
 
-/**
- * The most room a grid line's lanes may take across it, in grid units: half
- * the half unit to the next grid line on each side, so lanes never reach
- * another line's lanes or a box's edge half a unit away.
- */
 const laneRoom = 0.5;
 
-/** Legs on one grid line that overlap or touch, one after another along it. */
 const touchingGroups = (legs: ReadonlyArray<Leg>) =>
   Arr.reduce(
     Arr.sort(
@@ -404,10 +348,6 @@ const touchingGroups = (legs: ReadonlyArray<Leg>) =>
     }
   );
 
-/**
- * A group's legs lowest first: every leg after the legs it must sit above.
- * A cycle, which only overrides can make, falls back to route order.
- */
 const lowestFirst = (
   group: ReadonlyArray<Leg>,
   below: ReadonlyMap<string, ReadonlySet<string>>
@@ -437,10 +377,6 @@ const lowestFirst = (
   return order;
 };
 
-/**
- * Each leg's track in a group, counting up from 0 across the line: above
- * every leg it must sit above, and apart from every leg it meets.
- */
 const tracksOf = (
   order: ReadonlyArray<Leg>,
   below: ReadonlyMap<string, ReadonlySet<string>>
@@ -473,12 +409,6 @@ const tracksOf = (
   return tracks;
 };
 
-/**
- * Each leg's offset from its grid line, in grid units, by `hop:leg`,
- * negative towards smaller coordinates. A leg alone on its line keeps 0.
- * Lanes are `width` apart, or closer where more lanes share a line than fit
- * in `laneRoom` that far apart.
- */
 const lanesOf = (paths: ReadonlyArray<Path>, width: number) => {
   const below = orderings(paths);
   const lanes = new Map<string, number>();

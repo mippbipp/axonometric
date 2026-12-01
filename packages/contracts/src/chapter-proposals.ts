@@ -31,11 +31,6 @@ const orderLast = Order.mapInput(Order.Number, (found: ChapterProposal) =>
   found.change.action === "order" ? 1 : 0
 );
 
-/**
- * `proposals` with `chapters` as the open chapter proposals. An order goes
- * after the plays, so a hop the engineer adds is in the chapter when the order
- * that lists it applies.
- */
 const bump = (
   proposals: Proposals,
   chapters: ReadonlyArray<ChapterProposal>
@@ -48,10 +43,6 @@ const bump = (
 const idInUse = (proposals: Proposals, id: string) =>
   Arr.some(reviewEntries(proposals), ({ item }) => item.id === id);
 
-/**
- * Whether two changes undo each other: a reveal and a hide of the same
- * structure in a chapter, or a play and an unplay of the same hop.
- */
 const opposes = (a: ChapterChange, b: ChapterChange): boolean =>
   subjectOf(a) === subjectOf(b) &&
   ((a.action === "reveal" && b.action === "hide") ||
@@ -78,7 +69,6 @@ const idRefusal = (
   );
 };
 
-/** Why `change` names something the map lacks, or nothing. */
 const worldRefusal = (
   world: ChapterWorld,
   change: ChapterChange
@@ -162,8 +152,6 @@ export const proposeChapter = ({
     onSome: (found) => found.id,
   });
 
-  // A change that undoes the open one, or leaves data.mjs as it is, takes the
-  // open one away and proposes nothing.
   const undoes = Option.exists(twin, (found) => opposes(found.change, change));
 
   if (undoes || chapterHolds(world.data.chapters, change)) {

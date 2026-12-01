@@ -58,14 +58,12 @@ const noHop = (id: string) =>
 const noFlow = (id: string) =>
   `No flow in the map has the id "${id}", so there is nothing to change.`;
 
-/** The hop ids the map has, proposed ones included. */
 const hopIdsIn = (world: ConnectionWorld) =>
   new Set(Arr.map(world.data.hops, ({ id }) => id));
 
 const flowIdsIn = (world: ConnectionWorld) =>
   new Set(Arr.map(world.data.flows, ({ id }) => id));
 
-/** The hops proposed for deletion, open or waiting in a batch. */
 const removedHopsIn = (proposals: Proposals): ReadonlySet<string> =>
   new Set(
     Arr.flatMap(
@@ -74,9 +72,6 @@ const removedHopsIn = (proposals: Proposals): ReadonlySet<string> =>
     )
   );
 
-// ─── hops ──────────────────────────────────────────────────────────────────
-
-/** Why `change` can't be proposed against `world`, or nothing. */
 const hopWorldRefusal = (
   world: ConnectionWorld,
   change: HopChange
@@ -107,7 +102,6 @@ const hopWorldRefusal = (
   );
 };
 
-/** An open hop add changed in the one field `change` names, or taken off with a delete. */
 const editedHopAdd = (
   open: ReadonlyArray<HopProposal>,
   change: HopChange
@@ -142,7 +136,6 @@ const editedHopAdd = (
   });
 };
 
-/** What the propose engine needs to know about hop proposals on `world`. */
 const hopKind = (world: ConnectionWorld): ProposalKind<HopChange> => ({
   edited: editedHopAdd,
   isAdd: (change) => change.action === "add",
@@ -188,9 +181,6 @@ export const proposeHop = ({
 export const newHopId = (label: string): string =>
   provisionalIdOf(label, Str.slice(0, 4)(newChangeId()));
 
-// ─── flows ─────────────────────────────────────────────────────────────────
-
-/** Why `change` can't be proposed against `world`, or nothing. */
 const flowWorldRefusal = (
   world: ConnectionWorld,
   proposals: Proposals,
@@ -207,9 +197,6 @@ const flowWorldRefusal = (
 
   const removed = removedHopsIn(proposals);
 
-  // The hops a flow already lists stay as they are, so a flow with a hop under
-  // deletion can still be reordered. Only a hop the change newly puts in a
-  // flow, in a new flow or an existing one, may not be one being deleted.
   const listedNow = new Set(
     change.action === "hops"
       ? Arr.flatMap(world.data.flows, (flow) =>
@@ -247,7 +234,6 @@ const flowWorldRefusal = (
   );
 };
 
-/** An open flow add changed by a rename or a new list of hops. */
 const editedFlowAdd = (
   open: ReadonlyArray<FlowProposal>,
   change: FlowChange
@@ -281,7 +267,6 @@ const editedFlowAdd = (
   });
 };
 
-/** What the propose engine needs to know about flow proposals on `world`. */
 const flowKind = (
   world: ConnectionWorld,
   proposals: Proposals
@@ -321,8 +306,6 @@ export const proposeFlow = ({
 /** A fresh provisional id for a flow called `name`, such as `checkout-4f2a`. */
 export const newFlowId = (name: string): string =>
   provisionalIdOf(name, Str.slice(0, 4)(newChangeId()));
-
-// ─── checks ────────────────────────────────────────────────────────────────
 
 /**
  * Warnings about open hop and flow proposals that no longer fit `data`: an

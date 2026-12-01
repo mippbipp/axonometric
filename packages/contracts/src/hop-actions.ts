@@ -21,10 +21,8 @@ export const flowsOfHop: {
 
 type Action = HopChange["action"];
 
-/** The change for one action. */
 type Of<A extends Action> = Extract<HopChange, { action: A }>;
 
-/** The names a hop description uses. */
 export interface HopNames {
   readonly hop: (id: string) => string;
   readonly structure: (id: string) => string;
@@ -34,7 +32,6 @@ const hopFacts = (
   fields: Readonly<Record<string, string | boolean | ReadonlyArray<string>>>
 ): Facts => ({ hop: fields });
 
-/** What `review` shows for a hop the map has. */
 const whole = (hop: Hop, flows: ReadonlyArray<string>) =>
   hopFacts({
     flows,
@@ -44,46 +41,29 @@ const whole = (hop: Hop, flows: ReadonlyArray<string>) =>
     to: hop.to,
   });
 
-/**
- * Everything the map does with one action of a hop change. A new action adds
- * one entry here, and `HopChange` a member, so none of the code that handles
- * an action by name has to change: the page, `review`, the prompt and the
- * kind's table all read this one.
- */
 export interface HopAction<A extends Action> {
-  /** What the Pending list says, in plain words. */
   readonly describe: (change: Of<A>, names: HopNames) => string;
-  /** `review`'s before and after. */
   readonly facts: (
     change: Of<A>,
     current: Option.Option<Hop>,
     data: Pick<MapData, "flows"> | undefined
   ) => { readonly after: Facts; readonly before: Facts };
-  /** Whether the map already has the value the change proposes. */
   readonly isCurrent: (change: Of<A>, data: Pick<MapData, "hops">) => boolean;
-  /** A word for the kind of change, as `review` lists it. */
   readonly label: string;
-  /** The hop ids that count as touched, and the ids marked as removed. */
   readonly marks: (change: Of<A>) => {
     readonly proposed: ReadonlyArray<string>;
     readonly removed: ReadonlyArray<string>;
   };
-  /** One line for the prompt; text the engineer wrote goes through `quoteText`. */
   readonly summary: (change: Of<A>, item: string, names: HopNames) => string;
-  /** The structures and hops the change points at, for `review`. */
   readonly targets: (change: Of<A>) => ReadonlyArray<{
     readonly id: string;
     readonly kind: "structure" | "hop";
   }>;
-  /** The text the engineer wrote in the change, if it holds any. */
   readonly text: (change: Of<A>) => Option.Option<string>;
-  /** `data` once the change is applied. A deletion leaves the hop in. */
   readonly toData: (change: Of<A>, data: MapData) => MapData;
-  /** The change with its text set to `text`, for an edit or a reopened item. */
   readonly withText: (change: Of<A>, text: string) => HopChange;
 }
 
-/** The table: one entry for every action of a hop change. */
 export const hopActions = {
   add: {
     describe: ({ hop }, names) =>

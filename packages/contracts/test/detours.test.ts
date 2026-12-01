@@ -5,7 +5,6 @@ import { detourOf, isDetour, routeRevealed, zonesOf } from "../src/index.ts";
 import type { Layout, MapData, Placement } from "../src/index.ts";
 import { chaptersOf, placedFixture } from "./fixture-maps.ts";
 
-/** Every hop whose Plan route is a detour, as `chapter hop` lines. */
 const detoursIn = (data: MapData, layout: Layout) =>
   Arr.flatMap(chaptersOf(data), (chapter) => {
     const routes = routeRevealed({ data, layout, revealed: chapter.revealed });
@@ -25,7 +24,6 @@ const spans = (a: Placement, b: Placement, axis: "x" | "y") => {
   return a[axis] < b[axis] + b[size] && b[axis] < a[axis] + a[size];
 };
 
-/** The ground between two boxes that share a row or a column of ground. */
 const between = (a: Placement, b: Placement): Option.Option<Placement> => {
   if (spans(a, b, "y")) {
     const [left, right] = a.x < b.x ? [a, b] : [b, a];
@@ -57,10 +55,6 @@ const between = (a: Placement, b: Placement): Option.Option<Placement> => {
 const overlap = (a: Placement, b: Placement) =>
   spans(a, b, "x") && spans(a, b, "y");
 
-/**
- * Pairs of groups whose zones are neighbours: they share a row or a column
- * of ground, and no other zone lies in the ground between them.
- */
 const neighbourZones = (data: MapData, layout: Layout) => {
   const zones = zonesOf({ data, layout });
 

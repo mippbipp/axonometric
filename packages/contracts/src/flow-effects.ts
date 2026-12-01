@@ -50,7 +50,6 @@ export const summarizeFlow: {
   flowActionOf(change).summary(item, names)
 );
 
-/** `review`'s before and after for a flow change, given the map as data.mjs has it. */
 export const factsOfFlow: {
   (data: Pick<MapData, "flows"> | undefined): (change: FlowChange) => {
     readonly after: Facts;
@@ -69,7 +68,6 @@ export const factsOfFlow: {
     flowActionOf(change).facts(data)
 );
 
-/** What `flowBreakage` needs to know about the map. */
 export interface FlowLanding {
   /** The flows data.mjs has, or nothing when the caller has only ids of hops. */
   readonly flowIds: ReadonlySet<string> | undefined;

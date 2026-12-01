@@ -43,7 +43,6 @@ const isDataSection = (key: keyof MapData): key is DataSection =>
   key !== "structures" &&
   key !== "hops";
 
-/** Every field of the data, from the schema, so a new field is compared. */
 const dataSections = Arr.filter(Rec.keys(MapData.fields), isDataSection);
 
 /**
@@ -75,12 +74,6 @@ export interface MapDiff {
   };
 }
 
-/**
- * Every field of a structure and of a hop but its id, read from the schema,
- * so a field added to the schema is compared without a change here. The
- * fields `data.mjs` must not have are in the list too, and are always
- * absent from both sides.
- */
 const structureFields = Arr.filter(
   Rec.keys(Structure.fields),
   (key) => key !== "id"
@@ -91,7 +84,6 @@ const hopFields = Arr.filter(Rec.keys(Hop.fields), (key) => key !== "id");
 const byId = <A extends { readonly id: string }>(items: ReadonlyArray<A>) =>
   new Map(Arr.map(items, (item) => [item.id, item] as const));
 
-/** Compares two lists of items with ids, field by field over `fields`. */
 const diffById = <A extends { readonly id: string }>(
   before: ReadonlyArray<A>,
   after: ReadonlyArray<A>,
@@ -235,7 +227,6 @@ export const restoreChanges = ({
   );
 };
 
-/** How a compare marks a structure. */
 export type StructureMark =
   | "moved"
   | "resized"
@@ -243,10 +234,8 @@ export type StructureMark =
   | "removed"
   | "changed";
 
-/** How a compare marks a hop. */
 export type HopMark = "added" | "removed" | "changed";
 
-/** What a compare highlights, by id. */
 export interface CompareMarks {
   readonly hops: ReadonlyMap<string, HopMark>;
   /**
@@ -441,7 +430,6 @@ const differs = (
   return `${subject}: ${joinWords(words)} ${words.length === 1 ? "differs" : "differ"}`;
 };
 
-/** One difference, as a sentence. */
 export interface DifferenceLine {
   /** Names the difference, such as `moved:engineer`; no two lines share one. */
   readonly key: string;
@@ -456,7 +444,6 @@ const structureLine = (
   text: string
 ): DifferenceLine => ({ key: `${key}:${id}`, structureId: id, text });
 
-/** The differences of a compare, as sentences. */
 export interface DifferenceLines {
   /** Layout differences a restore turns into pending changes. */
   readonly layout: ReadonlyArray<DifferenceLine>;

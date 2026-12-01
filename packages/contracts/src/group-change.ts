@@ -9,7 +9,6 @@ import { idText, oneLineText } from "./text-schemas.ts";
 /** The most characters a group title holds. */
 export const maxGroupTitleLength = 80;
 
-/** A group's title: one line, trimmed, not longer than the limit. */
 export const GroupTitle = oneLineText({
   what: "title",
   max: maxGroupTitleLength,
@@ -18,7 +17,6 @@ export const GroupTitle = oneLineText({
 /** The id of a group data.mjs has. data.mjs sets no pattern, so only line breaks are refused. */
 export const GroupId = idText("group");
 
-/** What the engineer sets when proposing a group. */
 export const NewGroup = Schema.Struct({
   id: ProvisionalId,
   title: GroupTitle,
@@ -52,13 +50,11 @@ export type GroupChange = typeof GroupChange.Type;
 export const groupOf = (change: GroupChange): string =>
   change.action === "add" ? change.group.id : change.group;
 
-/** The title a change gives its group. */
 export const titleOf = (change: GroupChange): string =>
   change.action === "add" ? change.group.title : change.title;
 
 const equivalent = Schema.toEquivalence(GroupChange);
 
-/** Whether two group changes are the same change. */
 export const sameGroupChange: {
   (b: GroupChange): (a: GroupChange) => boolean;
   (a: GroupChange, b: GroupChange): boolean;

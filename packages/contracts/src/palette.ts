@@ -1,13 +1,3 @@
-/**
- * The map's colours, light and dark: the one table the page's stylesheet
- * and every exported file take their colours from. `index.css` in the editor
- * writes the same values as `light-dark(...)` pairs, named in kebab case
- * (`faceOff` is `--face-off`), and a test keeps the two equal. An export is
- * drawn in `palette.light`.
- *
- * `faceOff` is a switched-off structure's face: the face colour mixed 60%
- * of the way to paper in oklab.
- */
 export const palette = {
   dark: {
     face: "#2a2920",
@@ -51,17 +41,8 @@ export const fadedOpacity = {
   structure: 0.5,
 } as const;
 
-/** The "White background" option's colour. */
 export const whiteBackground = "#ffffff";
 
-/**
- * The one font the exports are drawn in. The CLI's PNG embeds it (Liberation
- * Mono, SIL OFL 1.1), so its output doesn't depend on the OS.
- */
 export const exportFontFamily = "Liberation Mono";
 
-/**
- * The `font-family` of an exported SVG: the bundled font first, then
- * monospace faces of similar width for a viewer that doesn't have it.
- */
 export const exportFontStack = `"${exportFontFamily}", ui-monospace, Menlo, Consolas, monospace`;

@@ -42,20 +42,14 @@ import {
   StaleProposals,
 } from "./server.ts";
 
-/** An HTML page, sent as text. */
 const Html = Schema.String.pipe(
   HttpApiSchema.asText({ contentType: "text/html; charset=utf-8" })
 );
 
-/**
- * The served page, never cached: a cached copy could carry an older release
- * than the server's, and its reload would load the same copy.
- */
 const ServedHtml = HttpApiSchema.WithHeaders(Html, {
   "cache-control": Schema.Literal("no-store"),
 });
 
-/** Reading the map: the page with the map inlined, the map as JSON, and a stream of changes. */
 export class MapApiGroup extends HttpApiGroup.make("map").add(
   HttpApiEndpoint.get("page", serverPaths.page, { success: ServedHtml }),
   HttpApiEndpoint.get("state", serverPaths.state, {
@@ -201,7 +195,6 @@ export class ReviewApiGroup extends HttpApiGroup.make("review")
   )
   .middleware(WriteGuard) {}
 
-/** The API that `axonometric serve` answers. */
 export class ServerApi extends HttpApi.make("axonometric")
   .add(MapApiGroup)
   .add(HistoryApiGroup)

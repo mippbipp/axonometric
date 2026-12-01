@@ -21,17 +21,11 @@ import {
 } from "./structure-effects.ts";
 import { refusalOf } from "./text-schemas.ts";
 
-// The kind for a proposed change to the structures: add, delete, rename, and
-// a new shape, group or status. It is one entry of the kind table;
-// `review-kinds.ts` lists it.
-
 type StructureItem = Extract<BatchItem, { kind: "structure" }>;
 
-/** Said once, in the prompt and in `review`, when a batch holds a structure item. */
 const structureNotice =
   "A structure item changes data.mjs, which only you edit. A new structure comes with a provisional id: add it to data.mjs under that id, or under another and give the verdict changed with --as <id>. Add an accepted new structure to the reveals of the chapter that should show it first, or the last chapter fails to check; until you do, the page shows it in every chapter. commit writes its position to layout.json under the final id.";
 
-/** What the structure kind adds under a provisional id, and how it says so. */
 const provisional = provisionalOf<StructureItem>({
   adds: ({ change }) =>
     change.action === "add" ? Option.some(change.structure.id) : Option.none(),
@@ -39,16 +33,11 @@ const provisional = provisionalOf<StructureItem>({
   noun: "structure",
 });
 
-/**
- * The id a taken structure item ends up with: the provisional id, or the one
- * the agent gave with `--as`.
- */
 const finalIdOf = (item: StructureItem, verdict: Verdict): string =>
   Option.getOrElse(provisional.finalIdOf(item, verdict), () =>
     structureOf(item.change)
   );
 
-/** Whether `kept`, the spot layout.json holds for `id`, is where `build` puts it. */
 const isAutoPlaced = ({
   data,
   id,
@@ -76,10 +65,6 @@ const isAutoPlaced = ({
   );
 };
 
-/**
- * The name the engineer wrote, in the changes that hold one: an add and a
- * rename. The other changes are choices from a list and have no text to edit.
- */
 const textOfChange = (change: StructureItem["change"]): Option.Option<string> =>
   Match.value(change).pipe(
     Match.when({ action: "add" }, ({ structure }) =>
@@ -129,12 +114,6 @@ export const structureKind: KindSpec<StructureItem> = {
       return [];
     }
 
-    // A structure the agent placed with `axonometric layout` stays where it
-    // put it. A spot in layout.json is not proof of that: `build` and the
-    // server place a new structure there too. So the saved spot counts as
-    // the agent's only when it differs from where `placeStructures` puts the
-    // structure unaided, which a rebuild before or after `verdict` can't
-    // change.
     const kept = Rec.get(saved.structures, id);
 
     if (
@@ -263,8 +242,6 @@ export const structureKind: KindSpec<StructureItem> = {
   retargeted: (item, renames) => {
     const { change } = item;
 
-    // A structure that goes into a new group follows the id the agent gave
-    // the group.
     const groupId = (group: string) => followed(renames, "group", group);
 
     if (change.action === "add") {

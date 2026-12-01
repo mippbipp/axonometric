@@ -16,7 +16,6 @@ import { frozenRefusal, reviewEntries } from "./review.ts";
 import { proposeStructure } from "./structure-proposals.ts";
 import type { StructureWorld } from "./structure-proposals.ts";
 
-/** What a group proposal is checked against. */
 export interface GroupWorld {
   /** The map with only the frozen items applied: what an open item lands on. */
   readonly base: Pick<MapData, "groups">;
@@ -42,7 +41,6 @@ const bump = (
 const idInUse = (proposals: Proposals, id: string) =>
   Arr.some(reviewEntries(proposals), ({ item }) => item.id === id);
 
-/** The provisional ids of the groups that batches waiting for the agent add. */
 const waitingAdds = (proposals: Proposals): ReadonlyArray<string> =>
   Arr.flatMap(proposals.batches ?? [], (batch) =>
     batch.committed === undefined
@@ -73,18 +71,12 @@ const idRefusal = (
   );
 };
 
-/** Why no other group may be called `title`, or nothing. */
 const titleRefusal = (
   world: GroupWorld,
   group: string,
   title: string
 ): Option.Option<string> => titleClash(world.data.groups, group, title);
 
-/**
- * `proposals` with `change` set as an open group proposal. A rename of a group
- * that is only proposed edits the proposal that adds it. A rename that leaves
- * the title as the map has it takes the open rename away.
- */
 const setProposal = ({
   change,
   id,
@@ -135,18 +127,6 @@ const setProposal = ({
   );
 };
 
-/**
- * Sets the open group proposal `id` to `change`, which is how the page creates
- * and renames a group.
- *
- * - The same `id` and `change` sent again succeeds and changes nothing.
- * - A rename of a group that is only proposed edits the add, so renaming
- *   it leaves no second proposal behind.
- * - A rename to the title the map has takes the open rename away.
- * - Fails, and changes nothing, when `id` is in a batch, the group the change
- *   names isn't there, a new group's id is already a group's, a new group is
- *   waiting in a batch, or another group has the title.
- */
 const proposeGroup = ({
   change,
   id,

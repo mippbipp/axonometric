@@ -3,7 +3,6 @@ import { Array as Arr } from "effect";
 import type { Proposals } from "./proposals.ts";
 import type { StructureChange } from "./structure-change.ts";
 
-/** What a list of proposals holds, for the helpers below. */
 type Held = Pick<Proposals, "structures" | "batches">;
 
 /** The changes of the structure items open now, not in a batch yet. */
