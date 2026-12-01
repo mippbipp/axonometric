@@ -12,7 +12,7 @@ Stop `serve` with the process id that `axonometric status <home>` prints, for ex
 
 While you work, run only the test files you're changing, such as `bun run --cwd packages/cli vitest run test/check.test.ts` for the CLI or `bun run --cwd packages/contracts vitest run test/zones.test.ts` for contracts. The CLI tests run the built CLI bundle and the editor's built page, so run `bun run build` after changing source before running a CLI test file on its own. `bun run test` builds first by itself.
 
-Don't repeat CI locally. CI on a draft pull request runs the full suite on all three operating systems, so open the draft and read its result. A full local run takes 14 to 19 minutes on a 2-core machine. It is worth it when CI can't answer, such as a CI failure that doesn't reproduce from the single test file. Run it with `bun run test`.
+Before you finish, run the whole suite once with `bun run test`. CI also runs it on all three operating systems, on draft pull requests too.
 
 CI runs on the pull request merged with main, not on your branch alone. Merge `origin/main` into your branch and resolve any conflicts before you open or update a pull request. If the merge touches nothing your change touches, don't rerun the full suite. CI tests the merge. If CI fails but your local tests pass, first check whether your branch is behind main.
 

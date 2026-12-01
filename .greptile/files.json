@@ -2,7 +2,7 @@
   "files": [
     {
       "path": "CODING_STANDARDS.md",
-      "description": "Repo rules for cache keys, server fields across releases, placement work, page tests, ui-sdk state styles and keyboard menus"
+      "description": "Repo rules for cache keys, server fields across releases, placement work, page tests, ui-sdk and keyboard menus"
     },
     {
       "path": "GLOSSARY.md",
@@ -10,7 +10,7 @@
     },
     {
       "path": "AGENTS.md",
-      "description": "How the editor uses ui-sdk and shadcn, and the Effect and testing conventions"
+      "description": "The package manager, testing, frontend skill order and Effect conventions"
     }
   ]
 }

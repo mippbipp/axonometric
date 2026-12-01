@@ -1,6 +1,6 @@
 # Coding standards
 
-These rules cover what `bun run ox` can't check. Each names the pull request where breaking it caused a bug.
+These rules cover what `bun run ox` can't check. A rule that came from a bug names the pull request where the bug appeared.
 
 ## Cache and comparison keys
 
@@ -13,7 +13,7 @@ A key for a cache, or for telling whether two requests ask for the same work, ho
 
 ## Server fields across releases
 
-`status` and `serve` refuse a server that another release started, and an open page reloads when its server is another release (#280). The CLI and the page only talk to a server of their own release.
+`status` and `serve` refuse a server that another release started, and an open page reloads when its server is another release. The CLI and the page talk only to a server of their own release. Before that check, in #260, a new required field broke `status` against an older `serve` that was still running.
 
 - Make a new field in `ServerStatus`, `ServerEvent`, `ServedPage` or `ServerState` required, with no fallback for a server that lacks it.
 - Keep a field optional only when an older release's copy has to decode so that it can be refused, as `RecordedServer.version` is.
@@ -38,9 +38,19 @@ The tests in `packages/cli/test` that open the page run on busy CI runners on th
 - To test what a page does when its server changes, stop `serve` and start a stand-in server on the same port in a child process, as `streamAs` in `live-reload.test.ts` does. The browser reopens a dropped events stream by itself, so a route that replaces only the first response misses the reconnect.
 - Before you call a flaky test fixed, run it with the stress workflow, as "Stress-testing a test" in `CONTRIBUTING.md` describes.
 
-## Styling ui-sdk state
+## Using ui-sdk
 
-Style a selected ui-sdk part with `data-[selected]:`, as the Tabs wrapper in `packages/ui/src/components/tabs.tsx` does (#129). ui-sdk marks a selected part with an empty `data-selected` attribute. The `data-selected:` variant that `packages/ui/src/styles/shadcn-tailwind.css` defines matches only `data-selected="true"`, so it never styles a ui-sdk part. Before you use another variant from that file on a ui-sdk part, read its selector there, and check the styled state in a real browser.
+Where ui-sdk ships a component or a behavior for something in the editor, use it, including for the SVG targets on the map. The ui-sdk docs are in `packages/ui/node_modules/@ui-sdk/react/docs/`. The kitchen sink at https://ui-sdk.dev/sink (source `apps/docs/app/sink/` in `vercel-labs/ui`) shows how each control is wired.
+
+ui-sdk provides the behavior and shadcn provides the design:
+
+- Components come from `@ui-sdk/react`. Each gets a wrapper in `packages/ui/src/components/`, which styles the ui-sdk parts with the shadcn (base-lyra) Tailwind classes and theme variables in `packages/ui/src/styles/globals.css`.
+- Build interactive components on ui-sdk. `shadcn add` generates Base UI wrappers, so use it only for markup-only components, such as card, empty and skeleton. When shadcn has the same component, copy its base-lyra classes so the look matches. Then swap each Base UI state attribute for ui-sdk's, such as `data-highlighted` for `:focus` and `data-destructive` for `data-[variant=destructive]`.
+- Style a selected part with `data-[selected]:`, as the Tabs wrapper in `packages/ui/src/components/tabs.tsx` does (#129). ui-sdk marks a selected part with an empty `data-selected` attribute. The `data-selected:` variant that `packages/ui/src/styles/shadcn-tailwind.css` defines matches only `data-selected="true"`, so it never styles a ui-sdk part. Before you use another variant from that file on a ui-sdk part, read its selector there, and check the styled state in a real browser.
+- Build canvas interactions as primitives with `definePrimitive` from `@ui-sdk/core` behaviors. Follow the "build a component ui-sdk doesn't ship" path in the ui-sdk skill.
+- Keep the editor's own `data-*` attributes, such as `data-structure` and `data-control`, beside ui-sdk's `data-slot` and state attributes. The page tests and the drawing code depend on them.
+- Keep undo and redo server-backed through the map's edit history, in place of ui-sdk's undo stack.
+- Put wrapper tests in `packages/ui/test/`. They run in jsdom with ui-sdk's strict mode on.
 
 ## Keyboard menus
 
