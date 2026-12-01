@@ -31,6 +31,21 @@ Past agents chose by file name and missed the export test that checks for no net
 
 If you change when a page region is ready, update every test that waits on that region in one pass. Find them by grepping for the region's hook or selector. A test left waiting on the old signal fails intermittently, and that failure comes from your change, not from a flaky test.
 
+### Stress-testing a test
+
+`.github/workflows/stress.yml` runs one CLI test file many times on one CI runner, several copies at once. Use it to reproduce a flaky test before you fix it, and to show that the fix holds. Several copies at once load the runner the way a full CI run does. Some flakes only fail that way: #275 failed 7 of 120 runs with 4 copies at once, and 0 of 60 runs one at a time.
+
+Push your branch, then start the workflow on it:
+
+```sh
+gh workflow run stress.yml --ref <branch> \
+  -f os=windows-latest -f file=test/editing.test.ts -f name="the pending look" \
+  -f rounds=30 -f copies=4
+gh run list --workflow stress.yml --branch <branch> --limit 1
+```
+
+`file` is relative to `packages/cli`, and `name` is a test-name pattern for `vitest -t`. Leave `name` out to run the whole file. The run's summary prints the number of failed runs out of `rounds` times `copies`. Put the run links from before and after the fix in the pull request.
+
 ## Benchmarks
 
 `perf/` holds strobe benches, which compare a branch against `main` with strobe's verdicts. CI doesn't run them. The strobe skill in `.agents/skills/strobe/SKILL.md` says how to read the results.
