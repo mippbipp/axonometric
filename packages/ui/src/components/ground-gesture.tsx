@@ -1,7 +1,8 @@
 import type { GroundPoint } from "@axonometric/ui/components/ground-drag";
 import { bindCanvasDrag } from "@axonometric/ui/lib/canvas-drag";
 import { definePrimitive } from "@ui-sdk/core";
-import { usePart, usePrimitive, type PartProps } from "@ui-sdk/react/primitive";
+import type { PrimitiveGeneric, WithGeneric } from "@ui-sdk/core/renderer";
+import { createParts } from "@ui-sdk/react/primitive";
 
 /** A press that moved past the threshold: what it started, and its span. */
 interface GroundStroke<T> {
@@ -183,6 +184,15 @@ const groundGesture = definePrimitive({
   }),
 });
 
+interface GroundGestureGeneric extends PrimitiveGeneric {
+  options: GroundGestureOptions<this["T"]>;
+}
+
+const genericGroundGesture: WithGeneric<
+  typeof groundGesture,
+  GroundGestureGeneric
+> = groundGesture;
+
 /**
  * A press on the canvas that follows the pointer along the ground, in any
  * projection, for what it wraps inside a canvas's world. `starts` decides
@@ -191,26 +201,7 @@ const groundGesture = definePrimitive({
  * `onCommit`; Escape lets go and commits nothing. A press that never moves
  * 3 px stays a click, which `onPress` takes.
  */
-function GroundGesture<T>({
-  disabled,
-  groundAt,
-  onCommit,
-  onDraft,
-  onPress,
-  starts,
-  ...props
-}: GroundGestureOptions<T> & PartProps<"g">) {
-  const handle = usePrimitive(groundGesture, {
-    disabled,
-    groundAt,
-    onCommit: onCommit as GroundGestureOptions["onCommit"],
-    onDraft: onDraft as GroundGestureOptions["onDraft"],
-    onPress: onPress as GroundGestureOptions["onPress"],
-    starts,
-  });
-
-  return usePart(handle, "root", {}, props, "g");
-}
+const GroundGesture = createParts(genericGroundGesture, { root: "g" }).Root;
 
 export { GroundGesture };
 export type { GroundGestureOptions, GroundStroke };
