@@ -14,11 +14,6 @@ import {
 import { pipelineMap } from "./fixtures.ts";
 import { buildAndOpen, makeHome, startServe, mapIn } from "./harness.ts";
 
-// Seam 2: parts outside the spotlight are faded on the page, in both views.
-// The flake pipeline's chapter 2 reveals updater, main, upstream and pr, and
-// plays h-updater-pr, so h-main-updater is drawn but not played. Its last
-// chapter has four flows, f-stale among them, and "All flows" fades nothing.
-
 const faded = { line: "0.25", structure: "0.5" } as const;
 
 const views = ["iso", "plan"] as const;
@@ -34,20 +29,17 @@ const openChapter = Effect.fnUntraced(function* (page: Page, id: string) {
   yield* Effect.promise(() =>
     page.locator(`[data-walkthrough][data-chapter="${id}"]`).waitFor()
   );
-  // Pause, so packets stay off the lines and hops can be pointed at.
   yield* Effect.promise(() =>
     page.locator('[data-playback-controls] [data-control="pause"]').click()
   );
 });
 
-/** Waits for the page to mark `selector` with `data-faded="<expected>"`. */
 const waitForFaded = (
   page: Page,
   selector: string,
   expected: "true" | "false"
 ) => waitForAttributes(page, selector, { "data-faded": expected });
 
-/** Waits out the opacity transition, then returns the computed opacity. */
 const opacityOf = Effect.fnUntraced(function* (
   page: Page,
   selector: string,
@@ -64,7 +56,6 @@ const opacityOf = Effect.fnUntraced(function* (
   return yield* Effect.promise(() => page.evaluate<string>(opacity));
 });
 
-/** Waits until nothing on the map is faded. */
 const waitForNothingFaded = (page: Page) =>
   Effect.promise(() =>
     page.waitForFunction(
@@ -79,14 +70,12 @@ const styleOf = (page: Page, selector: string, property: string) =>
     )
   );
 
-/** The hop is inside the spotlight, at full strength. */
 const assertInside = Effect.fnUntraced(function* (page: Page, hopId: string) {
   yield* waitForFaded(page, hop(hopId), "false");
   const hopOpacity = yield* opacityOf(page, hop(hopId), "1");
   assert.strictEqual(hopOpacity, "1", hopId);
 });
 
-/** The hop is outside the spotlight, at the faded strength. */
 const assertOutside = Effect.fnUntraced(function* (page: Page, hopId: string) {
   yield* waitForFaded(page, hop(hopId), "true");
   const fadedHopOpacity = yield* opacityOf(page, hop(hopId), faded.line);
@@ -117,7 +106,6 @@ const assertStructureOutside = Effect.fnUntraced(function* (
   assert.strictEqual(fadedStructureOpacity, faded.structure, id);
 });
 
-/** The ends of the first flow's hops, which the first packet walks. */
 const ends = new Map<string, readonly [string, string]>([
   ["h-main-updater", ["main", "updater"]],
   ["h-upstream-updater", ["upstream", "updater"]],
@@ -140,7 +128,6 @@ const pipelinePage = Effect.gen(function* () {
   return yield* buildAndOpen(pipelineMapFiles, "flake-pipeline");
 });
 
-/** Points at a hop. Packets move over lines, so the event is dispatched. */
 const pointAtHop = (page: Page, id: string) =>
   Effect.promise(() => page.locator(hop(id)).dispatchEvent("pointerover"));
 
@@ -166,9 +153,6 @@ describe("the spotlight of a chapter", () => {
             yield* assertStructureInside(page, "pr");
             yield* assertStructureOutside(page, "main");
 
-            // The name tag follows its structure. Its border and text fade to
-            // the hop strength, and its fill stays opaque so it still masks
-            // the lines behind it.
             const tag = '[data-name-tag="main"]';
 
             const tagTextOpacity = yield* opacityOf(
@@ -216,7 +200,6 @@ describe("the spotlight of a picked flow", () => {
         Effect.gen(function* () {
           const { page } = yield* pipelinePage;
 
-          // The opening chapter plays every hop it draws.
           yield* Effect.promise(() =>
             page.locator(hop("h-main-updater")).waitFor()
           );
@@ -227,7 +210,6 @@ describe("the spotlight of a picked flow", () => {
 
           assert.strictEqual(fadedInOpeningChapter, 0, "the opening chapter");
 
-          // The last chapter plays nothing, so nothing carries a fade at all.
           yield* openChapter(page, "c-all");
 
           const fadedInLastChapter = yield* Effect.promise(() =>
@@ -319,7 +301,6 @@ describe("the spotlight of a hovered item", () => {
             yield* assertStructureInside(page, "main");
             yield* assertStructureOutside(page, "build");
 
-            // Back to the picked flow.
             yield* pointAway(page);
             yield* assertInside(page, "h-main-watchdog");
             yield* assertOutside(page, "h-main-updater");
@@ -330,7 +311,6 @@ describe("the spotlight of a hovered item", () => {
   );
 });
 
-/** f-repair's hops, which the picked flow labels. */
 const repairHops = new Set([
   "h-ruleset-updater",
   "h-updater-workspace",
@@ -344,7 +324,6 @@ const repairHops = new Set([
   "h-updater-issues",
 ]);
 
-/** Where each label that fits is drawn, as `id x,y`, in page order. */
 const fittingLabelsOf = (page: Page) =>
   Effect.promise(() =>
     page.evaluate<ReadonlyArray<string>>(
@@ -417,7 +396,6 @@ describe("the spotlight of a focused structure", () => {
         const { page } = yield* pipelinePage;
 
         yield* openChapter(page, "c-all");
-        // A key press makes the next focus a keyboard one.
         yield* Effect.promise(() => page.keyboard.press("Shift"));
         yield* Effect.promise(() => page.locator(structure("updater")).focus());
         yield* assertInside(page, "h-main-updater");
@@ -451,13 +429,10 @@ describe("a faded structure", () => {
 
         yield* openChapter(page, "c-pr");
         yield* assertStructureOutside(page, "main");
-        // No transition, so the opacity read is the settled one.
         yield* Effect.promise(() =>
           page.emulateMedia({ reducedMotion: "reduce" })
         );
 
-        // Shift-click puts main and pr in one set, so dragging pr moves the
-        // faded main with it.
         for (const id of ["main", "pr"]) {
           yield* Effect.promise(() =>
             page.locator(structure(id)).click({ modifiers: ["Shift"] })
@@ -625,8 +600,6 @@ describe("faded parts", () => {
         yield* openChapter(page, "c-pr");
         yield* assertOutside(page, "h-main-updater");
 
-        // The opacity at the moment the spotlight takes the hop in, read as
-        // the page marks it: mid-change it is still faded.
         const opacityOnHover = Effect.fnUntraced(function* () {
           const read = Effect.promise(() =>
             page.evaluate<string>(

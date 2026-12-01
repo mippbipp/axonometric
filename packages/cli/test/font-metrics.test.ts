@@ -3,14 +3,6 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { Array as Arr, Effect, FileSystem, Path } from "effect";
 
-// The scene measures text with fixed widths per character, not with a canvas
-// or the DOM, so the page and the command place text the same way. Those
-// widths are right only if the font is as wide as they assume. This reads the
-// full TTF's own advance widths to check. The WOFF2 subsets that the page and
-// the SVGs embed are checked in the browser (font-width.test.ts), and this
-// checks they are the files the strings were made from.
-
-/** Every glyph's advance width in a TTF, and the font's units per em. */
 const advancesOf = (font: Uint8Array) => {
   const view = new DataView(font.buffer, font.byteOffset, font.byteLength);
 
@@ -54,9 +46,7 @@ describe("the bundled fonts", () => {
         // font lists only a few.
         assert.isAbove(advances.length, 1);
 
-        // Every glyph is 0.6 em wide except .null, which has no width.
         for (const advance of Arr.filter(advances, (width) => width > 0)) {
-          // 1229 of 2048 units, 0.6001 em.
           assert.closeTo(advance / unitsPerEm, 0.6, 0.0005, weight);
         }
       }

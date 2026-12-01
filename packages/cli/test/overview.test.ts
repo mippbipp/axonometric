@@ -33,7 +33,6 @@ const overviewButton = "header [data-control='overview']";
 
 const overviewPage = "[role='dialog'][data-overview-page][data-open]";
 
-/** Waits until the chapter on the page is no longer `before`. */
 const waitForChapterChange = (page: Page, before: string) =>
   Effect.promise(() =>
     page.waitForFunction(
@@ -51,14 +50,12 @@ const openOverview = Effect.fnUntraced(function* (page: Page) {
   yield* waitFor(page, overviewPage);
 });
 
-/** The resolved `href` of each link matching `selector`. */
 const resolvedLinks = (page: Page, selector: string) =>
   inPage<ReadonlyArray<string>>(
     page,
     `[...document.querySelectorAll(${literal(selector)})].map((a) => a.href)`
   );
 
-/** Whether a `file:` URL, without its fragment, names a file on disk. */
 const fileExists = (url: string) => {
   const file = new URL(url);
 
@@ -261,12 +258,8 @@ describe("the How it's built page", () => {
 
           yield* openOverview(page);
 
-          // Everything the page covers is inert, so a click or Tab can't
-          // reach it.
           yield* waitForMapInert(page);
 
-          // Tab many times: focus never leaves the page or the header
-          // button, which stays live to close it.
           for (let step = 0; step < 12; step += 1) {
             yield* press(page, "Tab");
             const inside = yield* inPage<boolean>(
@@ -280,8 +273,6 @@ describe("the How it's built page", () => {
             assert.isTrue(inside, `Tab ${step + 1} stayed in the page`);
           }
 
-          // ] goes to the next chapter on the map. With the page open it
-          // does nothing.
           yield* press(page, "]");
           yield* press(page, "ArrowRight");
           const during = yield* inPage<string>(page, chapter);
@@ -298,7 +289,6 @@ describe("the How it's built page", () => {
 
           assert.isTrue(uncovered);
 
-          // Closed, the keys work again.
           yield* press(page, "]");
           yield* waitForChapterChange(page, before);
         })

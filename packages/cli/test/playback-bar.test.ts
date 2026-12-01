@@ -28,7 +28,6 @@ const goToLastChapter = Effect.fnUntraced(function* (page: Page) {
   );
 });
 
-/** The smallest box around every box in `boxes`. */
 const unionOf = (boxes: ReadonlyArray<Box>) => {
   const left = Math.min(...Arr.map(boxes, (box) => box.x));
   const top = Math.min(...Arr.map(boxes, (box) => box.y));
@@ -78,7 +77,6 @@ describe("the playback bar", () => {
           '[data-control="play"], [data-control="pause"]'
         );
 
-        // The last chapter starts playing, so Pause stands in for Play.
         assert.strictEqual(playOrPauseCount, 1);
         const stepCount = yield* inBar('[data-control="step"]');
         assert.strictEqual(stepCount, 1);
@@ -137,8 +135,6 @@ describe("the hint footer", () => {
         const footerBox = footer ?? { height: 0, width: 0, x: 0, y: 0 };
         const listBox = list ?? footerBox;
 
-        // A hint that doesn't fit wraps below the list, where it's clipped
-        // whole. The ones left on the first line must fit inside the footer.
         const visible = Arr.filter(
           hints,
           (hint) => hint.y < listBox.y + listBox.height

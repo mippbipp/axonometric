@@ -18,8 +18,6 @@ describe("the rasteriser", () => {
         (at) => (image.pixels[at * 4] ?? 255) < 128
       );
 
-      // "MMMM" in a monospace face covers a few hundred pixels. With no font
-      // available, resvg would draw nothing.
       assert.isAbove(dark.length, 100);
     }).pipe(Effect.provide(NodeServices.layer))
   );

@@ -26,10 +26,6 @@ import {
 } from "./harness.ts";
 import { post as postText, write } from "./revisions.ts";
 
-// Seam 1: a proposed structure through the review loop. The review map has
-// engineer, page, server, proposals, pull-request and upstream. The page
-// proposes "new-1" with a footprint at x 12, y 12, free ground.
-
 const at = "2026-11-01T09:00:00.000Z";
 
 const added: StructureChange = {
@@ -83,7 +79,6 @@ const homeWith = (
     return { home: mapIn(root, "review").home, root };
   }).pipe(Effect.provide(NodeServices.layer));
 
-/** data.mjs with a structure `id` added to the loop group. */
 const withStructure = (id: string) => (data: string) =>
   pipe(
     data,
@@ -238,7 +233,6 @@ describe("a structure proposed on the page, through freeze, verdict and commit",
           withStructure("build-cache")
         );
 
-        // The rebuild a serve watcher runs when the agent saves data.mjs.
         const built = yield* runCli(home, ["build", home]);
 
         assert.strictEqual(built.exitCode, 0, built.stderr);
@@ -271,7 +265,6 @@ describe("a structure proposed on the page, through freeze, verdict and commit",
 
         assert.strictEqual(committed.exitCode, 0, committed.stderr);
 
-        // The engineer's drop wins over the spot the rebuild chose.
         const layout = yield* decodeLayout(
           committed.files[homeKeys.layoutFile] ?? ""
         );
@@ -362,10 +355,8 @@ describe("review and the prompt for structure items", () => {
   );
 });
 
-/** A write the page could send: a JSON object of known fields. */
 type Write = Readonly<Record<string, Schema.Json>>;
 
-/** A POST of `body` from the server's own origin. */
 const post = (url: string, path: string, body: Write) =>
   postText(url, path, JSON.stringify(body));
 
@@ -387,7 +378,6 @@ describe("structure writes over HTTP", () => {
 
         assert.strictEqual(sent.status, 200, sent.body);
 
-        // Moving a structure into a group needs a group the map has.
         const badGroup = yield* post(serve.url, "/api/structures", {
           baseFileRevision: 1,
           change: { action: "group", group: "nowhere", structure: "page" },
@@ -397,7 +387,6 @@ describe("structure writes over HTTP", () => {
         assert.strictEqual(badGroup.status, 422);
         assert.include(badGroup.body, "nowhere");
 
-        // A layout write may not land on the ground a proposed structure takes.
         const moveOnto = yield* write(serve.url, {
           body: {
             baseFileRevision: 1,

@@ -31,11 +31,9 @@ const layoutWith = (structures: Readonly<Record<string, PlacementInput>>) => {
   return `{ "format": 1, "revision": 0, "structures": { ${Arr.join(entries, ", ")} } }`;
 };
 
-/** A structure with every required field, as data.mjs source. */
 const structure = (id: string, name: string) =>
   `{ id: "${id}", code: "${id === "gate" ? "G" : "U"}", name: ${JSON.stringify(name)}, shape: "box", group: "pipeline", status: "live", oneLiner: "One line.", whatItDoes: "Does.", howItsBuilt: "Built." }`;
 
-/** A data.mjs with the given structures and hops, and nothing else. */
 const dataWith = (
   structures: ReadonlyArray<string>,
   hops = "[]"
@@ -51,7 +49,6 @@ const dataWith = (
 };
 `;
 
-/** Builds the minimal map with some of its files replaced. */
 const buildWith = Effect.fnUntraced(function* (
   files: Readonly<Record<string, string>>
 ) {
@@ -109,8 +106,6 @@ describe("build", () => {
         assert.notInclude(page, "<title>axonometric</title>");
         assert.include(page, String.raw`"name":"\u003c/script>\u003cb>gate"`);
         assert.notInclude(page, "</script><b>gate");
-        // The inlined scripts hold strings that look like tags, such as React's
-        // server renderer's, so only the markup around them is checked.
         assert.notMatch(
           Str.replaceAll(/(?<=<script[^>]*>)[^]*?(?=<\/script>)/gu, "")(page),
           /<(?:link|script)[^>]+(?:src|href)=/u
@@ -156,8 +151,6 @@ describe("build", () => {
           result.stderr,
           'error data.mjs hops[0].to: no structure has the id "nowhere".'
         );
-        // The lock folder stays, holding only the .gitignore that keeps it
-        // out of git.
         assert.deepStrictEqual(Arr.sort(Rec.keys(result.files), Order.String), [
           mapKeys("pipeline").gitignoreFile,
           dataFile,
@@ -202,12 +195,8 @@ describe("build", () => {
     })
   );
 
-  // Live clock: on Windows, renaming over a folder fails with EPERM, which
-  // writeAll retries for about 2 s, and the test clock would never let those
-  // delays pass.
   it.live("leaves no temporary files behind when a write fails", () =>
     Effect.gen(function* () {
-      // A folder where the page should go makes renaming the page fail.
       const result = yield* buildWith({
         "pipeline/pipeline.html/keep.txt": "not a page",
       });

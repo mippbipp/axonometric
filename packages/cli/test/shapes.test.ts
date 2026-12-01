@@ -13,30 +13,24 @@ const builtPage = Effect.gen(function* () {
   return yield* buildAndOpen(shapesMapFiles, "shapes");
 });
 
-// Code that runs in the page is written as expression strings, because this
-// package has no DOM types.
-
 const attributeOfAll = (page: Page, selector: string, name: string) =>
   inPage<Array<string>>(
     page,
     `Array.from(document.querySelectorAll(${JSON.stringify(selector)}), (element) => element.getAttribute(${JSON.stringify(name)}) ?? "")`
   );
 
-/** A computed style property of the structure with `id`. */
 const styleOf = (page: Page, id: string, property: string) =>
   inPage<string>(
     page,
     `getComputedStyle(document.querySelector('[data-structure="${id}"]')).${property}`
   );
 
-/** The computed fill of the structure's first face. */
 const faceFillOf = (page: Page, id: string) =>
   inPage<string>(
     page,
     `getComputedStyle(document.querySelector('[data-structure="${id}"] [data-face]')).fill`
   );
 
-/** Whether the structure's hatching shows, as its computed `display`. */
 const hatchOf = (page: Page, id: string) =>
   inPage<string>(
     page,
@@ -83,8 +77,6 @@ describe("shapes and statuses", () => {
       Effect.gen(function* () {
         const { page } = yield* builtPage;
 
-        // Compare the drawings with their positions taken out: the element
-        // names, in order, plus the attributes that aren't coordinates.
         const outlines = yield* inPage<Array<string>>(
           page,
           `Array.from(document.querySelectorAll("[data-structure]"), (element) =>
@@ -104,13 +96,10 @@ describe("shapes and statuses", () => {
       Effect.gen(function* () {
         const { page } = yield* builtPage;
 
-        // What paints on top at the middle of the crease and of the flap.
         const onTop = yield* inPage<{ crease: string; flap: string }>(
           page,
           `(() => {
             const fold = document.querySelector('[data-structure="document"] [data-fold]');
-            // A flap's corners meet at the crease, so it's sampled at the
-            // middle of its corners, not of its box.
             const middleOf = (element) => {
               if (element.tagName === "line") {
                 const box = element.getBoundingClientRect();
@@ -179,11 +168,8 @@ describe("shapes and statuses", () => {
             assert.strictEqual(live.dashes, "none");
             assert.notStrictEqual(planned.dashes, "none");
             assert.strictEqual(off.dashes, "none");
-            // Planned has no hatching; live does.
             assert.strictEqual(planned.hatch, "none");
             assert.notStrictEqual(live.hatch, "none");
-            // Off fades its fill but keeps a full-strength outline, with a
-            // power mark on top.
             assert.notStrictEqual(off.face, live.face);
             assert.notStrictEqual(off.face, planned.face);
             assert.strictEqual(off.stroke, live.stroke);

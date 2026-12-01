@@ -25,7 +25,6 @@ const builtPage = Effect.gen(function* () {
   return yield* buildAndOpen(shapesMapFiles, "shapes");
 });
 
-/** The box holding every structure and name tag on screen. */
 const drawingOf = Effect.fnUntraced(function* (page: Page) {
   const drawn = yield* boxesOf(
     page,
@@ -48,7 +47,6 @@ const canvasOf = Effect.fnUntraced(function* (page: Page) {
   return svg ?? { height: 0, width: 0, x: 0, y: 0 };
 });
 
-/** Asserts that every structure and name tag is inside the canvas. */
 const assertFitted = Effect.fnUntraced(function* (page: Page) {
   const svg = yield* canvasOf(page);
   const drawing = yield* drawingOf(page);
@@ -61,7 +59,6 @@ const assertFitted = Effect.fnUntraced(function* (page: Page) {
   return { drawing, svg };
 });
 
-/** Moves the mouse to the middle of the canvas and turns the wheel. */
 const wheelAtCentre = Effect.fnUntraced(function* (page: Page, deltaY: number) {
   const svg = yield* canvasOf(page);
 
@@ -71,10 +68,6 @@ const wheelAtCentre = Effect.fnUntraced(function* (page: Page, deltaY: number) {
   yield* Effect.promise(() => page.mouse.wheel(0, deltaY));
 });
 
-/**
- * Records every click that reaches the document, as the id of the structure
- * it landed on, or null.
- */
 const recordClicks = (page: Page) =>
   Effect.promise(() =>
     page.evaluate(`
@@ -86,7 +79,6 @@ const recordClicks = (page: Page) =>
     `)
   );
 
-/** The clicks recorded so far, once there are `count` of them. */
 const clickedOf = Effect.fnUntraced(function* (page: Page, count = 1) {
   yield* Effect.promise(() =>
     page.waitForFunction(`window.clicked.length >= ${count}`, undefined, {
@@ -110,8 +102,6 @@ describe("the viewport", () => {
 
         assert.isDefined(box);
 
-        // A corner of the box, away from the canvas's middle, stays under
-        // the cursor while the map grows around it.
         const at = {
           x: (box?.x ?? 0) + (box?.width ?? 0) * 0.25,
           y: (box?.y ?? 0) + (box?.height ?? 0) * 0.25,
@@ -156,7 +146,6 @@ describe("the viewport", () => {
           const { page } = yield* builtPage;
           const fitted = yield* scaleOf(page);
 
-          /** Turns the wheel until the scale stops changing, and returns it. */
           const wheelToLimit = Effect.fnUntraced(function* (deltaY: number) {
             let previous = yield* scaleOf(page);
 
@@ -165,7 +154,6 @@ describe("the viewport", () => {
 
               yield* wheelAtCentre(page, deltaY);
 
-              // Each turn either moves the view or, at the limit, does not.
               yield* cameraChangedWithin(page, moved, 1000);
 
               const now = yield* scaleOf(page);
@@ -180,7 +168,6 @@ describe("the viewport", () => {
             return assert.fail(`the zoom never stopped at ${previous}`);
           });
 
-          // Each step zooms by e^3, about 20 times, so a few reach either limit.
           const most = yield* wheelToLimit(-2000);
           const least = yield* wheelToLimit(2000);
 
@@ -190,7 +177,6 @@ describe("the viewport", () => {
           assert.isAbove(least, fitted / 10);
         })
       ),
-    // Wheel turns through Playwright are slow on some machines.
     30_000
   );
 
@@ -202,7 +188,6 @@ describe("the viewport", () => {
         const before = yield* drawingOf(page);
         const camera = yield* cameraOf(page);
 
-        // The top-right corner of the canvas is empty in the fixture.
         yield* Effect.promise(() =>
           page.mouse.move(svg.x + svg.width - 10, svg.y + 10)
         );
@@ -266,7 +251,6 @@ describe("the viewport", () => {
 
         yield* recordClicks(page);
 
-        // A touch pan fires pointer events but no click afterwards.
         const cdp = yield* Effect.promise(() =>
           page.context().newCDPSession(page)
         );
@@ -349,7 +333,6 @@ describe("the viewport", () => {
         );
 
         const clicked = yield* clickedOf(page);
-        // The drag's own click is swallowed; the real one lands.
         assert.deepStrictEqual(clicked, ["box"]);
       })
     )
@@ -375,8 +358,6 @@ describe("the viewport", () => {
     )
   );
 
-  // Growing the window: at 1024×640 the shapes map already fits at the
-  // smallest zoom its name tags allow, so a smaller window keeps it.
   it.live("fits again when the window is resized", () =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -392,7 +373,6 @@ describe("the viewport", () => {
 
         const { drawing, svg } = yield* assertFitted(page);
 
-        // Fitted, not just shrunk: the drawing fills most of one dimension.
         const share = Math.max(
           (drawing.right - drawing.left) / svg.width,
           (drawing.bottom - drawing.top) / svg.height
@@ -453,11 +433,6 @@ const offScreenStructure = Effect.fnUntraced(function* (page: Page) {
   return assert.fail("every structure is still on screen");
 });
 
-/**
- * Waits until the element matching `selector` is at least partly inside the
- * canvas. The canvas is measured on each check: between a scroll and the pan
- * it turns into, the svg sits where the pane scrolled it.
- */
 const waitForOnScreen = (page: Page, selector: string) =>
   Effect.promise(() =>
     page.waitForFunction(

@@ -12,11 +12,6 @@ import {
 import { pipelineMap } from "./fixtures.ts";
 import { buildAndOpen } from "./harness.ts";
 
-/**
- * How tall each piece of text matching `selector` draws on screen, in
- * pixels: its font size through its screen transform, CSS transforms
- * included. Text that's hidden isn't listed.
- */
 const sizesOf = (page: Page, selector: string) =>
   inPage<ReadonlyArray<number>>(
     page,
@@ -60,8 +55,6 @@ describe("text on the pipeline map at 1280×800", () => {
         assert.lengthOf(steps, 9);
         assert.isAtLeast(Math.min(...steps), 9.95);
 
-        // Each step tag clears every other step's box, and sits nearer its
-        // own step than any other.
         const tags = yield* inPage<
           ReadonlyArray<{
             readonly nearest: number;
@@ -136,13 +129,9 @@ describe("grown text at 1280×800", () => {
             const hopIds = yield* attributesOf(page, "[data-hop]", "data-hop");
             const hidden = Arr.filter(hopIds, (hop) => !shown.includes(hop));
 
-            // At fit the pipeline map's labels grow to reach 9 px, and some
-            // no longer have room beside their hop.
             assert.isNotEmpty(hidden);
 
             for (const hop of hidden) {
-              // Packets move over the line, so dispatch the hover on the
-              // hop rather than aiming the mouse at it.
               yield* Effect.promise(() =>
                 page.locator(`[data-hop="${hop}"]`).dispatchEvent("pointerover")
               );
@@ -166,8 +155,6 @@ describe("hidden hop labels on the pipeline map at fit", () => {
 
         yield* goToChapterPaused(page, "c-all");
 
-        // A packet on a hop whose label the scene hid, and that hop's label
-        // from the map state.
         const hidden = yield* inPage<Array<{ hop: string; label: string }>>(
           page,
           `(() => {

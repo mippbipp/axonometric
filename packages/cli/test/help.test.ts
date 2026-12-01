@@ -5,12 +5,6 @@ import { Effect, FileSystem, Path } from "effect";
 import { subcommandsIn } from "./docs-text.ts";
 import { makeHome, runCli } from "./harness.ts";
 
-// `--help` is what an agent reads to learn a command. Its flags and arguments
-// come out in the order the command's definition lists them, so reordering a
-// definition changes what the agent reads. Each subcommand's help is pinned in
-// test/help/<name>.txt. After a deliberate change, regenerate the files with
-// `node dist/bin.mjs <name> --help > test/help/<name>.txt` and read the diff.
-
 const subcommands = [
   "init",
   "build",

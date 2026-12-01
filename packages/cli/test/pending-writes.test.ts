@@ -28,17 +28,12 @@ import {
 import { ownOrigin, writeText } from "./revisions.ts";
 import type { Sent } from "./revisions.ts";
 
-// Plain HTTP writes to a real serve, for the requests a browser won't send.
-// Each refused write must leave every file in the home folder as it was.
-
 const pendingLayout = "/api/proposals/layout";
 
-/** The review map served on a free port, with extra `serve` arguments. */
 const servedWith = (args: ReadonlyArray<string>) => serveReviewMap({}, args);
 
 const served = servedWith([]);
 
-/** A body for the endpoint, which the server may refuse. */
 const WriteBody = Schema.Struct({
   baseFileRevision: Schema.optionalKey(Schema.Finite),
   file: Schema.optionalKey(Schema.String),
@@ -60,7 +55,6 @@ const decodeStale = Schema.decodeUnknownEffect(
   )
 );
 
-/** Sends a PUT to the pending layout with `headers` and `body`. */
 const put = (
   url: string,
   headers: Readonly<Record<string, string>>,
@@ -77,7 +71,6 @@ const put = (
 
 const chunk = new Uint8Array(64 * 1024).fill(32);
 
-/** Sends a PUT whose body is `count` chunks of 64 KB, with no length. */
 const putChunked = (
   url: string,
   headers: Readonly<Record<string, string>>,
@@ -106,7 +99,6 @@ const decodeEvent = Schema.decodeUnknownEffect(
   Schema.fromJsonString(ServerEvent)
 );
 
-/** The map as the server holds it now, with what's pending. */
 const getState = (url: string) =>
   HttpClient.HttpClient.use((client) =>
     client.get(new URL("/api/state", url))
@@ -118,14 +110,12 @@ const getState = (url: string) =>
     Effect.provide(NodeHttpClient.layerNodeHttp)
   );
 
-/** Where the first pending move in `state` puts the page along x, or 0. */
 const pageXOf = (state: MapState) => {
   const [first] = state.proposals?.layout ?? [];
 
   return first?.kind === "move" ? (first.moves[0]?.position.x ?? 0) : 0;
 };
 
-/** The headers of a write through a reverse proxy for `map.example.test`. */
 const asProxied = (origin: string) => ({
   "content-type": "application/json",
   host: "map.example.test",
@@ -142,7 +132,6 @@ const pageAt = (x: number, y = 3): LayoutChange => ({
 const moveBody = (baseFileRevision: number, x: number) =>
   toJson({ baseFileRevision, layout: [pageAt(x)] });
 
-/** Every file in `home` and its contents, the lock folder left out. */
 const snapshot = Effect.fnUntraced(function* (home: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -160,7 +149,6 @@ const snapshot = Effect.fnUntraced(function* (home: string) {
   return files;
 }, Effect.provide(NodeServices.layer));
 
-/** Sends a write and asserts it's refused with `status`, changing no file. */
 const assertRefused = Effect.fnUntraced(function* (
   home: string,
   status: number,
@@ -205,11 +193,8 @@ describe("writing pending layout changes over HTTP", () => {
 
         const refused = [
           ["another site", { ...json, origin: "http://attacker.example.test" }],
-          // Another port on the same host is another origin.
           ["another port", { ...json, origin: "http://127.0.0.1:1" }],
-          // Outside a browser, as from curl.
           ["no Origin", json],
-          // Sandboxed frames and files send this.
           ["Origin: null", { ...json, origin: "null" }],
         ] as const;
 
@@ -262,7 +247,6 @@ describe("writing pending layout changes over HTTP", () => {
           "map.example.test",
         ]);
 
-        // An allowed host name on another port is another origin.
         yield* assertRefused(
           home,
           403,
@@ -274,7 +258,6 @@ describe("writing pending layout changes over HTTP", () => {
           put(url, asProxied("https://other.example.test"), moveBody(0, 4))
         );
 
-        // A proxy that ends TLS shows the server http, and the page sent https.
         const sent = yield* put(
           url,
           asProxied("https://map.example.test"),
@@ -548,7 +531,6 @@ describe("writing pending layout changes over HTTP", () => {
         const sent = yield* put(url, ownOrigin(url), moveBody(0, 4));
 
         assert.strictEqual(sent.status, 200, sent.body);
-        // Long enough for the watcher to settle and a rebuild to run, if one will.
         yield* Effect.sleep("1 second");
 
         const after = yield* Effect.forEach(
@@ -602,8 +584,6 @@ describe("writing pending layout changes over HTTP", () => {
           client.execute(HttpClientRequest.get(new URL("/api/events", url)))
         ).pipe(Effect.orDie);
 
-        // The page's x in each map the stream sends, from the first, which
-        // shows the map as it was when the stream opened.
         const seen = yield* response.stream.pipe(
           Stream.decodeText(),
           Stream.splitLines,
@@ -622,7 +602,6 @@ describe("writing pending layout changes over HTTP", () => {
             })
           ),
           Stream.tap(() => open.open),
-          // The watcher may send the same map again once the file settles.
           Stream.changes,
           Stream.takeUntil((x) => x === 6),
           Stream.runCollect,

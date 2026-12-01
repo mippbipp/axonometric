@@ -46,7 +46,6 @@ const zoomIn = (page: Page) =>
     Effect.andThen(click(page, 'button[aria-label="Zoom in"]'))
   );
 
-/** Asserts that every drawn structure and name tag is inside the canvas. */
 const assertInside = Effect.fnUntraced(function* (page: Page) {
   const [svg] = yield* boxesOf(page, "svg[data-scale]");
 
@@ -121,7 +120,6 @@ describe("the chapter walkthrough", () => {
           page.locator("[data-hop]").count()
         );
 
-        // h-pr ends at the pull request, which isn't revealed yet.
         assert.strictEqual(hops, 3);
       })
     )
@@ -151,7 +149,6 @@ describe("the chapter walkthrough", () => {
         yield* Effect.promise(() => page.locator(railButton("c-page")).focus());
         yield* press(page, "ArrowRight");
         yield* waitForFocus(page, railButton("c-save"));
-        // Focus moved; the chapter didn't.
         yield* waitForChapter(page, "c-page");
         const stopsAfterArrow = yield* railStops();
         assert.deepStrictEqual(stopsAfterArrow, ["c-page"]);
@@ -166,8 +163,6 @@ describe("the chapter walkthrough", () => {
         yield* waitForFocus(page, railButton("c-save"));
         yield* waitForChapter(page, "c-page");
 
-        // ] and [ still change the chapter with focus on the rail, and the
-        // stop follows the chapter.
         yield* press(page, "BracketRight");
         yield* waitForChapter(page, "c-save");
         yield* Effect.promise(() =>
@@ -178,13 +173,11 @@ describe("the chapter walkthrough", () => {
         yield* press(page, "BracketLeft");
         yield* waitForChapter(page, "c-page");
 
-        // Enter on a focused rail button opens its chapter.
         yield* press(page, "ArrowRight");
         yield* waitForFocus(page, railButton("c-all"));
         yield* press(page, "Enter");
         yield* waitForChapter(page, "c-all");
 
-        // From the page body the arrows and e work as before.
         yield* Effect.promise(() =>
           page.evaluate("document.activeElement?.blur()")
         );
@@ -205,7 +198,6 @@ describe("the chapter walkthrough", () => {
         yield* waitForChapter(page, "c-save");
         yield* press(page, "ArrowRight");
         yield* waitForChapter(page, "c-all");
-        // The last chapter stays put.
         yield* press(page, "ArrowRight");
         yield* waitForChapter(page, "c-all");
 
@@ -265,12 +257,9 @@ describe("the chapter walkthrough", () => {
         const top = Math.min(...Arr.map(drawn, (box) => box.y));
         const bottom = Math.max(...Arr.map(drawn, (box) => box.y + box.height));
 
-        // The fitted bounds use each footprint's full top, which reaches a
-        // little above the engineer's figure, so the vertical check is looser.
         assert.closeTo((left + right) / 2, svg.x + svg.width / 2, 8);
         assert.closeTo((top + bottom) / 2, svg.y + svg.height / 2, 40);
 
-        // Zooming by hand still goes past the cap.
         yield* zoomIn(page);
         yield* zoomIn(page);
         yield* waitForScale(page, "> 1.5");
@@ -289,7 +278,6 @@ describe("the chapter walkthrough", () => {
 
         yield* press(page, "ArrowRight");
         yield* waitForChapter(page, "c-save");
-        // Four structures need a smaller scale than two.
         yield* waitForScale(page, `< ${fittedFirst}`);
         yield* assertInside(page);
 

@@ -44,7 +44,6 @@ export const backgrounds = ["paper", "white"] as const;
 
 export type Background = (typeof backgrounds)[number];
 
-/** An `export` request the map can't take. `export` wrote nothing. */
 export class ExportRejected extends Schema.TaggedError<
   ExportRejected,
   { readonly brand: unique symbol }
@@ -54,11 +53,6 @@ export class ExportRejected extends Schema.TaggedError<
   }
 }
 
-/**
- * Finds the chapter `input` names: its id, or its number from 1. An id wins
- * over a number, so a chapter whose id is "2" is found by "2". Returns the
- * chapter's index.
- */
 const chapterIndexOf = (
   stops: ReadonlyArray<ChapterStop>,
   input: string
@@ -76,7 +70,6 @@ const chapterIndexOf = (
     : Option.none();
 };
 
-/** Why no chapter is called `input`, and which are. */
 const unknownChapter = (stops: ReadonlyArray<ChapterStop>, input: string) => {
   const listed = Arr.join(
     Arr.map(stops, (stop, at) => `${at + 1} (${stop.id})`),
@@ -86,11 +79,6 @@ const unknownChapter = (stops: ReadonlyArray<ChapterStop>, input: string) => {
   return `Unknown chapter "${input}". Use a number from 1 to ${stops.length}, or an id. The chapters are: ${listed}.`;
 };
 
-/**
- * The flow choice `--flow` names. Without it, what the page starts the
- * chapter on. A flow is chosen in the last chapter only, as on the page's
- * flow picker, and only among the map's flows.
- */
 const flowChoiceOf = ({
   chapters,
   index,
@@ -99,7 +87,6 @@ const flowChoiceOf = ({
   stop,
 }: {
   readonly chapters: number;
-  /** The chapter's index, from 0. */
   readonly index: number;
   readonly input: Option.Option<string>;
   readonly state: MapState;
@@ -148,20 +135,13 @@ const flowChoiceOf = ({
   );
 };
 
-/** What `export` draws, from the options. */
 export interface ExportRequest {
   readonly background: Background;
-  /** A chapter's id or number. The last chapter when left out. */
   readonly chapter: Option.Option<string>;
-  /**
-   * The flow to play in the last chapter: a flow's id, or `all`. The
-   * chapter's own hops when left out.
-   */
   readonly flow: Option.Option<string>;
   readonly format: Format;
   readonly home: string;
   readonly output: Option.Option<string>;
-  /** Whether to draw the map with every open layout change applied. */
   readonly proposed: boolean;
   readonly view: View;
 }
@@ -172,11 +152,6 @@ const extensions = {
   svg: "svg",
 } as const satisfies Record<Format, string>;
 
-/**
- * Where an export goes when `--output` isn't given: next to SYSTEM.md, under
- * the name the page's Export menu saves it by. An Excalidraw file holds the
- * whole map, so it is named for the system alone.
- */
 export const defaultExportFile = ({
   chapter,
   format,
@@ -199,21 +174,14 @@ export const defaultExportFile = ({
     )
   );
 
-/** What an SVG or PNG of the map draws. */
 export interface Drawing {
   readonly background: Background;
-  /** The chapter's index, from 0. */
   readonly chapter: number;
-  /** What the chapter or flow plays, as the page's flow picker would. */
   readonly choice: FlowChoice;
   readonly state: MapState;
   readonly view: View;
 }
 
-/**
- * The request an exported SVG is drawn from: the page's, in the light theme
- * with nothing hovered or pinned, since a file has neither.
- */
 export const svgRequestOfExport = (drawing: Drawing) =>
   svgRequestOf({
     background: drawing.background,
@@ -226,11 +194,6 @@ export const svgRequestOfExport = (drawing: Drawing) =>
     view: drawing.view,
   });
 
-/**
- * A format's file: text, or the bytes of a PNG. The SVG comes from the same
- * `svgFileOf` as the page's Export menu, drawn in the light palette, and a
- * PNG is that SVG rasterised.
- */
 const contentOf = Effect.fnUntraced(function* (
   format: Format,
   drawing: Drawing
@@ -264,8 +227,6 @@ const exportMap = Effect.fn("export")(function* (request: ExportRequest) {
 
   yield* withLock(paths, "export");
 
-  // Structures with no saved position are placed as `build` would, but
-  // nothing is saved: export writes only the file it was asked for.
   const { data, layout, sourceLinks, sourcesSkipped, warnings } =
     yield* loadMap({
       arrange: (mapData, saved) => placeStructures(mapData, saved).layout,

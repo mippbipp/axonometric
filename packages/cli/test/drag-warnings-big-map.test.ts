@@ -7,26 +7,10 @@ import { goToChapterPaused, inPage, openUrl } from "./browser.ts";
 import { pipelineMap } from "./fixtures.ts";
 import { makeHome, startServe, mapIn } from "./harness.ts";
 
-// A drag on a map big enough that checking every chapter takes seconds: the
-// flake pipeline, with 15 structures, 29 hops and 8 chapters. The check runs
-// in a worker, so the page keeps up with the pointer. The order and the
-// answers of the check are tested in contracts, on the same map.
-//
-// A slow runner slows every move, so the test doesn't hold a move to a fixed
-// time. It drags twice in the same run, once with the drag check turned off,
-// and holds the real drag's slowest move to a factor of the other's.
-
-/** The real drag's slowest move may be this many times the baseline's. */
 const factor = 5;
 
-/** Added to the allowance, so a baseline of a few milliseconds isn't a limit of tens. */
 const floorMillis = 300;
 
-/**
- * Runs before the page's own scripts. With it set the page starts no drag
- * check, and a drag paints as it would if the check were free. Only a test
- * sets it: nothing on the page does.
- */
 const checkOff = "globalThis.axonometricDragCheckOff = true;";
 
 const served = (options?: { readonly initScript?: string }) =>
@@ -44,10 +28,6 @@ const served = (options?: { readonly initScript?: string }) =>
     return { errors, page };
   }).pipe(Effect.provide(NodeServices.layer));
 
-/**
- * The longest the page took to paint after a pointer move, in milliseconds,
- * over `moves` moves of 3 px to the right from `from`, still pressed.
- */
 const slowestMove = Effect.fnUntraced(function* (
   page: Page,
   {
@@ -71,7 +51,6 @@ const slowestMove = Effect.fnUntraced(function* (
   return Arr.reduce(times, 0, Math.max);
 });
 
-/** Drags `updater` in the last chapter on a fresh serve, and gives its slowest move. */
 const draggedOnce = Effect.fnUntraced(function* (options?: {
   readonly initScript?: string;
 }) {
@@ -106,8 +85,6 @@ describe("the drag warnings on a big map", () => {
     "keeps painting every move of a drag",
     () =>
       Effect.gen(function* () {
-        // On the main thread, checking every chapter held each move for
-        // seconds. With the check in a worker, no move waits on it.
         const baseline = yield* draggedOnce({ initScript: checkOff });
         const slowest = yield* draggedOnce();
         const allowed = baseline * factor + floorMillis;

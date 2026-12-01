@@ -14,7 +14,6 @@ const decodeState = Schema.decodeUnknownOption(
 
 const encodeState = Schema.encodeEffect(Schema.fromJsonString(ServerState));
 
-/** The state file's text, or nothing when there's no file. */
 const readText = Effect.fnUntraced(function* (file: string) {
   const fs = yield* FileSystem.FileSystem;
 
@@ -26,11 +25,6 @@ const readText = Effect.fnUntraced(function* (file: string) {
   );
 });
 
-/**
- * The server running for the map in the home folder, if there is one, as
- * its state file records it. A state file that doesn't decode, or whose
- * process has exited, counts as no server.
- */
 const runningServer = Effect.fnUntraced(function* (paths: HomePaths) {
   const text = yield* readText(paths.serverStateFile);
 
@@ -39,10 +33,6 @@ const runningServer = Effect.fnUntraced(function* (paths: HomePaths) {
   );
 });
 
-/**
- * A server another axonometric release started is running for the map. Its
- * replies and pages may not match this CLI's, so the CLI uses none of them.
- */
 export class ServerReleaseDiffers extends Schema.TaggedError<
   ServerReleaseDiffers,
   { readonly brand: unique symbol }
@@ -56,14 +46,8 @@ export class ServerReleaseDiffers extends Schema.TaggedError<
   }
 }
 
-/** Where a server runs, as a refusal names it. */
 type ServerAt = Pick<ServerState, "pid" | "url">;
 
-/**
- * Fails with `ServerReleaseDiffers` unless `release` is this CLI's. `status`
- * checks the state file's release and then the reply's, so a server swapped
- * in after the state file was read is refused too.
- */
 export const sameRelease: {
   (
     release: Option.Option<string>
@@ -92,10 +76,6 @@ export const sameRelease: {
         )
 );
 
-/**
- * The server running for the map, if there is one and this CLI's release
- * started it. A server of another release fails with `ServerReleaseDiffers`.
- */
 export const sameReleaseServer = Effect.fnUntraced(function* (
   paths: HomePaths
 ) {
@@ -113,11 +93,6 @@ export const sameReleaseServer = Effect.fnUntraced(function* (
   return Option.some<ServerState>({ ...server.value, version: cliRelease });
 });
 
-/**
- * Writes `state` to the state file, replacing any file a dead server left,
- * and removes it again when the scope closes, unless another server has
- * replaced it by then.
- */
 export const recordServer = Effect.fnUntraced(function* (
   paths: HomePaths,
   state: ServerState

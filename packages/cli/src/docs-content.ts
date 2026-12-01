@@ -9,12 +9,6 @@ import {
 
 import { DocsNotFound } from "./docs-error.ts";
 
-/**
- * The text of each Markdown file in the package's `docs` folder, keyed by
- * its name without `.md`. Running from source reads the folder. The bundle
- * replaces this module with one that holds the text as strings (see
- * `tsdown.config.ts`), so `docs` works offline from every install.
- */
 export const docsContent: Effect.Effect<
   Readonly<Record<string, string>>,
   DocsNotFound,

@@ -16,7 +16,6 @@ import { crowdedMap, minimalMap, pipelineMap } from "./fixtures.ts";
 import { makeHome, runCli, mapKeys, mapIn } from "./harness.ts";
 import type { HomeFiles } from "./harness.ts";
 
-/** The files in the home folder that are the map's own, not the lock's. */
 const mapFiles = (files: HomeFiles) =>
   Arr.sort(
     Arr.filter(
@@ -26,11 +25,6 @@ const mapFiles = (files: HomeFiles) =>
     Order.String
   );
 
-/**
- * The parts of a `.excalidraw` file these tests read, as Excalidraw's format
- * describes it: a scene of elements, each text element labelling a box or an
- * arrow, and a frame per group.
- */
 const SceneElement = Schema.Struct({
   name: Schema.optionalKey(Schema.String),
   originalText: Schema.optionalKey(Schema.String),
@@ -50,20 +44,17 @@ type Scene = typeof ExcalidrawScene.Type;
 
 const decodeScene = Schema.decodeUnknownEffect(ExcalidrawScene);
 
-/** How many elements of each type `scene` has. */
 const countsOf = (scene: Scene) =>
   Rec.map(
     Arr.groupBy(scene.elements, ({ type }) => type),
     (elements) => elements.length
   );
 
-/** The text of every text element in `scene`. */
 const textsOf = (scene: Scene) =>
   Arr.flatMap(scene.elements, ({ originalText }) =>
     originalText === undefined ? [] : [originalText]
   );
 
-/** The `data-faded` of the part `kind`-`id` of chapter 8's SVG. */
 const fadedOf = (text: string, kind: string, id: string) => {
   const tag = new RegExp(
     `<g id="flake-pipeline-iso-chapter-8-${kind}-${id}"[^>]*>`,
@@ -73,11 +64,9 @@ const fadedOf = (text: string, kind: string, id: string) => {
   return /data-faded="(?<value>[^"]*)"/u.exec(tag ?? "")?.groups?.value;
 };
 
-/** A hop label in an SVG: the only text that paints its stroke first. */
 const hopLabel =
   /<text[^>]* paint-order="stroke"[^>]*>(?<label>[^<]*)<\/text>/gu;
 
-/** The text of every hop label an SVG draws. */
 const hopLabelsIn = (text: string) =>
   Arr.map(
     [...Str.matchAll(hopLabel)(text)],
@@ -88,7 +77,6 @@ const decodeData = Schema.decodeUnknownEffect(
   Schema.Struct({ default: MapData })
 );
 
-/** The flake-pipeline fixture's data.mjs, decoded. */
 const pipelineData = Effect.promise(
   () =>
     import(
@@ -122,8 +110,6 @@ describe("export", () => {
           result.files["flake-pipeline/flake-pipeline.excalidraw"] ?? ""
         );
 
-        // The pipeline map has 15 structures, 29 hops and 4 groups. Each
-        // structure and hop carries its name or label as a text element.
         assert.deepStrictEqual(countsOf(scene), {
           arrow: 29,
           frame: 4,
@@ -189,8 +175,6 @@ describe("export", () => {
 
           const map = mapIn(home, "pipeline").home;
 
-          // The default name is the page's, the system alone, whatever the
-          // view and chapter.
           const result = yield* runCli(home, [
             "export",
             map,
@@ -351,7 +335,6 @@ describe("export", () => {
             []
           );
 
-          // The last chapter plays nothing, so no --flow means all flows.
           const all = yield* runCli(home, ["export", map, "--flow", "all"]);
           const none = yield* runCli(home, ["export", map]);
 
@@ -364,7 +347,6 @@ describe("export", () => {
             "all flows labels hops outside f-stale"
           );
         }).pipe(Effect.provide(NodeServices.layer)),
-      // Three exports of a 29-hop map, each placing every hop's label.
       60_000
     );
 
@@ -442,7 +424,6 @@ describe("export", () => {
         ]);
 
         assert.strictEqual(result.exitCode, 0, result.stderr);
-        // Taking the lock makes .axonometric/ with its .gitignore.
         assert.isDefined(result.files[mapKeys("pipeline").gitignoreFile]);
         assert.isUndefined(result.files[mapKeys("pipeline").lockFile]);
       }).pipe(Effect.provide(NodeServices.layer))

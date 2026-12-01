@@ -5,9 +5,6 @@ import { Array as Arr, Effect, Schema, String as Str } from "effect";
 import { proposalsText, readHome, serveReviewMap, mapKeys } from "./harness.ts";
 import { ownOrigin, writeText } from "./revisions.ts";
 
-// Plain HTTP writes to the review routes of a real serve, for the requests a
-// browser won't send. Each refused write must leave every file as it was.
-
 const at = "2026-11-01T09:00:00.000Z";
 
 const frozenFile = `${JSON.stringify(
@@ -55,7 +52,6 @@ const served = serveReviewMap(
   []
 );
 
-/** A write to `target`, as `[url, target, headers, body]`. */
 type Args = readonly [
   url: string,
   target: string,
@@ -72,7 +68,6 @@ const put = (...[url, target, headers, body]: Args) =>
 const json = (value: Readonly<Record<string, Schema.Json>>) =>
   JSON.stringify(value);
 
-/** A pending move of `structure` by `by`, as proposals.json holds it. */
 const moveTo = (id: string, by: string, structure: string) => ({
   by,
   id,
@@ -355,8 +350,6 @@ describe("the review routes", () => {
         const proposalsAfterReuse = yield* proposalsText(home);
         assert.strictEqual(proposalsAfterReuse, before);
 
-        // An open move that lands on a frozen one's spot is refused as an
-        // overlap: frozen changes still count.
         const onto = yield* put(
           url,
           "/api/proposals/layout",
@@ -390,7 +383,6 @@ describe("the review routes", () => {
       Effect.gen(function* () {
         const { home, url } = yield* served;
 
-        // An open move of the engineer, the structure the frozen move acts on.
         const open = yield* put(
           url,
           "/api/proposals/layout",
@@ -471,7 +463,6 @@ describe("text suggestions, answers and questions", () => {
     text: "Why not a socket?",
   } as const;
 
-  /** Sends every item to its route in turn, each on the file the last made. */
   const sendAll = Effect.fnUntraced(function* (url: string) {
     const sent = [
       ["/api/suggestions", suggestion],

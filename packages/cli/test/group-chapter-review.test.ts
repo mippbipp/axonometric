@@ -34,12 +34,6 @@ import {
 } from "./harness.ts";
 import { post as postText } from "./revisions.ts";
 
-// Seam 1: a group and a chapter change through the review loop. The review
-// map has engineer, page, server, proposals, pull-request and upstream, in
-// groups people, loop and outside, and three chapters: c-page reveals
-// engineer and page, c-save reveals server and proposals, and c-all reveals
-// the rest.
-
 const at = "2026-11-01T09:00:00.000Z";
 
 const newGroup: GroupChange = {
@@ -113,11 +107,6 @@ const homeWith = (
     return { home: mapIn(root, "review").home, root };
   }).pipe(Effect.provide(NodeServices.layer));
 
-/**
- * data.mjs with a group `id` added, and the structures `members` put in it.
- * The map's `structure(...)` helper gives every structure the group "loop"
- * unless its entry sets another, so a member's entry gets a `group` field.
- */
 const withGroup =
   (id: string, members: ReadonlyArray<string>) =>
   (data: string): string =>
@@ -148,7 +137,6 @@ const decodeReview = Schema.decodeUnknownEffect(
   Schema.fromJsonString(ReviewReport)
 );
 
-/** A batch the agent has rejected and committed, so its items can be edited again. */
 const rejectedHome = (items: ReadonlyArray<BatchItem>) =>
   Effect.gen(function* () {
     const files = yield* fullMap;
@@ -179,7 +167,6 @@ const rejectedHome = (items: ReadonlyArray<BatchItem>) =>
     return { home: mapIn(root, "review").home, root };
   }).pipe(Effect.provide(NodeServices.layer));
 
-/** A write the page could send: a JSON object of known fields. */
 type Write = Readonly<Record<string, Schema.Json>>;
 
 const post = (url: string, path: string, body: Write) =>
@@ -201,7 +188,6 @@ describe("a group made from two structures, through freeze, verdict and commit",
           withGroup("data-layer", ["server", "proposals"])
         );
 
-        // The rebuild a serve watcher runs when the agent saves data.mjs.
         const built = yield* runCli(home, ["build", home]);
 
         assert.strictEqual(built.exitCode, 0, built.stderr);
@@ -258,7 +244,6 @@ describe("a group made from two structures, through freeze, verdict and commit",
           (entry) => entry.kind === "structure"
         );
 
-        // The structure items follow the group's final id.
         assert.deepStrictEqual(
           Arr.map(moved, (entry) =>
             entry.kind === "structure" && entry.change.action === "group"
@@ -482,7 +467,6 @@ describe("group and chapter writes over HTTP", () => {
   );
 });
 
-// The layout file is untouched by group and chapter items.
 describe("a group or chapter commit leaves layout.json as it was", () => {
   it.effect("keeps every structure where it was", () =>
     Effect.gen(function* () {

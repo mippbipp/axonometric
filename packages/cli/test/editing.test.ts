@@ -43,12 +43,8 @@ import {
 } from "./harness.ts";
 import { moveOf } from "./revisions.ts";
 
-// Editing the layout in a page that a real serve serves: dragging and
-// resizing structures, and what lands in proposals.json.
-
 const decodeLayout = Schema.decodeUnknownEffect(LayoutFile);
 
-/** The review map served on a free port, open in the last chapter. */
 const servedReview = Effect.gen(function* () {
   const opened = yield* openReviewMap({});
 
@@ -62,7 +58,6 @@ interface Point {
   readonly y: number;
 }
 
-/** Presses at `from` and moves by `by` in small steps, still pressed. */
 const pressAndMove = Effect.fnUntraced(function* (
   page: Page,
   from: Point,
@@ -75,13 +70,11 @@ const pressAndMove = Effect.fnUntraced(function* (
   );
 });
 
-/** Presses at `from`, moves by `by` in small steps, and releases. */
 const dragBy = (page: Page, from: Point, by: Point) =>
   pressAndMove(page, from, by).pipe(
     Effect.andThen(Effect.promise(() => page.mouse.up()))
   );
 
-/** The computed opacity of the element matching `selector`. */
 const opacityOf = (page: Page, selector: string) =>
   Effect.promise(() =>
     page.evaluate<string>(
@@ -89,7 +82,6 @@ const opacityOf = (page: Page, selector: string) =>
     )
   );
 
-/** The changes without their random ids, for comparing what they do. */
 const withoutIds = (layout: Proposals["layout"]) =>
   Arr.map(layout, ({ id: _id, ...rest }) => rest);
 
@@ -107,7 +99,6 @@ describe("moving structures", () => {
         const unit = yield* unitOnScreen(page, "plan");
         const from = yield* centreOf(page, '[data-structure="engineer"]');
 
-        // 0.4 of a unit across and 3.3 down, which snaps to 0.5 and 3.5.
         yield* dragBy(page, from, { x: unit * 0.4, y: unit * 3.3 });
 
         const saved = yield* waitForRevision(home, 1);
@@ -142,11 +133,8 @@ describe("moving structures", () => {
         const unit = yield* unitOnScreen(page, "iso");
         const from = yield* centreOf(page, '[data-structure="engineer"]');
 
-        // Straight down the screen in the Iso view is along x and y at once.
         yield* dragBy(page, from, { x: 0, y: unit * 2.2 });
 
-        // The drop lands in another group's zone, so the page writes the
-        // move, then the group change that follows it: two writes.
         const saved = yield* waitForRevision(home, 2);
         const [change] = saved.layout;
 
@@ -193,8 +181,6 @@ describe("moving structures", () => {
           "true"
         );
 
-        // The dragged box is see-through and its start is outlined, so the
-        // box it's over, and the place it left, still show.
         yield* assertCount(page, '[data-drag-origin="engineer"]', 1);
 
         const engineerOpacity = yield* opacityOf(
@@ -292,8 +278,6 @@ describe("the pending look", () => {
 
         yield* dragBy(page, from, { x: 0, y: unit * 2.2 });
 
-        // The drop lands in another group's zone, so the page writes the
-        // move, then the group change that follows it: two writes.
         const saved = yield* waitForRevision(home, 2);
 
         assert.deepStrictEqual(
@@ -324,8 +308,6 @@ describe("the pending look", () => {
           );
 
           assert.strictEqual(acceptedOutlineCount, 1, view);
-          // The pending look is the outline and the face tint: no text sits
-          // on the map, and a screen reader hears it in the structure's name.
           const pendingBadgeCount = yield* count(page, "[data-pending-badge]");
 
           assert.strictEqual(pendingBadgeCount, 0, view);
@@ -399,10 +381,6 @@ describe("resizing structures", () => {
           "data-scale"
         );
 
-        // The engineer's footprint is 2 × 2. On the Iso view's ground a unit
-        // along x is 36 right and 18 down, and along y 36 left and 18 down,
-        // in drawing units, so from the back corner (nw) the others sit at
-        // these offsets.
         const scale = Number(scaleText);
 
         const back = yield* centreOf(page, '[data-resize-handle="nw"]');
@@ -421,7 +399,6 @@ describe("resizing structures", () => {
         const unit = yield* unitOnScreen(page, "iso");
         const corner = yield* centreOf(page, '[data-resize-handle="se"]');
 
-        // Straight down from the front corner grows w and d by the same.
         yield* dragBy(page, corner, { x: 0, y: unit * 1.45 });
 
         const saved = yield* waitForRevision(home, 1);
@@ -542,11 +519,9 @@ describe("the side panel tabs", () => {
           )
         );
 
-        // The same 12px as the panel's other controls, not the old 10px.
         assert.deepStrictEqual(sizes, ["12px", "12px", "12px", "12px", "12px"]);
 
         for (const [index, box] of boxes.entries()) {
-          // Each label is one line, and every tab sits inside the panel.
           assert.isBelow(box.height, 30);
           assert.isAtLeast(box.x, panel?.x ?? 0);
           assert.isAtMost(
@@ -625,7 +600,6 @@ describe("the side panel's tab list", () => {
           '[role="tab"][data-tab="history"][aria-selected="true"]'
         );
 
-        // The chosen tab stays chosen after focus leaves the list.
         yield* press(page, "Tab");
 
         const chosen = yield* selectedTab();
@@ -644,7 +618,6 @@ describe("the side panel's tab list", () => {
   );
 });
 
-/** Where focus is after Tab from the selected tab: the element's role, whether the tab panel holds it, and its tag. */
 const afterTab = (page: Page) =>
   Effect.promise(() =>
     page.evaluate<{
@@ -793,8 +766,6 @@ describe("editing off", () => {
 
         yield* dragBy(page, from, { x: 0, y: unit * 2.2 });
 
-        // The drop lands in another group's zone, so the page writes the
-        // move, then the group change that follows it: two writes.
         const saved = yield* waitForRevision(home, 2);
 
         assert.deepStrictEqual(
@@ -822,8 +793,6 @@ describe("editing off", () => {
         );
         yield* waitFor(page, "[data-pending-change]");
 
-        // The drag also proposed a group change; its row keeps a Discard, but
-        // disabled, as every review row does while the server is stopped.
         yield* assertCount(page, "[data-pending-list] button:enabled", 0);
       }),
     60_000
@@ -879,12 +848,6 @@ describe("editing off", () => {
     60_000
   );
 
-  /**
-   * Drags `structure` down in Plan view with the page's write held on its
-   * way to the server, and writes `other` from outside the page in the
-   * meantime, so the held write is based on a stale revision. Resolves once
-   * the page has had its answer.
-   */
   const dragWhileAnotherWrites = Effect.fnUntraced(function* (
     structure: string,
     other: { readonly id: string; readonly to: { x: number; y: number } }

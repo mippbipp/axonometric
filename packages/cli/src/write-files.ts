@@ -10,29 +10,17 @@ import {
   Schema,
 } from "effect";
 
-/** An output marked `exclusive` already exists. Nothing was changed. */
 export class OutputExists extends Schema.TaggedError<
   OutputExists,
   { readonly brand: unique symbol }
 >()("OutputExists", { file: Schema.String }) {}
 
 export interface Output {
-  /** Text, or the bytes of a binary file such as a PNG. */
   readonly content: string | Uint8Array;
-  /**
-   * The file must not exist. `writeAll` fails with `AlreadyExists`, before
-   * it renames anything, when it does, so a file that is never rewritten,
-   * such as a revision, is never replaced. It relies on the caller's lock to
-   * keep anyone else from creating the file after that check.
-   */
   readonly exclusive?: boolean;
   readonly file: string;
 }
 
-/**
- * How long a rename keeps retrying on Windows: a delay from 10 ms doubling
- * to 100 ms, for about 2 s in all. Elsewhere the first failure stands.
- */
 const renameRetries = Schedule.exponential(Duration.millis(10)).pipe(
   Schedule.modifyDelay(({ duration }) =>
     Effect.succeed(Duration.min(duration, Duration.millis(100)))
@@ -48,7 +36,6 @@ const renameRetries = Schedule.exponential(Duration.millis(10)).pipe(
  */
 const heldOpenCodes = new Set(["EPERM", "EACCES", "EBUSY"]);
 
-/** Renames `temporary` over `file`, retrying on Windows while it's held open. */
 const renameInto = (temporary: string, file: string) =>
   FileSystem.FileSystem.use((fs) => fs.rename(temporary, file)).pipe(
     process.platform === "win32"
@@ -61,24 +48,12 @@ const renameInto = (temporary: string, file: string) =>
       : (effect) => effect
   );
 
-/** The text of `file` now, or nothing when it doesn't exist. */
 const currentContent = (file: string) =>
   FileSystem.FileSystem.use((fs) => fs.readFileString(file)).pipe(
     Effect.asSome,
     Effect.catchReason("PlatformError", "NotFound", () => Effect.succeedNone)
   );
 
-/**
- * Writes every output to a temporary file beside it, and only then renames
- * them all into place in the order given, so a failed write leaves every old
- * output as it was. The folder of an output is created if it's missing, which
- * is the one thing that outlasts a failure.
- *
- * Renames can't be done together, so when one fails, the ones before it are
- * put back: a file that existed gets its old text again, and a file that
- * didn't is removed. Putting back is a best effort, since the disk that just
- * refused one rename may refuse another. Temporary files are always removed.
- */
 export const writeAll = Effect.fnUntraced(function* (
   outputs: ReadonlyArray<Output>
 ) {
@@ -132,7 +107,6 @@ export const writeAll = Effect.fnUntraced(function* (
 
     const renamed: Array<number> = [];
 
-    // Built when it runs, so it sees the renames that went through by then.
     const putBack = Effect.suspend(() =>
       Effect.forEach(
         Arr.reverse(renamed),

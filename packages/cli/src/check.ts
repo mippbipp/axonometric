@@ -11,19 +11,16 @@ import { Argument, CliError, Command, Flag } from "effect/cli";
 import { homePaths } from "./home-paths.ts";
 import { inspectMap } from "./map-files.ts";
 
-/** What `check --json` prints. */
 const CheckReport = Schema.Struct({
   home: Schema.String,
   ok: Schema.Boolean,
   errors: Schema.Array(MapProblem),
   warnings: Schema.Array(MapProblem),
-  /** Why the source checks were skipped, or null when they ran. */
   sourcesSkipped: Schema.NullOr(Schema.String),
 });
 
 const encodeReport = Schema.encodeEffect(Schema.fromJsonString(CheckReport));
 
-/** The map has errors. `check` has already printed them. */
 export class CheckFailed extends Schema.TaggedError<
   CheckFailed,
   { readonly brand: unique symbol }

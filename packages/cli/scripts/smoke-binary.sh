@@ -1,18 +1,8 @@
 #!/usr/bin/env bash
-# Smoke-tests a standalone binary: checks --version, then builds the
-# fixture map in a temporary folder. The binary runs with an empty PATH, so it
-# can't reach a system Node. The checks don't depend on what the fixture map
-# contains, only on build writing its outputs.
-#
-# Usage: packages/cli/scripts/smoke-binary.sh <binary> [version]
-#
-# The version defaults to the one in packages/cli/package.json.
 set -euo pipefail
 
 binary=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 package_dir=$(cd "$(dirname "$0")/.." && pwd)
-# Read with the build's Node before PATH is cleared. Running from the package
-# folder keeps the path relative, which also works in Git Bash on Windows.
 version=${2:-$(cd "$package_dir" && node -p 'require("./package.json").version')}
 
 work=$(mktemp -d)
@@ -20,7 +10,6 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$work/empty-path" "$work/pipeline"
 cp -R "$package_dir/test/fixtures/pipeline/map" "$work/pipeline/map"
 
-# Runs the binary with no PATH entries except an empty folder.
 run_binary() {
   env PATH="$work/empty-path" "$binary" "$@"
 }
@@ -33,7 +22,6 @@ if [ "$actual" != "axonometric v$version" ]; then
   exit 1
 fi
 
-# The guide is embedded in the binary, so docs works with no files beside it.
 echo "docs"
 overview=$(run_binary docs)
 case "$overview" in
@@ -43,8 +31,6 @@ case "$overview" in
     exit 1
     ;;
 esac
-# Every topic the overview lists must print. Reading the list from the
-# overview keeps this step from naming topics of its own.
 topics=$(printf '%s\n' "$overview" | sed -n 's/^- `axonometric docs \([a-z-]*\)`.*/\1/p')
 if [ -z "$topics" ]; then
   echo "The docs overview lists no topics." >&2
@@ -60,7 +46,6 @@ if run_binary docs no-such-topic >/dev/null 2>"$work/docs-error.txt"; then
   echo "docs accepted a topic that doesn't exist." >&2
   exit 1
 fi
-# The error for an unknown topic names every valid one.
 for topic in $topics; do
   if ! grep -q "\"$topic\"" "$work/docs-error.txt"; then
     echo "docs didn't list $topic among the valid topics for an unknown one." >&2
@@ -86,9 +71,6 @@ run_binary export "$map" --format png --view plan --output "$out/plan.png"
 # The SVG says how big it is, and the PNG is drawn at twice that. od reads the
 # PNG's IHDR (width at byte 16, height at byte 20) the same on every OS.
 svg_size=$(sed -n '1,3s/.*<svg[^>]* width="\([0-9]*\)" height="\([0-9]*\)".*/\1 \2/p' "$out/plan.svg")
-# The PNG's width and height are the 8 bytes after its signature and IHDR
-# header. od wraps its output differently on macOS, so read every byte into
-# one list before adding them up.
 png_size=$(od -An -tu1 -j16 -N8 "$out/plan.png" | tr -s ' \n' ' ' | awk '{ print $1*16777216 + $2*65536 + $3*256 + $4, $5*16777216 + $6*65536 + $7*256 + $8 }')
 expected=$(printf '%s\n' "$svg_size" | awk '{ print $1*2, $2*2 }')
 if [ -z "$svg_size" ] || [ "$png_size" != "$expected" ]; then

@@ -43,13 +43,6 @@ import {
   homeAt,
 } from "./harness.ts";
 
-// Rerouting arrows and moving groups in a page that a real serve serves. The
-// review map has engineer, page, server, proposals, pull-request and
-// upstream at 0,0, 4,0, 8,0, 8,6, 12,6 and 18,0. The server's hop to the
-// proposals store (h-store) runs from (9, 2) to (9, 6), straight down along y.
-// Groups: people holds the engineer, loop holds page, server, proposals and
-// the pull request, and outside holds upstream.
-
 const decodeLayout = Schema.decodeUnknownEffect(LayoutFile);
 
 interface Point {
@@ -57,7 +50,6 @@ interface Point {
   readonly y: number;
 }
 
-/** The review map served on a free port, open in its last chapter. */
 const servedReview = Effect.gen(function* () {
   const opened = yield* openReviewMap({});
 
@@ -66,11 +58,6 @@ const servedReview = Effect.gen(function* () {
   return opened;
 });
 
-/**
- * Where `ground` sits on screen. The view's drawing is the page's SVG; a
- * hop's segment is the invisible line over it, so its middle is a point on
- * the segment.
- */
 const middleOf = Effect.fnUntraced(function* (page: Page, selector: string) {
   const box = yield* Effect.promise(() =>
     page.locator(selector).first().boundingBox()
@@ -83,7 +70,6 @@ const middleOf = Effect.fnUntraced(function* (page: Page, selector: string) {
     : { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 });
 
-/** Presses at `from` and moves by `by` in small steps, still pressed. */
 const pressAndMove = Effect.fnUntraced(function* (
   page: Page,
   from: Point,
@@ -101,11 +87,6 @@ const dragBy = (page: Page, from: Point, by: Point) =>
     Effect.andThen(Effect.promise(() => page.mouse.up()))
   );
 
-/**
- * How far a drag of `cells` grid units along the ground's `x` or `y` axis
- * moves the pointer on screen. Plan view draws x to the right and y down.
- * The Iso view draws x down and to the right and y down and to the left.
- */
 const screenDelta = (view: View, unit: number, ground: Point): Point =>
   view === "plan"
     ? { x: ground.x * unit, y: ground.y * unit }
@@ -114,7 +95,6 @@ const screenDelta = (view: View, unit: number, ground: Point): Point =>
         y: ((ground.x + ground.y) * unit * 18) / Math.hypot(36, 18),
       };
 
-/** The segments of hop `hop` on the page, in route order, with their axes. */
 const segmentsOf = (page: Page, hop: string) =>
   Effect.promise(() =>
     page.evaluate<ReadonlyArray<{ axis: string; segment: number }>>(
@@ -122,10 +102,6 @@ const segmentsOf = (page: Page, hop: string) =>
     )
   );
 
-/**
- * The route a hop is drawn along, as the page's `data-route` says, turned
- * back from `view`'s screen points to ground units.
- */
 const drawnRoute = Effect.fnUntraced(function* (
   page: Page,
   hop: string,
@@ -153,7 +129,6 @@ const drawnRoute = Effect.fnUntraced(function* (
 const segmentSelector = (hop: string, segment: number) =>
   `[data-route-segment][data-hop-id="${hop}"][data-segment="${segment}"]`;
 
-/** What the warnings list shows: each message, and the place under it. */
 const warningsOf = (page: Page) =>
   Effect.promise(() =>
     page.evaluate<
@@ -167,15 +142,12 @@ const CheckWarnings = Schema.Struct({ warnings: Schema.Array(MapProblem) });
 
 const decodeReport = Schema.decodeEffect(Schema.fromJsonString(CheckWarnings));
 
-/** A warning as one string, for comparing lists of them. */
 const placed = (item: { message: string; where: string }) =>
   `${item.where}|${item.message}`;
 
-/** What the warnings list shows, as sorted strings. */
 const asShown = (shown: ReadonlyArray<{ message: string; where: string }>) =>
   Arr.sort(Arr.map(shown, placed), Order.String);
 
-/** Whether any two visible texts on the page share ground, as pairs of names. */
 const overlappingTexts = (page: Page) =>
   Effect.promise(() =>
     page.evaluate<ReadonlyArray<string>>(`(() => {
@@ -237,13 +209,10 @@ describe("rerouting a hop by dragging a segment", () => {
           const unit = yield* unitOnScreen(page, view);
           const segments = yield* segmentsOf(page, "h-store");
 
-          // h-store is one straight leg down along y, from (9, 2) to (9, 6).
           assert.deepStrictEqual(segments, [{ axis: "y", segment: 0 }]);
 
           const from = yield* middleOf(page, segmentSelector("h-store", 0));
 
-          // 1.2 units along +x, which snaps to 1, moves the leg to x 10 and
-          // jogs its ends out along the edges.
           yield* dragBy(page, from, screenDelta(view, unit, { x: 1.2, y: 0 }));
 
           const saved = yield* waitForRevision(home, 1);
@@ -265,7 +234,6 @@ describe("rerouting a hop by dragging a segment", () => {
               ({ x, y }) => Number.isInteger(x * 2) && Number.isInteger(y * 2)
             )
           );
-          // The route starts on the server's edge and ends on the store's.
           assert.strictEqual(points[0]?.y, 2);
           assert.strictEqual(points.at(-1)?.y, 6);
           assert.strictEqual(points[0]?.x, points.at(-1)?.x);
@@ -278,7 +246,6 @@ describe("rerouting a hop by dragging a segment", () => {
 
           yield* waitFor(page, '[data-hop-pending="h-store"]');
 
-          // Both views draw the same route: the saved points, on the ground.
           const other = view === "plan" ? "iso" : "plan";
           const inThisView = yield* drawnRoute(page, "h-store", view);
 
@@ -310,7 +277,6 @@ describe("rerouting a hop by dragging a segment", () => {
             )
           );
 
-          // A segment along y is dragged along x.
           assert.deepStrictEqual(
             cursors,
             [
@@ -323,8 +289,6 @@ describe("rerouting a hop by dragging a segment", () => {
           );
         }
 
-        // h-store's leg runs straight down in Plan view. A press 3.5 drawing
-        // units beside it is off the drawn line, and still drags it.
         yield* showView(page, "plan");
 
         const middle = yield* middleOf(page, segmentSelector("h-store", 0));
@@ -374,13 +338,10 @@ describe("rerouting a hop by dragging a segment", () => {
         );
         yield* waitFor(page, '[data-saved-revision="1"]');
 
-        // Accepting takes the change out of proposals.json, and the hop
-        // loses its pending look.
         assert.deepStrictEqual((yield* waitForRevision(home, 2)).layout, []);
         yield* waitGone(page, "[data-hop-pending]");
         yield* waitFor(page, '[data-route-override="h-store"]');
 
-        // check passes on what was written.
         const checked = yield* runCli(home, ["check", home]);
 
         assert.strictEqual(checked.exitCode, 0, checked.stdout);
@@ -420,7 +381,6 @@ describe("rerouting a hop by dragging a segment", () => {
         yield* dragBy(page, from, screenDelta("plan", unit, { x: 1, y: 0 }));
         yield* waitForRevision(home, 1);
 
-        // Clicking the hop's long segment pins the hop and opens its panel.
         const long = yield* middleOf(page, segmentSelector("h-store", 2));
 
         yield* Effect.promise(() => page.mouse.click(long.x, long.y));
@@ -429,8 +389,6 @@ describe("rerouting a hop by dragging a segment", () => {
           page.locator('[data-hop-panel="h-store"] [data-reset-route]').click()
         );
 
-        // The hop only had a pending override, so the reset drops that
-        // change instead of adding one.
         const saved = yield* waitForRevision(home, 2);
 
         assert.deepStrictEqual(saved.layout, []);
@@ -561,7 +519,6 @@ describe("rerouting a hop by dragging a segment", () => {
 const waitingForAgent = "waiting for the agent";
 
 describe("a reroute in the review loop", () => {
-  /** Drags h-store right, then sends it to the agent with Ready for review. */
   const frozenReroute = Effect.gen(function* () {
     const opened = yield* servedReview;
     const { home, page } = opened;
@@ -590,10 +547,8 @@ describe("a reroute in the review loop", () => {
       Effect.gen(function* () {
         const { home, page } = yield* frozenReroute;
 
-        // The frozen reroute is still drawn, as pending.
         yield* waitFor(page, '[data-hop-pending="h-store"]');
 
-        // A new drag of the same hop is refused, with the waiting message.
         const unit = yield* unitOnScreen(page, "plan");
         const from = yield* middleOf(page, segmentSelector("h-store", 2));
 
@@ -616,7 +571,6 @@ describe("a reroute in the review loop", () => {
         );
         yield* Effect.promise(() => page.mouse.up());
 
-        // Reset route, from the hop's panel and from the Pending list.
         yield* Effect.promise(() =>
           page.locator('[role="tab"][data-tab="pending"]').click()
         );
@@ -633,7 +587,6 @@ describe("a reroute in the review loop", () => {
         );
 
         const savedProposals = yield* proposalsIn(home);
-        // Nothing but the freeze was written.
         const saved = Option.getOrThrow(savedProposals);
 
         assert.deepStrictEqual(saved.layout, []);
@@ -648,9 +601,6 @@ describe("a reroute in the review loop", () => {
       Effect.gen(function* () {
         const { home, page } = yield* frozenReroute;
 
-        // The reroute sits in layout changes as pending (frozen). A drag of
-        // the whole loop group would shift h-store's override with it, a new
-        // reroute of a hop that is waiting for the agent.
         yield* waitFor(page, '[data-hop-pending="h-store"]');
 
         const unit = yield* unitOnScreen(page, "plan");
@@ -673,7 +623,6 @@ describe("a reroute in the review loop", () => {
         yield* Effect.promise(() => page.mouse.up());
 
         const savedProposals = yield* proposalsIn(home);
-        // The drop wrote nothing but the freeze.
         const saved = Option.getOrThrow(savedProposals);
 
         assert.deepStrictEqual(saved.layout, []);
@@ -703,16 +652,12 @@ describe("a reroute in the review loop", () => {
           page.locator('[role="tab"][data-tab="pending"]').click()
         );
 
-        // The page hears of the commit over its event stream. Until it has,
-        // the reroute is still frozen and a reset would be refused.
         yield* waitGone(page, '[data-review-state="frozen"]');
         yield* waitFor(page, '[data-route-override="h-store"]');
         yield* Effect.promise(() =>
           page.locator('[data-reset-route="h-store"]').first().click()
         );
 
-        // The reroute's write made revision 1, the freeze 2, the verdict 3,
-        // the commit 4, and the reset 5.
         const after = yield* waitForRevision(home, 5);
 
         assert.deepStrictEqual(
@@ -743,7 +688,6 @@ describe("moving a group by its zone title", () => {
 
           const from = yield* middleOf(page, title);
 
-          // 0.4 along x snaps to 0.5, and 2.2 along y to 2.
           yield* dragBy(
             page,
             from,
@@ -759,8 +703,6 @@ describe("moving a group by its zone title", () => {
           const moved: ReadonlyArray<StructureMove> =
             change?.kind === "move" ? change.moves : [];
 
-          // One change covers every member of the group, including those
-          // the chapter hasn't revealed, and nothing outside it.
           assert.deepStrictEqual(
             Arr.sort(
               Arr.map(moved, ({ target }) => target.id),
@@ -784,7 +726,6 @@ describe("moving a group by its zone title", () => {
             ]
           );
 
-          // One undo takes the whole group back.
           yield* Effect.promise(() => page.keyboard.press("Control+z"));
 
           const undone = yield* waitForRevision(home, 2);
@@ -982,8 +923,6 @@ describe("moving a group from the keyboard", () => {
 });
 
 describe("text while dragging", () => {
-  // The proposals store has hops at both ends whose labels the last chapter
-  // draws, so they would lie on the tags and zone around it.
   const spots = {
     group: () =>
       ({
@@ -1008,12 +947,10 @@ describe("text while dragging", () => {
           const { home, page } = yield* servedReview;
           const before = yield* overlappingTexts(page);
 
-          // The overlaps the map already had don't count; the drag adds none.
           const added = Effect.map(overlappingTexts(page), (now) =>
             Arr.filter(now, (pair) => !Arr.contains(before, pair))
           );
 
-          // In Plan view, then undone and dragged again in the Iso view.
           for (const [view, revision] of [
             ["plan", 1],
             ["iso", 3],
@@ -1039,7 +976,6 @@ describe("text while dragging", () => {
               "[data-hop-label][data-drag-hidden]"
             );
 
-            // Labels of hops with an end on what moves are hidden.
             assert.isAbove(hopLabelDragHiddenCount, 0, `${view} view`);
 
             yield* Effect.promise(() => page.mouse.up());
@@ -1088,7 +1024,6 @@ describe("text while dragging", () => {
   );
 });
 
-/** The boxes, on screen, of everything a drag mustn't be covered by. */
 const drawingBoxes = (page: Page) =>
   Effect.promise(() =>
     page.evaluate<
@@ -1137,8 +1072,6 @@ describe("the warnings panel", () => {
         const { layoutFile } = mapKeys("review");
         const saved = yield* decodeLayout(files[layoutFile] ?? "");
 
-        // Four structures stacked on one spot's tags give check many
-        // warnings before the drag begins.
         const root = yield* makeHome({
           ...files,
           [layoutFile]: yield* Schema.encodeEffect(LayoutFile)({
@@ -1155,7 +1088,6 @@ describe("the warnings panel", () => {
         const serve = yield* startServe(home, ["--port", "0"]);
         const { page } = yield* openUrl(serve.url);
 
-        // A short window, so the warnings outgrow the panel's cap.
         yield* Effect.promise(() =>
           page.setViewportSize({ height: 480, width: 1280 })
         );
@@ -1207,7 +1139,6 @@ describe("the warnings panel", () => {
 
         const before = yield* measure();
 
-        // The panel stays inside the side panel, and leaves room under it.
         assert.isAtLeast(before.panel.top, before.aside.top);
         assert.isAtMost(before.panel.bottom, before.aside.bottom + 0.5);
         assert.isBelow(
@@ -1215,12 +1146,9 @@ describe("the warnings panel", () => {
           before.aside.bottom - before.aside.top
         );
 
-        // The warnings don't all fit, so the list scrolls.
         assert.isTrue(before.list.scrolls);
         assert.isAbove(before.last.bottom, before.list.bottom + 0.5);
 
-        // Scroll the list to its end: the last line lies inside the list,
-        // with the heading where it was.
         yield* Effect.promise(() =>
           page.evaluate(
             `(() => { const list = document.querySelector("[data-drag-warnings-list]"); list.scrollTop = list.scrollHeight; })()`
@@ -1242,10 +1170,6 @@ describe("the warnings panel", () => {
   );
 });
 
-/**
- * How far hop `hop`'s label box sits from the line through `route`, a
- * `data-route` value, in drawing units.
- */
 const labelGapTo = (page: Page, hop: string, route: string) =>
   Effect.promise(() =>
     page.evaluate<number>(`(() => {
@@ -1288,7 +1212,6 @@ describe("a rerouted hop's label", () => {
         const unit = yield* unitOnScreen(page, "plan");
         const from = yield* middleOf(page, segmentSelector("h-store", 0));
 
-        // Two units right takes the leg well clear of where it was.
         yield* dragBy(page, from, screenDelta("plan", unit, { x: 2, y: 0 }));
         yield* waitForRevision(home, 1);
         yield* waitFor(page, '[data-hop-pending="h-store"]');
@@ -1303,10 +1226,6 @@ describe("a rerouted hop's label", () => {
         const toNew = yield* labelGapTo(page, "h-store", rerouted);
         const toOld = yield* labelGapTo(page, "h-store", old);
 
-        // The scene sets a label beside its leg at least 3 drawing units
-        // away, never touching it. The Iso view may put it on the line
-        // instead, on a paper backing, so only Plan view has a gap to
-        // measure.
         assert.isAbove(toNew, 2.5);
         assert.isBelow(toNew, toOld);
       }),
@@ -1330,8 +1249,6 @@ describe("the panel for what a drag would leave", () => {
 
         const unit = yield* unitOnScreen(page, "plan");
 
-        // Drag the proposals store up under the server's tag: the tag then
-        // sits on a box, which check reports.
         const store = yield* middleOf(page, '[data-structure="proposals"]');
 
         yield* pressAndMove(
@@ -1348,8 +1265,6 @@ describe("the panel for what a drag would leave", () => {
 
         const moved = yield* waitForRevision(home, 1);
 
-        // Undo the move, then resize the server out to where it covers the
-        // tags around it.
         yield* Effect.promise(() => page.keyboard.press("Control+z"));
         yield* waitForRevision(home, 2);
         yield* Effect.promise(() =>
@@ -1372,7 +1287,6 @@ describe("the panel for what a drag would leave", () => {
 
         const resized = yield* waitForRevision(home, 3);
 
-        // Each list against what check prints for the layout its drop left.
         const placedAfter = (changes: Proposals["layout"]) =>
           Arr.reduce(changes, accepted.structures, (structures, change) => {
             if (change.kind === "move") {
@@ -1403,8 +1317,6 @@ describe("the panel for what a drag would leave", () => {
             return structures;
           });
 
-        // The layout is written as accepting the changes would leave it,
-        // with nothing left pending, so check reads that layout alone.
         const checkedAfter = Effect.fnUntraced(function* (
           changes: Proposals["layout"]
         ) {
@@ -1462,8 +1374,6 @@ describe("the panel for what a drag would leave", () => {
         const unit = yield* unitOnScreen(page, "plan");
         const from = yield* middleOf(page, segmentSelector("h-store", 0));
 
-        // Give h-store an override and accept it, so a move of its end
-        // structure is a move that would leave it off its footprint.
         yield* dragBy(page, from, screenDelta("plan", unit, { x: 1, y: 0 }));
         yield* waitForRevision(home, 1);
         yield* Effect.promise(() =>
@@ -1472,8 +1382,6 @@ describe("the panel for what a drag would leave", () => {
         yield* Effect.promise(() => page.locator("[data-accept-all]").click());
         yield* waitFor(page, "[data-saved-revision]");
 
-        // Move the proposals store down: the override's last point is no
-        // longer on its edge, which check reports as an error.
         const store = yield* middleOf(page, '[data-structure="proposals"]');
 
         yield* pressAndMove(
@@ -1491,8 +1399,6 @@ describe("the panel for what a drag would leave", () => {
         assert.include(reason, 'Reset the route of hop "h-store" first');
         assert.include(reason, "check reports as an error");
 
-        // The panel says it in the open, not in a tooltip, and nothing is
-        // listed as a warning meanwhile.
         yield* assertCount(page, "[data-drag-warning]", 0);
         yield* Effect.promise(() => page.mouse.up());
         yield* waitGone(page, "[data-drag-warnings]");
@@ -1563,7 +1469,6 @@ describe("a group drag's hops", () => {
         );
         yield* Effect.sleep("300 millis");
 
-        /** The hops or packets matching `selector` that paint now. */
         const painted = (selector: string) =>
           Effect.promise(() =>
             page.evaluate<ReadonlyArray<string>>(
@@ -1572,15 +1477,10 @@ describe("a group drag's hops", () => {
           );
 
         const hopsPainted = yield* painted("[data-hop]");
-        // Every hop has an end in the loop group, so no hop line or head
-        // paints while it moves: h-note ends at the page.
         assert.deepStrictEqual(hopsPainted, []);
         const arrowheadsPainted = yield* painted("[data-hop] [data-arrowhead]");
         assert.deepStrictEqual(arrowheadsPainted, []);
 
-        // A packet walks the old route, so it goes with its hop. It moves
-        // from hop to hop as its run goes on, so look at a few moments of
-        // the drag, not one.
         for (let look = 0; look < 3; look++) {
           const moving = yield* painted("[data-packet]");
           assert.deepStrictEqual(moving, [], `look ${look}`);
@@ -1633,8 +1533,6 @@ describe("the warnings while dragging", () => {
         const unit = yield* unitOnScreen(page, "plan");
         const from = yield* middleOf(page, '[data-zone-title-hit="loop"]');
 
-        // Moving the loop group 8 units along x puts its zone on the outside
-        // group's, which check reports as overlapping zones.
         yield* pressAndMove(
           page,
           from,

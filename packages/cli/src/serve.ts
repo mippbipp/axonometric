@@ -80,34 +80,22 @@ import {
 } from "./review-writes.ts";
 import { recordServer, sameReleaseServer } from "./server-state.ts";
 
-/** The port `serve` tries first. */
 export const defaultPort = 5178;
 
-/** How many ports after `defaultPort` `serve` tries before giving up. */
 const portsToTry = 20;
 
-/** The address `serve` binds unless told otherwise. */
 export const defaultHost = "127.0.0.1";
 
-/**
- * The loopback names, as a Host header writes them. Every server answers
- * them, whatever `--allow-host` adds, and binding one of them keeps the
- * server off the network.
- */
 const loopbackHosts = ["localhost", "127.0.0.1", "[::1]"] as const;
 
-/** The loopback names, for messages. */
 const loopbackList = Arr.join(loopbackHosts, ", ");
 
 const wildcardHosts = new Set(["0.0.0.0", "::", "[::]"]);
 
-/** How long the watcher waits for a burst of saves to settle. */
 const settleTime = Duration.millis(100);
 
-/** How often the events stream sends a heartbeat. */
 const heartbeatInterval = Duration.seconds(15);
 
-/** Another server is running for this map. */
 export class ServerRunning extends Schema.TaggedError<
   ServerRunning,
   { readonly brand: unique symbol }
@@ -117,7 +105,6 @@ export class ServerRunning extends Schema.TaggedError<
   }
 }
 
-/** The port given with `--port` is taken. */
 export class PortBusy extends Schema.TaggedError<
   PortBusy,
   { readonly brand: unique symbol }
@@ -127,7 +114,6 @@ export class PortBusy extends Schema.TaggedError<
   }
 }
 
-/** Every port `serve` tried is taken. */
 export class NoFreePort extends Schema.TaggedError<
   NoFreePort,
   { readonly brand: unique symbol }
@@ -141,7 +127,6 @@ export class NoFreePort extends Schema.TaggedError<
   }
 }
 
-/** The server can't listen, for a reason other than a busy port. */
 export class ListenFailed extends Schema.TaggedError<
   ListenFailed,
   { readonly brand: unique symbol }
@@ -151,36 +136,26 @@ export class ListenFailed extends Schema.TaggedError<
   }
 }
 
-/** How `serve` was asked to run. */
 export interface ServeOptions {
-  /** Host names to answer besides loopback, for a reverse proxy. */
   readonly allowHosts: ReadonlyArray<string>;
   readonly home: string;
   readonly host: string;
   readonly open: boolean;
-  /** A port to use and nothing else, or none to find a free one. */
   readonly port: Option.Option<number>;
 }
 
-/** What the map files say now, as serve holds it. */
 interface Held {
-  /** The last good map, with the accepted layout only. */
   readonly good: MapState;
-  /** The revisions that read, newest first. */
   readonly history: HistoryList;
-  /** What `proposals.json` held when it last decoded. */
   readonly proposals: Proposals;
-  /** The `MapRejected` saying why the map files don't make a map, while they don't. */
   readonly rejected: Option.Option<ServerEvent>;
 }
 
-/** The last good map with what's pending, as pages get it. */
 const shownState = ({ good, proposals }: Held): MapState => ({
   ...good,
   proposals,
 });
 
-/** The events that describe `held` to a page. */
 const eventsOf = (held: Held): ReadonlyArray<ServerEvent> =>
   Option.match(held.rejected, {
     onNone: () => [
@@ -195,7 +170,6 @@ const eventsOf = (held: Held): ReadonlyArray<ServerEvent> =>
 /** A Host header's name: a bracketed IPv6 address, or what's before a `:`. */
 const hostPattern = /^(?<name>\[[^\]]*\]|[^:]*)/u;
 
-/** The host name in a Host header, without its port. */
 const hostName = (header: string) => {
   const host = Str.toLowerCase(Str.trim(header));
 
@@ -209,10 +183,6 @@ const hostName = (header: string) => {
 const urlHost = (host: string) =>
   Str.includes(":")(host) && !Str.startsWith("[")(host) ? `[${host}]` : host;
 
-/**
- * Answers 403 to any request whose Host isn't one the server expects. This
- * stops a page on another site from reading the map through DNS rebinding.
- */
 const hostCheck = (answeredHosts: ReadonlySet<string>) =>
   HttpRouter.middleware(
     (httpEffect) =>
@@ -239,18 +209,10 @@ const describeError = (cause: unknown) =>
     ? cause.message
     : String(cause);
 
-/**
- * Listens on `port`, or reports that it's taken. The server closes when the
- * current scope does.
- */
 const listenOn = (host: string, port: number) =>
   Effect.suspend(() => {
     const node = createServer();
 
-    // Once the server stops answering, a browser may still send a request
-    // down a kept-alive connection, which would then hang. Closing every
-    // connection makes the page see the server go, and reconnect to the
-    // next one.
     const closeConnections = Effect.addFinalizer(() =>
       Effect.sync(() => {
         node.closeAllConnections();
@@ -273,7 +235,6 @@ const listenOn = (host: string, port: number) =>
     )
   );
 
-/** Listens on the port asked for, or the first free one from 5178. */
 const listen = Effect.fnUntraced(function* (
   host: string,
   port: Option.Option<number>
@@ -301,18 +262,12 @@ const listen = Effect.fnUntraced(function* (
   });
 });
 
-/** The port a listening server is bound to. */
 const portOf = (server: HttpServer.HttpServer["Service"]) =>
   "port" in server.address ? server.address.port : 0;
 
-/**
- * What serve says when a change breaks the map, before the problems: how
- * many errors, and that the page and the files on disk stay as they were.
- */
 const summaryOf = (error: MapInvalid) =>
   `The map has ${formatCount(splitProblems(error.problems).errors.length, "error")}. Open pages keep the last good map until the files are fixed. SYSTEM.md and the HTML are unchanged.`;
 
-/** The summary and the problems, as serve prints them. */
 const printedRejection = (error: MapInvalid) =>
   Arr.join(
     [
@@ -322,10 +277,6 @@ const printedRejection = (error: MapInvalid) =>
     "\n"
   );
 
-/**
- * Rebuilds the map and returns how what the server holds changes. A map
- * with errors keeps the last good map, and is printed.
- */
 const rebuildHeld = (paths: HomePaths) =>
   rebuild(paths, "serve").pipe(
     Effect.tap(printNotes),
@@ -351,11 +302,6 @@ const rebuildHeld = (paths: HomePaths) =>
     )
   );
 
-/**
- * Rereads `proposals.json` alone, and returns how what the server holds
- * changes. A file that doesn't decode leaves the pending changes as they
- * were and is printed; the next rebuild, or `check`, reports it.
- */
 const reloadProposals = (paths: HomePaths) =>
   loadProposals(paths).pipe(
     Effect.flatMap(
@@ -382,20 +328,13 @@ const reloadProposals = (paths: HomePaths) =>
     )
   );
 
-/**
- * Rereads `history/` and returns how what the server holds changes. The
- * revisions already held aren't read again, because a revision is never
- * rewritten.
- */
 const reloadHistory = (paths: HomePaths, known: HistoryList) =>
   loadHistory(paths, known).pipe(
     Effect.map((history) => (held: Held): Held => ({ ...held, history }))
   );
 
-/** Changes to these rebuild the map. */
 const mapFiles = new Set<string>([mapFileNames.data, mapFileNames.layout]);
 
-/** What the watcher calls a change in `history/`. */
 const historyChange = historyFolder;
 
 /**
@@ -441,13 +380,11 @@ const watchMap = (home: string, ready: Latch.Latch) =>
       );
   }).pipe(Stream.unwrap);
 
-/** A heartbeat every `heartbeatInterval`, starting after the first wait. */
 const heartbeats = Stream.tick(heartbeatInterval).pipe(
   Stream.drop(1),
   Stream.as(ServerEvent.cases.Heartbeat.make({}))
 );
 
-/** The HTTP routes: the API, behind the Host check and the write guard. */
 const routes = ({
   answeredHosts,
   decisions,
@@ -455,15 +392,12 @@ const routes = ({
   paths,
   stopping,
 }: {
-  /** The host names the server answers; any other Host gets a 403. */
   readonly answeredHosts: ReadonlySet<string>;
   readonly decisions: AgentDecisions;
   readonly held: SubscriptionRef.SubscriptionRef<Held>;
   readonly paths: HomePaths;
   readonly stopping: Latch.Latch;
 }) => {
-  // The history is sent when the stream opens and when the list changes, not
-  // with every edit to the pending changes.
   const historyEvents = SubscriptionRef.changes(held).pipe(
     Stream.map(({ history }) => history),
     Stream.changes,
@@ -475,13 +409,9 @@ const routes = ({
     Stream.merge(historyEvents),
     Stream.merge(heartbeats),
     Stream.prepend([ServerEvent.cases.Connected.make({ version: cliRelease })]),
-    // Open streams never end on their own, so they end when the server
-    // starts to stop, and it doesn't wait for them.
     Stream.interruptWhen(stopping.await)
   );
 
-  // The page count is the open streams, so it counts from when one opens
-  // until it ends for any reason.
   const eventsFor = (by: string | undefined) =>
     Stream.unwrap(decisions.connected(by).pipe(Effect.as(eventStream)));
 
@@ -606,7 +536,6 @@ const routes = ({
         )
   );
 
-  /** A handler for one of the review writes. */
   const reviewing =
     <P, A, E, R>(
       write: (
@@ -651,11 +580,6 @@ const routes = ({
   );
 };
 
-/**
- * Runs the server for the map in `home` until interrupted. It writes its URL
- * and process ID to `.axonometric/server.json` and removes the file when it
- * stops.
- */
 export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const { home, host } = options;
   const paths = yield* homePaths(home);
@@ -687,8 +611,6 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
     )
   );
 
-  // Pending changes don't affect the accepted map, SYSTEM.md or the page, so
-  // a change to proposals.json alone is read and broadcast without a rebuild.
   const onProposalsChange = reloadProposals(paths).pipe(
     Effect.flatMap((next) => SubscriptionRef.update(held, next)),
     Effect.catchCause((cause) =>
@@ -698,10 +620,6 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
     )
   );
 
-  // Revisions come from accepting, here or by the CLI, and never change once
-  // written, so a change to history/ alone adds lines and rebuilds nothing.
-  // It reads and replaces the list under the lock that every accept holds,
-  // so it can't put back a list that an accept has since moved on from.
   const onHistoryChange = Effect.gen(function* () {
     yield* withLock(paths, "serve");
 
@@ -767,8 +685,6 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const urlHostName = wildcardHosts.has(host) ? defaultHost : urlHost(host);
   const bound = hostName(urlHost(host));
 
-  // The lock keeps two servers starting at once from both getting past the
-  // check above.
   const state = yield* Effect.gen(function* () {
     yield* withLock(paths, "serve");
 
@@ -802,8 +718,6 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
     // server waits for its connections to close.
     yield* Scope.addFinalizer(scope, stopping.open);
 
-    // Printed before the "Serving" line: whatever waits for that line has
-    // then already seen the warning.
     if (!Arr.some(loopbackHosts, (name) => name === bound)) {
       yield* Console.error(
         `serve is listening on ${host}, so other machines on the network can reach it. It still only answers requests addressed to ${loopbackList}${wildcardHosts.has(host) ? "" : `, ${host}`} or a host given with --allow-host.`

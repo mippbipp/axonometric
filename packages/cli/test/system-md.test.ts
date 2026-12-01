@@ -11,7 +11,6 @@ import {
 import { fullMap, minimalMap } from "./fixtures.ts";
 import { makeHome, runCli, mapKeys, mapIn } from "./harness.ts";
 
-/** The full map's SYSTEM.md text, built once for the tests that share it. */
 class BuiltSystemMd extends Context.Service<BuiltSystemMd, string>()(
   "axonometric/test/system-md.test/BuiltSystemMd"
 ) {
@@ -29,7 +28,6 @@ class BuiltSystemMd extends Context.Service<BuiltSystemMd, string>()(
   );
 }
 
-/** The lines from `heading` up to the next heading of the same level. */
 const sectionOf = (markdown: string, heading: string) => {
   const lines = Str.split(markdown, "\n");
   const start = lines.indexOf(heading);
@@ -102,7 +100,6 @@ layer(BuiltSystemMd.layer)("the SYSTEM.md build writes", (it) => {
         howItsBuilt,
         "- **Clipboard access.** Browsers block the clipboard outside a click. See [research/clipboard.md#findings](research/clipboard.md#findings)."
       );
-      // Written once, in its own section.
       assert.lengthOf(Str.split(systemMd, "about 20k tokens"), 2);
     })
   );

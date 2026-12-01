@@ -1,19 +1,5 @@
 import { Array as Arr, String as Str } from "effect";
 
-// What a view draws, measured in the page, for the tests that check that no
-// text is drawn over text or a box.
-
-/**
- * Everything drawn as text and every structure's drawn outline, in screen
- * pixels. Text boxes come from
- * `getBoundingClientRect`, except zone titles, which lie skewed along an
- * edge, so their box is their own box mapped through the skew. A
- * structure's outline is the convex hull of the corners of every polygon
- * and rect it draws, so a box that leans past its footprint still counts.
- * Parts that aren't shown, such as a planned box's hatching or a hop label
- * hidden at this zoom, don't count. Each hop's first leg is in
- * `firstLegsReport`.
- */
 export const drawingReport = `(() => {
   const toScreen = (element, points) => {
     const matrix = element.getScreenCTM();
@@ -82,7 +68,6 @@ export const drawingReport = `(() => {
     })),
   ];
 
-  // The strike through a structure proposed for deletion, as segments on screen.
   const strikes = [...document.querySelectorAll("[data-strike]")].map((line) => ({
     id: "strike:" + line.closest("[data-removed-mark]").dataset.removedMark,
     segment: toScreen(line, [
@@ -93,7 +78,6 @@ export const drawingReport = `(() => {
 
   const chips = [...document.querySelectorAll("[data-code-chip]")].map((chip) => ({
     id: "chip:" + chip.closest("[data-structure]").dataset.structure,
-    // The chip's rendered box, with its stroke.
     polygon: rectPolygon(chip.getBoundingClientRect()),
   }));
 
@@ -110,8 +94,6 @@ export const drawingReport = `(() => {
     })
   );
 
-  // The pending rings and lines the page draws for group and chapter
-  // proposals: each piece is a straight run, as segments on screen.
   const rings = [
     ...document.querySelectorAll("[data-outline] polyline, [data-pending-zone] polyline"),
   ].map((line) => {
@@ -131,10 +113,6 @@ export const drawingReport = `(() => {
   return { text, chips, strikes, rings, structures };
 })()`;
 
-/**
- * The first leg of every hop, in screen pixels, with the structure it leaves
- * from, as read from the page's embedded map state.
- */
 export const firstLegsReport = `(() => {
   const state = JSON.parse(
     document.getElementById("axonometric-map-state").textContent
@@ -164,38 +142,31 @@ export interface Drawn {
   readonly polygon: ReadonlyArray<Point>;
 }
 
-/** A straight piece of a drawn line, from its first point to its second. */
 export interface DrawnSegment {
   readonly id: string;
   readonly segment: ReadonlyArray<Point>;
 }
 
 export interface DrawingReport {
-  /** Each structure's code chip, as the page draws it. */
   readonly chips: ReadonlyArray<Drawn>;
-  /** The straight pieces of the pending rings and lines of group and chapter proposals. */
   readonly rings: ReadonlyArray<DrawnSegment>;
-  /** The pieces of the cross through a structure proposed for deletion. */
   readonly strikes: ReadonlyArray<DrawnSegment>;
   readonly structures: ReadonlyArray<Drawn>;
   readonly text: ReadonlyArray<Drawn>;
 }
 
-/** A hop's first leg on screen, and the structure it leaves from. */
 export interface FirstLeg {
   readonly from: string;
   readonly hop: string;
   readonly leg: ReadonlyArray<Point>;
 }
 
-/** The least and greatest of `points` along `axis`. */
 const extentAlong = (points: ReadonlyArray<Point>, axis: Point) => {
   const along = Arr.map(points, ({ x, y }) => x * axis.x + y * axis.y);
 
   return { max: Math.max(...along), min: Math.min(...along) };
 };
 
-/** A normal to each edge of `points`, taken as a closed outline. */
 const edgeNormals = (points: ReadonlyArray<Point>): ReadonlyArray<Point> =>
   Arr.map(points, (point, index) => {
     const next = points[(index + 1) % points.length] ?? point;
@@ -203,11 +174,6 @@ const edgeNormals = (points: ReadonlyArray<Point>): ReadonlyArray<Point> =>
     return { x: next.y - point.y, y: point.x - next.x };
   });
 
-/**
- * Whether two convex polygons share area, by the separating axis test: they
- * don't when their projections onto some edge normal of either are apart or
- * only touch.
- */
 const shareArea = (a: ReadonlyArray<Point>, b: ReadonlyArray<Point>) =>
   a.length > 0 &&
   b.length > 0 &&
@@ -218,7 +184,6 @@ const shareArea = (a: ReadonlyArray<Point>, b: ReadonlyArray<Point>) =>
     return first.min < second.max && second.min < first.max;
   });
 
-/** A convex polygon pulled half a pixel towards its centre. */
 const shrink = (polygon: ReadonlyArray<Point>): ReadonlyArray<Point> => {
   const count = Math.max(polygon.length, 1);
   const cx = Arr.reduce(polygon, 0, (sum, { x }) => sum + x) / count;
@@ -234,18 +199,9 @@ const shrink = (polygon: ReadonlyArray<Point>): ReadonlyArray<Point> => {
   });
 };
 
-/**
- * Whether two drawn shapes overlap. Each is shrunk by half a pixel first,
- * so shapes the browser's rounding makes touch don't count.
- */
 export const overlap = (a: ReadonlyArray<Point>, b: ReadonlyArray<Point>) =>
   shareArea(shrink(a), shrink(b));
 
-/**
- * How many pixels of the segment from `start` to `end` lie inside the convex
- * polygon. Each edge keeps the part of the segment on the polygon's side of
- * it, the side its centre is on.
- */
 const lengthInside = (
   start: Point,
   end: Point,
@@ -264,7 +220,6 @@ const lengthInside = (
   for (const [index, corner] of polygon.entries()) {
     const next = polygon[(index + 1) % polygon.length] ?? corner;
 
-    // How far a point is inside this edge, along its normal.
     const inside = ({ x, y }: Point) => {
       const side =
         (next.x - corner.x) * (y - corner.y) -
@@ -294,11 +249,6 @@ const lengthInside = (
   return Math.max(to - from, 0) * Math.hypot(end.x - start.x, end.y - start.y);
 };
 
-/**
- * Whether a segment runs through a drawn shape for more than half a pixel.
- * The shape is shrunk by half a pixel first, so a line the browser's
- * rounding puts on its edge doesn't count.
- */
 export const crosses = (
   segment: ReadonlyArray<Point>,
   polygon: ReadonlyArray<Point>
@@ -312,11 +262,6 @@ export const crosses = (
   );
 };
 
-/**
- * Every text drawn over other text, and every text drawn over a box, as
- * `<text> × <other>`. Text is what `drawingReport` lists as text: name tags,
- * shown hop labels and zone titles.
- */
 export const textClashes = (report: DrawingReport): ReadonlyArray<string> => [
   ...Arr.flatMap(report.text, (first, index) =>
     Arr.flatMap(Arr.drop(report.text, index + 1), (second) =>
@@ -332,10 +277,6 @@ export const textClashes = (report: DrawingReport): ReadonlyArray<string> => [
   ),
 ];
 
-/**
- * Every name tag drawn over other text or over a box other than its own, as
- * `<tag> × <other>`, each pair once.
- */
 export const nameTagClashes = (
   report: DrawingReport
 ): ReadonlyArray<string> => {

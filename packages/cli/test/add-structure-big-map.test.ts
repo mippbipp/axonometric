@@ -25,44 +25,12 @@ import type { HomeFiles } from "./harness.ts";
 import { makeHome, mapIn, readProposals, startServe } from "./harness.ts";
 import { post } from "./revisions.ts";
 
-// The add form on maps where finding a spot for a new structure is slow.
-// Every change to the name moves the spot, because the name sets the width
-// of the name tag, so the search runs again for each keystroke.
-//
-// The flake pipeline has 15 structures, 29 hops and 8 chapters. Drawing one
-// chapter takes about half a second. No chapter reveals a new structure, so
-// each draws as it did without it, and once the map is drawn the search
-// draws nothing again and answers in well under a second. The shapes map
-// has no chapters: its one drawing shows the new
-// structure, so the search draws it again at every spot it tries and takes
-// about 3 s. The tests of answers to a name typed over, and of Cancel, need
-// a search that is still running, so they use it.
-//
-// A slow runner slows every keystroke, so the test doesn't hold one to a
-// fixed time. It types the same keys into the Flows tab's name field, which
-// checks nothing as it changes, and holds the add form's slowest keystroke to
-// a factor of that one's. Measured on a 2-core Linux machine, the Flows
-// field's slowest keystroke took 20 to 35 ms to paint, the add form's 20 to
-// 60 ms once the search left the main thread, and over 13 s before.
-
-/** The add form's slowest keystroke may be this many times the baseline's. */
 const factor = 5;
 
-/**
- * Added to the allowance, so a baseline of a few milliseconds isn't a limit
- * of tens. Drawing one chapter of this map takes about 550 ms here, so a
- * keystroke that waits on even one chapter's drawing goes over.
- */
 const floorMillis = 250;
 
-/** What the test types into each field. */
 const keys = "cache";
 
-/**
- * Runs before the page's own scripts. For each key pressed it records how
- * long the page took from the keydown to its next frame, which is how long
- * the keystroke held the page.
- */
 const timeKeys = `
 globalThis.keyFrames = [];
 addEventListener("keydown", () => {
@@ -73,11 +41,6 @@ addEventListener("keydown", () => {
 }, { capture: true });
 `;
 
-/**
- * Runs before the page's own scripts. It records the name field's value each
- * time the hint stops saying a spot is being found, so a test can tell which
- * names the form showed a spot for.
- */
 const recordSettles = `
 globalThis.settledFor = [];
 new MutationObserver(() => {
@@ -90,12 +53,6 @@ new MutationObserver(() => {
 }).observe(document, { attributes: true, childList: true, subtree: true });
 `;
 
-/**
- * Runs before the page's own scripts. While \`globalThis.holdSpots\` is true,
- * the add form's worker's spot answers wait in \`globalThis.heldSpots\`, and
- * \`globalThis.releaseSpots()\` hands them to the page, so a test chooses the
- * moment a late spot arrives.
- */
 const holdSpots = `
 globalThis.holdSpots = false;
 globalThis.heldSpots = [];
@@ -121,13 +78,8 @@ globalThis.releaseSpots = () => {
 };
 `;
 
-/** Runs before the page's own scripts, so the page finds no workers. */
 const noWorkers = "delete globalThis.Worker;";
 
-/**
- * Runs before the page's own scripts. It records when the add form's worker
- * answers, and when Cancel is clicked, on the page's clock.
- */
 const recordAnswers = `
 globalThis.draftAnswers = [];
 const PageWorker = globalThis.Worker;
@@ -143,7 +95,6 @@ globalThis.Worker = class extends PageWorker {
 };
 `;
 
-/** Runs before the page's own scripts. It records every long task, on the page's clock. */
 const recordLongTasks = `
 globalThis.longTasks = [];
 new PerformanceObserver((list) => {
@@ -153,10 +104,6 @@ new PerformanceObserver((list) => {
 }).observe({ type: "longtask" });
 `;
 
-/**
- * Runs before the page's own scripts. It records when Cancel is clicked and
- * every long task, on the page's clock.
- */
 const recordCancel = `${recordLongTasks}
 addEventListener("click", (event) => {
   if (event.target instanceof Element && event.target.closest('[data-add="cancel"]') !== null) {
@@ -165,7 +112,6 @@ addEventListener("click", (event) => {
 }, { capture: true });
 `;
 
-/** A note on an empty spot far from everything on the map. */
 const farSpotNote = Schema.encodeEffect(Schema.fromJsonString(NoteAdd))({
   baseFileRevision: 0,
   id: "n-far",
@@ -173,21 +119,8 @@ const farSpotNote = Schema.encodeEffect(Schema.fromJsonString(NoteAdd))({
   text: "Far away",
 }).pipe(Effect.orDie);
 
-/**
- * The most CPU time one main-thread task may take after Propose. Before the
- * redraw left the main thread it ran two tasks of about 1.1 s here, each
- * routing and drawing the map with the new structure, then the flows' scenes
- * at 100 to 280 ms each. The longest of those took 970 to 2040 ms of CPU
- * time.
- *
- * The limit is on CPU time, not wall time, because a shared CI runner can
- * stall a task that does little work. On macOS runners with three copies of
- * this file at once, a quarter of the runs had a task over 200 ms of wall
- * time, and no task took over 115 ms of CPU time.
- */
 const proposeTaskMillis = 200;
 
-/** A trace event, with what reading the main thread's tasks needs. */
 const TraceEvent = Schema.Struct({
   args: Schema.optionalKey(Schema.Unknown),
   dur: Schema.optionalKey(Schema.Finite),
@@ -208,15 +141,10 @@ const TracingStarted = Schema.Struct({
   data: Schema.Struct({ frames: Schema.Tuple([TracedFrame]) }),
 });
 
-/** The page a trace started on, as `TracingStartedInBrowser` names it. */
 const isTracedPage = Schema.is(TracingStarted);
 
 const isThreadName = Schema.is(Schema.Struct({ name: Schema.String }));
 
-/**
- * Runs `effect` while Chromium traces the page, and gives the CPU time of
- * each task the page's main thread ran meanwhile, in ms.
- */
 const mainThreadCpu = Effect.fnUntraced(function* <A, E, R>(
   page: Page,
   effect: Effect.Effect<A, E, R>
@@ -270,18 +198,8 @@ const mainThreadCpu = Effect.fnUntraced(function* <A, E, R>(
   );
 }, Effect.orDie);
 
-/**
- * How long a test waits after Cancel for the search to show it kept going.
- * A search for a new name on the shapes map answers its spot about 3 s
- * after it starts in the worker, and an in-page one draws in tasks of about
- * 90 ms.
- */
 const afterCancel = "10 seconds";
 
-/**
- * Opens the form, types a name and cancels the form while the search for it
- * is still running.
- */
 const cancelMidSearch = Effect.fnUntraced(function* (page: Page) {
   yield* openForm(page, shapes);
   yield* settled(page);
@@ -305,7 +223,6 @@ const cancelMidSearch = Effect.fnUntraced(function* (page: Page) {
   yield* Effect.sleep(afterCancel);
 });
 
-/** A fixture map the tests serve, and the chapter the form opens in. */
 interface Served {
   readonly chapter: string | undefined;
   readonly files: Effect.Effect<HomeFiles>;
@@ -347,7 +264,6 @@ const decodeLayout = Schema.decodeUnknownEffect(
   Schema.Struct({ default: Layout })
 );
 
-/** A fixture map's data and layout, as the page loads them. */
 const stateOf = Effect.fnUntraced(function* (map: Served) {
   const folder = new URL(`fixtures/${map.folder}/map/`, import.meta.url);
 
@@ -367,7 +283,6 @@ const stateOf = Effect.fnUntraced(function* (map: Served) {
   return { data, layout };
 }, Effect.orDie);
 
-/** Opens the add form, on the map's last chapter when it has chapters. */
 const openForm = Effect.fnUntraced(function* (page: Page, map: Served) {
   if (map.chapter !== undefined) {
     yield* goToChapterPaused(page, map.chapter);
@@ -377,7 +292,6 @@ const openForm = Effect.fnUntraced(function* (page: Page, map: Served) {
   yield* waitFor(page, "[data-add-structure]");
 });
 
-/** Waits until the form has found its spot and checked it. */
 const settled = (page: Page) =>
   Effect.promise(() =>
     page
@@ -387,7 +301,6 @@ const settled = (page: Page) =>
       .waitFor({ timeout: 120_000 })
   );
 
-/** The x and y the form shows. */
 const shownSpot = Effect.fnUntraced(function* (page: Page) {
   const x = yield* Effect.promise(() =>
     page.locator('[data-add="x"]').inputValue()
@@ -399,10 +312,6 @@ const shownSpot = Effect.fnUntraced(function* (page: Page) {
   return { x: Number(x), y: Number(y) };
 });
 
-/**
- * Where `defaultSpotFor` puts a box called `name` in the first group, and
- * the warnings `check` would then report, as the panel words them.
- */
 const expectedFor = Effect.fnUntraced(function* (map: Served, name: string) {
   const { data, layout } = yield* stateOf(map);
   const group = data.groups[0]?.id ?? "";
@@ -435,14 +344,12 @@ const expectedFor = Effect.fnUntraced(function* (map: Served, name: string) {
   };
 });
 
-/** The name the tests type, a letter first and then the rest. */
 const firstLetter = "B";
 
 const rest = "uild cache";
 
 const typedName = `${firstLetter}${rest}`;
 
-/** The spot the form shows, and the warnings in the panel. */
 const shown = Effect.fnUntraced(function* (page: Page) {
   const spot = yield* shownSpot(page);
 
@@ -454,10 +361,6 @@ const shown = Effect.fnUntraced(function* (page: Page) {
   return { spot, warnings };
 });
 
-/**
- * Types `keys` into the field `selector`, as a person types, and gives the
- * longest any keystroke held the page, in milliseconds.
- */
 const slowestKey = Effect.fnUntraced(function* (page: Page, selector: string) {
   const field = page.locator(selector);
 
@@ -512,7 +415,6 @@ describe("the add form on a big map", () => {
     "shows the spot for the name as typed, never for a name typed over, with workers or without",
     () =>
       Effect.gen(function* () {
-        // Worked out once, since it takes as long as the page's own search.
         const wanted = yield* expectedFor(shapes, typedName);
 
         const typing = yield* served(shapes, recordSettles);
@@ -523,8 +425,6 @@ describe("the add form on a big map", () => {
         yield* inPage(typing.page, "globalThis.settledFor.splice(0).length");
         yield* Effect.promise(() => name.click());
         yield* Effect.promise(() => typing.page.keyboard.type(firstLetter));
-        // Long enough that the search for the first letter has started
-        // drawing, which takes about 1.5 s here, and short of its answer.
         yield* Effect.sleep("300 millis");
         yield* Effect.promise(() =>
           typing.page.keyboard.type(rest, { delay: 40 })
@@ -574,9 +474,6 @@ describe("the add form on a big map", () => {
         yield* openForm(page, shapes);
         yield* settled(page);
 
-        // The field is selected, then the search answers, then the digits are
-        // typed: the engineer's selection must survive the answer. A typed
-        // axis stops the search, so each axis gets a fresh form.
         const typeDuringAnswer = Effect.fnUntraced(function* (
           axis: "x" | "y",
           digits: string
@@ -658,8 +555,6 @@ describe("the add form on a big map", () => {
         yield* openForm(page, shapes);
         yield* settled(page);
 
-        // A frame-by-frame record of where Propose sits, from a change to the
-        // name until the search for its spot has answered and been checked.
         yield* inPage(
           page,
           `(() => {
@@ -703,9 +598,6 @@ describe("the add form on a big map", () => {
     240_000
   );
 
-  // A note on an empty spot far from the map counts in the fit, so it draws
-  // the map at smaller text zooms. The worker draws those too. A switch of
-  // view while the worker draws the new map asks it for the other view.
   for (const { label, note, switchView } of [
     { label: "", note: false, switchView: false },
     { label: ", with a far spot note", note: true, switchView: false },
@@ -741,9 +633,6 @@ describe("the add form on a big map", () => {
           yield* settled(page);
 
           if (switchView) {
-            // Drawing a map in a view for the first time at a zoom takes a
-            // second on the page, with or without the worker, so the map
-            // before is drawn in both views first.
             yield* showView(page, "plan");
             yield* Effect.sleep("4 seconds");
             yield* showView(page, "iso");
@@ -756,7 +645,6 @@ describe("the add form on a big map", () => {
               yield* click(page, '[data-add="submit"]');
 
               if (switchView) {
-                // The worker takes about a second to draw the new map.
                 yield* Effect.sleep("150 millis");
                 yield* showView(page, "plan");
               }
@@ -771,8 +659,6 @@ describe("the add form on a big map", () => {
                   .locator('[data-map-layer] [data-structure^="build-cache-"]')
                   .waitFor(waitTimeout)
               );
-              // The flows' scenes are drawn after the map, while the page is
-              // idle.
               yield* Effect.sleep("4 seconds");
             })
           );
@@ -822,9 +708,6 @@ describe("the add form on a big map", () => {
 
         yield* cancelMidSearch(page);
 
-        // The search on the page draws in long tasks, so a search that kept
-        // going shows here. The page settles within a second of closing the
-        // form, and with nothing to play it then runs nothing.
         const late = yield* inPage<ReadonlyArray<number>>(
           page,
           "globalThis.longTasks.filter(({ at }) => at > globalThis.cancelledAt + 1000).map(({ duration }) => Math.round(duration))"

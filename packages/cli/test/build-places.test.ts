@@ -20,11 +20,9 @@ const decodeLayout = Schema.decodeUnknownEffect(LayoutFile);
 
 const encodeLayout = Schema.encodeEffect(LayoutFile);
 
-/** A structure with every required field, as data.mjs source. */
 const structure = (id: string, group: string) =>
   `{ id: "${id}", code: "${Str.slice(0, 3)(Str.toUpperCase(id))}", name: "${id}", shape: "box", group: "${group}", status: "live", oneLiner: "One line.", whatItDoes: "Does.", howItsBuilt: "Built." }`;
 
-/** A data.mjs with two groups, the given structures, and hops between them. */
 const dataWith = (
   structures: ReadonlyArray<string>,
   hops: ReadonlyArray<readonly [string, string]> = []
@@ -273,14 +271,11 @@ describe("build places structures", () => {
 
         assert.lengthOf(Rec.keys(layout.structures), 15);
 
-        // check warns about overlapping footprints, covered tags, crowded
-        // zones and hops with no clear route.
         const checked = yield* runCli(home, ["check", `${home}/${pipeline}`]);
 
         assert.strictEqual(checked.exitCode, 0, checked.stdout);
         assert.include(checked.stdout, ": 0 errors, 0 warnings.");
       }),
-    // build and check route and lay out every chapter of a 29-hop map.
     30_000
   );
 
@@ -290,7 +285,6 @@ describe("build places structures", () => {
       const result = yield* buildIn(home);
 
       assert.strictEqual(result.exitCode, 0, result.stderr);
-      // Taking the lock makes .axonometric/ with its .gitignore.
       assert.isDefined(result.files[mapKeys("pipeline").gitignoreFile]);
       assert.isUndefined(result.files[mapKeys("pipeline").lockFile]);
     })

@@ -34,12 +34,10 @@ import { makeHomePaths, mapFileNames, posixPath } from "../src/home-paths.ts";
 import { openPage, openUrl } from "./browser.ts";
 import { fullMap } from "./fixtures.ts";
 
-/** Files keyed by their `/`-separated path relative to the home folder. */
 export type HomeFiles = Readonly<Partial<Record<string, string>>>;
 
 export interface CliResult {
   readonly exitCode: number;
-  /** Every file in the home folder after the run. */
   readonly files: HomeFiles;
   readonly stderr: string;
   readonly stdout: string;
@@ -82,8 +80,6 @@ const readFiles = Effect.fnUntraced(function* (home: string) {
   for (const entry of entries) {
     const absolute = path.join(home, entry);
 
-    // A running server takes and releases its lock while this reads, so a
-    // file that was listed may be gone a moment later. Skip it.
     const content = yield* fs.stat(absolute).pipe(
       Effect.flatMap((info) =>
         info.type === "File"
@@ -101,14 +97,9 @@ const readFiles = Effect.fnUntraced(function* (home: string) {
   return files;
 });
 
-/**
- * Every file in the home folder `home`, keyed as `runCli` returns them,
- * without running the CLI.
- */
 export const readHome = (home: string) =>
   readFiles(home).pipe(Effect.provide(NodeServices.layer));
 
-/** The text of `file` in `root`, relative to it. */
 export const readIn = Effect.fnUntraced(function* (root: string, file: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -116,11 +107,6 @@ export const readIn = Effect.fnUntraced(function* (root: string, file: string) {
   return yield* fs.readFileString(path.join(root, file));
 }, Effect.provide(NodeServices.layer));
 
-/**
- * Creates a temporary folder holding `files`, removed when the test's scope
- * closes. Its path is the real one: the native `realpath` resolves a Windows
- * runner's short `RUNNER~1` name to the long one that the CLI reports.
- */
 export const makeHome = Effect.fnUntraced(function* (files: HomeFiles) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -139,7 +125,6 @@ export const makeHome = Effect.fnUntraced(function* (files: HomeFiles) {
   return home;
 }, Effect.provide(NodeServices.layer));
 
-/** Runs the CLI in-process with `args`, writing its output to `output`. */
 const runCaptured = (
   args: ReadonlyArray<string>,
   onStdout?: (line: string) => void
@@ -170,12 +155,6 @@ const exitCodeOf = (exit: Exit.Exit<unknown, unknown>) => {
   return exitCode;
 };
 
-/**
- * Runs the CLI in-process with `args`. `home` is only used afterwards, to
- * read back every file in it; it is not passed to the CLI. Pass `home` inside
- * `args` for commands that take one. Returns the exit code, the captured
- * output and those files.
- */
 export const runCli = Effect.fnUntraced(function* (
   home: string,
   args: ReadonlyArray<string>
@@ -193,24 +172,14 @@ export const runCli = Effect.fnUntraced(function* (
   } satisfies CliResult;
 }, Effect.provide(NodeServices.layer));
 
-/** A `serve` running in-process, started by `startServe`. */
 export interface RunningServe {
-  /** What it has printed so far. */
   readonly output: { readonly stderr: string; readonly stdout: string };
-  /** Stops it as Ctrl-C would, by interrupting it. */
   readonly stop: Effect.Effect<void>;
-  /** The URL on its "Serving <home> at <url>." line. */
   readonly url: string;
 }
 
 const servingLine = /^Serving .* at (?<url>\S+)\. Press Ctrl-C to stop\.$/mu;
 
-/**
- * Starts `axonometric serve` in-process with `args`, whose home folder is
- * `home`, and returns once it prints "Serving <home> at <url>.". Fails with
- * what it printed if it exits first. It stops when the test's scope closes,
- * if not before.
- */
 export const startServe = Effect.fnUntraced(function* (
   home: string,
   args: ReadonlyArray<string>
@@ -247,38 +216,19 @@ export const startServe = Effect.fnUntraced(function* (
   } satisfies RunningServe;
 });
 
-/** The paths of the map whose home folder is `home`, for the running platform. */
 export const homeAt = (home: string) => makeHomePaths(platformPath, home);
 
-/**
- * The paths of the map whose home folder is `<system>/map/` in `root`, a
- * folder `makeHome` made.
- */
 export const mapIn = (root: string, system: string) =>
   homeAt(platformPath.join(root, system, "map"));
 
-/** The paths of the map whose home folder is `home`, joined with `/`. */
 export const posixHomeAt = (home: string) =>
   makeHomePaths(platformPath.posix, home);
 
-/**
- * The names `runCli` lists the files of a root folder by, for the map whose
- * home folder is `<system>/map/`: `mapKeys("pipeline").layoutFile` is
- * `pipeline/map/layout.json`.
- */
 export const mapKeys = (system: string) =>
   makeHomePaths(platformPath.posix, `${system}/map`);
 
-/**
- * The names `runCli` lists the files by when it's given the home folder
- * itself: `homeKeys.proposalsFile` is `proposals.json`.
- */
 export const homeKeys = makeHomePaths(platformPath.posix, "");
 
-/**
- * Builds the map in `files` whose home folder is `<system>/map/`, then opens
- * the page that `build` wrote.
- */
 export const buildAndOpen = Effect.fnUntraced(function* (
   files: HomeFiles,
   system: string
@@ -292,17 +242,11 @@ export const buildAndOpen = Effect.fnUntraced(function* (
   return yield* openPage(map.pageFile);
 }, Effect.provide(NodeServices.layer));
 
-/** The text of proposals.json in `home`, or "" when there's no file. */
 export const proposalsText = (home: string) =>
   readHome(home).pipe(
     Effect.map((files) => files[mapFileNames.proposals] ?? "")
   );
 
-/**
- * The review map in `fullMap`, with `files` added, served on a free port
- * with `args` added to `serve`'s. `root` is the temporary folder and `home`
- * the map's home folder in it.
- */
 export const serveReviewMap = Effect.fnUntraced(function* (
   files: HomeFiles,
   args: ReadonlyArray<string>
@@ -314,10 +258,6 @@ export const serveReviewMap = Effect.fnUntraced(function* (
   return { home: paths.home, paths, root, serve, url: serve.url };
 }, Effect.provide(NodeServices.layer));
 
-/**
- * The review map in `fullMap`, with `files` added, served on a free port and
- * open in Chromium at 1280 × 800.
- */
 export const openReviewMap = Effect.fnUntraced(function* (
   files: HomeFiles,
   options?: { readonly edit?: boolean }
@@ -334,7 +274,6 @@ export const openReviewMap = Effect.fnUntraced(function* (
 
 const decodeProposals = Schema.decodeUnknownEffect(ProposalsFile);
 
-/** What proposals.json in `home` holds, or nothing when there's no file. */
 export const proposalsIn = Effect.fnUntraced(function* (home: string) {
   const fs = yield* FileSystem.FileSystem;
   const { proposalsFile: file } = homeAt(home);
@@ -349,14 +288,9 @@ export const proposalsIn = Effect.fnUntraced(function* (home: string) {
   return Option.some(proposals);
 }, Effect.provide(NodeServices.layer));
 
-/**
- * What proposals.json in `home` holds, or no proposals when there's no file:
- * nothing is written until the first proposal.
- */
 export const proposalsOrEmpty = (home: string) =>
   proposalsIn(home).pipe(Effect.map(Option.getOrElse(() => emptyProposals)));
 
-/** What proposals.json in `home` holds. Fails the test when there's no file. */
 export const readProposals = Effect.fnUntraced(function* (home: string) {
   const fs = yield* FileSystem.FileSystem;
   const { proposalsFile } = homeAt(home);
@@ -365,12 +299,6 @@ export const readProposals = Effect.fnUntraced(function* (home: string) {
   return yield* decodeProposals(proposalsJson);
 }, Effect.provide(NodeServices.layer));
 
-/**
- * Waits until proposals.json in `home` reaches `revision`, and returns it.
- * Fails if the file went past `revision`: each write the page makes adds
- * one, so a test that waits for the revision its last action makes finds
- * out when the page wrote more than it should.
- */
 export const waitForRevision = Effect.fnUntraced(function* (
   home: string,
   revision: number
@@ -392,7 +320,6 @@ export const waitForRevision = Effect.fnUntraced(function* (
 
 const decodeState = Schema.decodeUnknownEffect(Schema.fromJsonString(MapState));
 
-/** The map state the HTML page `page` embeds. */
 export const pageState = (page: string) =>
   decodeState(
     /id="axonometric-map-state">(?<json>.*?)<\/script>/su.exec(page)?.groups

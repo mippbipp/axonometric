@@ -6,8 +6,6 @@ import { writeAll } from "../src/write-files.ts";
 import { makeHome } from "./harness.ts";
 
 describe("writing outputs", () => {
-  // Windows refuses to rename over a file that is open elsewhere. Other
-  // systems allow it, so there's nothing to retry there.
   it.live.skipIf(process.platform !== "win32")(
     "waits for a target held open elsewhere",
     () =>
@@ -49,12 +47,10 @@ describe("writing outputs", () => {
         const two = path.join(home, "two.json");
         const three = path.join(home, "three.json");
 
-        // A real failed rename gives a real PlatformError to fail with.
         const refused = yield* fs
           .rename(path.join(home, "missing"), path.join(home, "nowhere", "x"))
           .pipe(Effect.flip);
 
-        // The third output's rename fails, after the first two went through.
         const failing: FileSystem.FileSystem = {
           ...fs,
           rename: (from, to) =>

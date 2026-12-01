@@ -8,7 +8,6 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { makeHome, runCli, mapKeys, mapIn, homeAt } from "./harness.ts";
 
-/** Runs git in `cwd` and returns its exit code. */
 const git = Effect.fnUntraced(function* (
   cwd: string,
   args: ReadonlyArray<string>

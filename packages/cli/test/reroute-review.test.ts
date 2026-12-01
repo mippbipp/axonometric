@@ -12,14 +12,8 @@ import { Array as Arr, Effect, FileSystem, Option, Schema } from "effect";
 import { fullMap } from "./fixtures.ts";
 import { makeHome, runCli, mapKeys, homeKeys, mapIn } from "./harness.ts";
 
-// A reroute and a group move through the review loop: frozen into a batch,
-// shown by review, given a verdict and committed. The review map has the hop
-// h-store ("write batch") from the server (8–10, 0–2) down to the proposals
-// store (8–10, 6–8).
-
 const at = "2026-11-01T09:00:00.000Z";
 
-/** A route that jogs out of the server's foot, round to x 10 and back in. */
 const detour = [
   { x: 9, y: 2 },
   { x: 9, y: 2.5 },
@@ -41,7 +35,6 @@ const rerouteItem: BatchItem = {
   kind: "layout",
 };
 
-/** The loop group (page, server, proposals, pull request) moved down 10. */
 const groupItem: BatchItem = {
   change: {
     by: "engineer",
@@ -136,8 +129,6 @@ describe("review shows a reroute", () => {
     "flags a reroute that would leave its ends off the footprints",
     () =>
       Effect.gen(function* () {
-        // The first point is off the server's edge, but every leg is
-        // right-angled, so only the footprint check can object.
         const off: BatchItem = {
           change: {
             by: "engineer",
@@ -232,9 +223,6 @@ describe("committing a reroute", () => {
     "a changed reroute keeps the agent's route, set by hand in layout.json",
     () =>
       Effect.gen(function* () {
-        // `axonometric layout` moves and resizes structures only, so the
-        // agent sets a route by editing layout.json, under routes.
-
         const { home, root } = yield* homeWith([rerouteItem], {});
 
         const agents = [
@@ -280,7 +268,6 @@ describe("committing a reroute", () => {
           result.files[homeKeys.layoutFile] ?? ""
         );
 
-        // The agent's route stands; the proposal's was not applied.
         assert.deepStrictEqual(layout.routes, { "h-store": agents });
 
         const revision = yield* decodeRevision(

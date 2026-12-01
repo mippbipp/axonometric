@@ -18,10 +18,6 @@ import {
 import { proposalsText, runCli, serveReviewMap, homeAt } from "./harness.ts";
 import { post } from "./revisions.ts";
 
-// Text suggestions, answers and raised questions through the whole loop on a
-// real serve: the page's writes, freeze, review, verdict, commit, and the
-// revision the commit saves.
-
 const decodeProposals = Schema.decodeUnknownEffect(ProposalsFile);
 
 const decodeRevision = Schema.decodeUnknownEffect(
@@ -86,7 +82,6 @@ const decodeFrozen = Schema.decodeUnknownEffect(
 const bodyOf = (value: Readonly<Record<string, Schema.Json>>) =>
   JSON.stringify(value);
 
-/** The review map served, with every item sent and frozen into batch 1. */
 const frozenOverHttp = Effect.gen(function* () {
   const { home, root, serve } = yield* serveReviewMap({}, []);
 
@@ -248,7 +243,6 @@ describe("the loop for words", () => {
           [["question", "q-one", "Q-S1 already asks this."]]
         );
 
-        // contracts checks each kind's entry; the note is the one it doesn't.
         const spot = Arr.findFirst(
           revision.accepted,
           ({ id }) => id === "n-spot"

@@ -22,16 +22,12 @@ import {
   mapIn,
 } from "./harness.ts";
 
-// Accepting pending layout changes in a page that a real serve serves: what
-// the Pending tab shows, and what lands on disk.
-
 const decodeLayout = Schema.decodeUnknownEffect(LayoutFile);
 
 const decodeRevision = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Revision)
 );
 
-/** A proposals.json that moves the engineer and the page, at file revision 1. */
 const pendingProposals = `${JSON.stringify(
   {
     format: 1,
@@ -59,7 +55,6 @@ const pendingProposals = `${JSON.stringify(
   2
 )}\n`;
 
-/** The review map with two pending changes, served on a free port and opened. */
 const servedWithPending = Effect.gen(function* () {
   const opened = yield* openReviewMap({
     [mapKeys("review").proposalsFile]: pendingProposals,
@@ -71,7 +66,6 @@ const servedWithPending = Effect.gen(function* () {
   return opened;
 });
 
-/** Whether `file` is in `root`, relative to it. */
 const exists = Effect.fnUntraced(function* (root: string, file: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -108,7 +102,6 @@ describe("accepting layout changes in the page", () => {
         yield* waitGone(page, '[data-accepted-outline="engineer"]');
         yield* waitGone(page, '[data-pending-change="move"]');
 
-        // The other change is still pending.
         yield* assertCount(
           page,
           '[data-structure="page"][data-pending="true"]',
@@ -121,8 +114,6 @@ describe("accepting layout changes in the page", () => {
           mapKeys("review").revisionFile(1)
         );
 
-        // What the accept writes is accept-writes.test.ts's to check. The
-        // page's accept reaches the history.
         assert.isTrue(historyFileExists, "history/0001.json");
         assert.deepStrictEqual(errors, []);
       }),
@@ -156,7 +147,6 @@ describe("accepting layout changes in the page", () => {
 
         assert.strictEqual(revision.message, "Tidy the loop");
 
-        // The Pending tab says what is left: nothing, and no Accept all.
         yield* waitFor(page, "[data-pending-list]");
         yield* assertTextIncludes(
           page,
@@ -165,7 +155,6 @@ describe("accepting layout changes in the page", () => {
         );
         yield* assertCount(page, "[data-accept-all]", 0);
 
-        // What accept rebuilt is what `build` writes for the same files.
         const systemMd = yield* readIn(root, mapKeys("review").systemMdFile);
         const readOnly = yield* readIn(root, mapKeys("review").pageFile);
 

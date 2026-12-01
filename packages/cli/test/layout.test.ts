@@ -32,7 +32,6 @@ const decodeLayout = Schema.decodeUnknownEffect(LayoutFile);
 
 const decodeProposals = Schema.decodeUnknownEffect(ProposalsFile);
 
-/** Runs `layout` on the minimal map, whose structures are updater and gate. */
 const layoutWith = Effect.fnUntraced(function* (
   args: ReadonlyArray<string>,
   files: Readonly<Record<string, string>> = {}
@@ -54,11 +53,9 @@ const savedLayout = Effect.fnUntraced(function* (
   return yield* decodeLayout(files[layoutFile] ?? "");
 });
 
-/** Changes with their ids left out: the CLI makes them at random. */
 const withoutIds = (changes: ReadonlyArray<LayoutChange>) =>
   Arr.map(changes, ({ id: _, ...rest }) => rest);
 
-/** A change as `withoutIds` gives it. */
 type Unnamed = ReturnType<typeof withoutIds>[number];
 
 const savedProposals = Effect.fnUntraced(function* (
@@ -67,9 +64,6 @@ const savedProposals = Effect.fnUntraced(function* (
   return yield* decodeProposals(files[proposalsFile] ?? "");
 });
 
-/**
- * A lock file as another `axonometric` process would write it.
- */
 const lockOf = (pid: number) =>
   JSON.stringify({
     command: "serve",
@@ -77,10 +71,6 @@ const lockOf = (pid: number) =>
     since: "2026-10-31T09:00:00.000Z",
   });
 
-/**
- * Starts a child process that idles until the scope closes, so its PID
- * belongs to a live process that isn't this one.
- */
 const liveProcess = Effect.gen(function* () {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
@@ -91,11 +81,6 @@ const liveProcess = Effect.gen(function* () {
   return Number(handle.pid);
 }).pipe(Effect.provide(NodeServices.layer));
 
-/**
- * A PID no process has or will have. A real process's PID won't do: Windows
- * hands a freed PID to the next process it starts, so the "dead" process
- * could be running again by the time the lock is checked.
- */
 const deadPid = Effect.succeed(2 ** 31 - 1);
 
 describe("layout", () => {
@@ -497,8 +482,6 @@ describe("layout", () => {
       const home = yield* makeHome(minimalMapFiles);
       const map = mapIn(home, "pipeline");
 
-      // A folder where layout.json goes makes the command fail after it
-      // has taken the lock.
       yield* fs.remove(map.layoutFile);
       yield* fs.makeDirectory(map.layoutFile);
 
@@ -546,7 +529,6 @@ describe("layout", () => {
   );
 });
 
-/** An engineer's pending move of gate, as the page saves it. */
 const engineersGate: LayoutChange = {
   by: "engineer",
   id: "c3",
@@ -556,7 +538,6 @@ const engineersGate: LayoutChange = {
   ],
 };
 
-/** Runs `layout ... --propose --reason <reason>` on the minimal map. */
 const proposeWith = (
   args: ReadonlyArray<string>,
   files: Readonly<Record<string, string>> = {}
@@ -783,7 +764,6 @@ describe("layout --propose", () => {
 
   it.effect("prints the drawing warnings of the proposed layout", () =>
     Effect.gen(function* () {
-      // Gate just above the updater puts gate's name tag on it.
       const { result } = yield* proposeWith(["gate", "--x", "0", "--y", "2.5"]);
 
       assert.strictEqual(result.exitCode, 0, result.stderr);

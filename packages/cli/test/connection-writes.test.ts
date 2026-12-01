@@ -6,10 +6,6 @@ import { Array as Arr, Effect, Schema } from "effect";
 import { proposalsText, serveReviewMap, mapKeys } from "./harness.ts";
 import { post } from "./revisions.ts";
 
-// Plain HTTP writes for hop labels and flow names, for the requests a page
-// would not send: a name with a line break in it. A refused write must leave
-// proposals.json as it was, and answer 422, not die.
-
 const at = "2026-11-01T09:00:00.000Z";
 
 const openHop: BatchItem = {

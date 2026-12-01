@@ -8,35 +8,18 @@ import type { Scope } from "effect";
 
 import { cliRelease } from "./release.ts";
 
-/** How many decisions the server keeps. Older ones are dropped. */
 export const maxDecisions = 50;
 
-/**
- * What the server knows about the engineer's side: how many pages are
- * watching and what they decided on the agent's changes. It lives in memory,
- * so a restart empties it.
- */
 export interface AgentDecisions {
-  /** Counts a page for as long as the scope stays open. `by` is the page's own word, and only `agent` counts it apart from the engineer's. */
   readonly connected: (by?: string) => Effect.Effect<void, never, Scope.Scope>;
-  /** Logs `changes` as decided, all at one time. Call it once the files are saved. */
   readonly record: (
     changes: ReadonlyArray<LayoutChange>,
     decision: AgentDecision["decision"]
   ) => Effect.Effect<void>;
-  /** The page count, the time to pass next, and the decisions after `since`. */
   readonly status: (since?: DateTime.Utc) => Effect.Effect<ServerStatus>;
 }
 
-/**
- * Times come from one stamp that only rises, so a decision recorded after a
- * `now` was handed out is always later than it. Asking again `since` that
- * `now` neither misses a decision nor repeats one.
- */
 export const makeAgentDecisions = Effect.gen(function* () {
-  // `droppedAt` is when the newest decision cut for the cap was recorded.
-  // Decisions only rise in time, so one was lost after `since` exactly when
-  // `droppedAt` is later than `since`.
   const log = yield* Ref.make<{
     readonly droppedAt: number;
     readonly held: ReadonlyArray<AgentDecision>;

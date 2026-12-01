@@ -8,13 +8,6 @@ import { crowdedMap, pipelineMap } from "./fixtures.ts";
 import { makeHome, runCli, mapIn } from "./harness.ts";
 import { decodePng } from "./png.ts";
 
-// Seam 1: `export --format svg` writes the SVG the page's Export menu saves.
-// Both build their request with `svgRequestOf`, and svg-request.test.ts
-// checks in Node that the two give the same request and file. The tests here
-// keep the PNG comparison, which needs a browser. The drawing itself is
-// tested in shapes, pipeline-drawing and routes-drawn.
-
-/** Opens the Export menu, picks `item`, and returns the file it saved. */
 const exportFile = Effect.fnUntraced(function* (page: Page, item: string) {
   yield* click(page, '[data-control="export"]');
 
@@ -31,7 +24,6 @@ const exportFile = Effect.fnUntraced(function* (page: Page, item: string) {
   return yield* fs.readFile(file);
 });
 
-/** The size in pixels an SVG file says it is. */
 const sizeOf = (text: string) => {
   const header =
     /<svg[^>]* width="(?<width>\d+)" height="(?<height>\d+)"/u.exec(
@@ -69,9 +61,6 @@ describe("export --format svg", () => {
           const fromCli = yield* fs.readFileString(target);
           const prefix = "flake-pipeline-iso-chapter-2";
 
-          // Chapter 2 reveals updater, main, upstream and pr, and plays
-          // h-updater-pr. h-main-updater and h-upstream-updater are drawn
-          // but not played.
           const partOf = (kind: string, id: string) => {
             const tag = new RegExp(
               `<g id="${prefix}-${kind}-${id}"[^>]*>`,
@@ -117,10 +106,6 @@ describe("export --format svg", () => {
   );
 });
 
-/**
- * The share of pixels that differ by more than a few levels in any channel,
- * between two PNGs of the same size.
- */
 const differingShare = (
   a: { readonly pixels: Uint8Array },
   b: { readonly pixels: Uint8Array }
@@ -180,8 +165,6 @@ describe("export --format png", () => {
           assert.strictEqual(exported.exitCode, 0, exported.stderr);
 
           const exportedPng = yield* exportFile(page, "png");
-          // The page's PNG is the browser drawing the same SVG, with the
-          // embedded font; the CLI's is resvg drawing it with the TTF.
           const fromPage = yield* decodePng(exportedPng);
           const cliBytes = yield* fs.readFile(target);
           const fromCli = yield* decodePng(cliBytes);

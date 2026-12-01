@@ -15,10 +15,6 @@ import {
 import { openReviewMap, readProposals } from "./harness.ts";
 import { post } from "./revisions.ts";
 
-// Notes on a hop and on an empty spot, against a real serve: pinned from the
-// hop's panel and the Note tool, drawn as rings clear of text and boxes in
-// both views, and left out of an export.
-
 const served = openReviewMap({});
 
 const fill = (page: Page, selector: string, text: string) =>
@@ -28,17 +24,12 @@ const views = ["iso", "plan"] as const;
 
 const spotReadout = /Spot (?<x>-?[\d.]+), (?<y>-?[\d.]+)/u;
 
-/** The grid position the Note tool's readout shows. */
 const spotOf = (readout: string) => {
   const found = spotReadout.exec(readout)?.groups;
 
   return { x: Number(found?.x), y: Number(found?.y) };
 };
 
-/**
- * Presses a point on hop `id`, which selects the hop. The segment is a thin
- * hit line, so it is pressed by position.
- */
 const selectHop = Effect.fnUntraced(function* (page: Page, id: string) {
   const at = yield* pointOnHop(page, id);
 
@@ -47,13 +38,11 @@ const selectHop = Effect.fnUntraced(function* (page: Page, id: string) {
   yield* waitFor(page, `[data-hop-panel="${id}"]`);
 });
 
-/** Pins `text` from the open hop panel. */
 const noteOnHop = Effect.fnUntraced(function* (page: Page, text: string) {
   yield* fill(page, "[data-hop-panel] [data-note-text]", text);
   yield* click(page, "[data-hop-panel] [data-note-send]");
 });
 
-/** Arms the Note tool and clicks on empty ground at `at`, a share of the map area. */
 const pinSpot = Effect.fnUntraced(function* (
   page: Page,
   at: { readonly x: number; readonly y: number },
@@ -88,21 +77,11 @@ interface Box {
 }
 
 interface Markers {
-  /** Rings that sit on a drawn shape of a structure, by name. */
   readonly onShapes: Array<string>;
-  /** Every ring's screen box. */
   readonly rings: Array<Box>;
-  /** Boxes of text a ring must stay clear of: name tags, hop labels and chips. */
   readonly texts: Array<Box>;
 }
 
-/**
- * Where the rings are, what text is near them, and which rings touch a
- * structure's drawn shapes. A structure in the Iso view is a slanted shape
- * inside a larger bounding rectangle, so touching is tested on the shape: a
- * ring touches when its centre or a point on its edge is inside a fill of
- * the structure.
- */
 const markersOnPage = (page: Page) =>
   Effect.promise(() =>
     page.evaluate<Markers>(`(() => {
@@ -263,7 +242,6 @@ describe("markers for hops and spots", () => {
           yield* pinSpot(page, { x: 0.5, y: 0.82 }, "On a spot");
           yield* waitFor(page, '[data-note-marker^="spot:"]');
 
-          // Pin one on a structure as well, so all three kinds are drawn.
           yield* click(page, '[data-structure="server"]');
           yield* waitFor(page, '[data-structure-panel="server"][data-pinned]');
           yield* fill(
@@ -303,7 +281,6 @@ describe("markers for hops and spots", () => {
   }
 });
 
-/** The body that pins a far-off spot note, on the file revision `base`. */
 const farSpot = (base: number) =>
   Schema.encodeEffect(Schema.fromJsonString(NoteAdd))({
     baseFileRevision: base,
@@ -312,7 +289,6 @@ const farSpot = (base: number) =>
     text: "Far away",
   }).pipe(Effect.orDie);
 
-/** Whether every ring is wholly inside the map surface. */
 const ringsOnScreen = (page: Page) =>
   Effect.promise(() =>
     page.evaluate<boolean>(`(() => {
@@ -380,7 +356,6 @@ describe("the keyboard", () => {
         yield* waitFor(page, '[data-note-marker="server"]');
         yield* Effect.promise(() => page.keyboard.press("Escape"));
 
-        // Pressing the hop's ring opens the hop's panel.
         yield* click(page, '[data-note-marker="hop:h-save"]');
         yield* waitFor(page, '[data-hop-panel="h-save"]');
         yield* Effect.promise(() => page.keyboard.press("Escape"));
@@ -421,7 +396,6 @@ describe("the keyboard", () => {
 
         yield* Effect.promise(() => hopRing.focus());
 
-        // Focus shows: the ring has an outline.
         const outline = yield* Effect.promise(() =>
           page.evaluate<string>(
             `getComputedStyle(document.querySelector('[data-note-marker="hop:h-save"]')).outlineStyle`
@@ -452,15 +426,12 @@ describe("the keyboard", () => {
         yield* goToChapterPaused(page, "c-all");
         yield* showView(page, "iso");
 
-        // The button is reachable and armed from the keyboard.
         yield* Effect.promise(() =>
           page.locator('[data-control="note-tool"]').focus()
         );
         yield* Effect.promise(() => page.keyboard.press("Enter"));
         yield* waitFor(page, "[data-spot-cursor]");
 
-        // Focus stays on the Note button, inside the toolbar, whose own
-        // arrow keys must not take the cursor's.
         const onNote = yield* Effect.promise(() =>
           page.locator('[data-control="note-tool"]:focus').count()
         );
@@ -520,7 +491,6 @@ describe("the keyboard", () => {
         yield* Effect.promise(() => page.keyboard.press("ArrowLeft"));
 
         const chapterAfterArrow = yield* Effect.promise(chapter);
-        // The arrow moved the cursor, not the chapter.
         assert.strictEqual(chapterAfterArrow, "c-all");
 
         yield* Effect.promise(() => page.keyboard.press("Escape"));
@@ -532,12 +502,6 @@ describe("the keyboard", () => {
   );
 });
 
-/**
- * The fewest screen pixels between the outer edge of every hop ring and the
- * outer edge of every hop line, from what the page really draws: each point
- * goes through the screen matrix, and the strokes are measured at the scale
- * they show at.
- */
 const ringToLinePixels = (page: Page) =>
   Effect.promise(() =>
     page.evaluate<

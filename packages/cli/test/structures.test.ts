@@ -22,18 +22,12 @@ import {
 import { fullMap } from "./fixtures.ts";
 import { buildAndOpen } from "./harness.ts";
 
-// These tests click structures with real mouse clicks, not dispatched
-// events: Playwright checks that the structure is what's under the pointer,
-// so a redraw that stops clicks from landing fails them. Packets keep playing
-// while they click, which redraws the view every frame.
-
 const reviewPage = Effect.gen(function* () {
   const fullMapFiles = yield* fullMap;
 
   return yield* buildAndOpen(fullMapFiles, "review");
 });
 
-/** The review page at 1280 × 800, wide enough to show the side index. */
 const widePage = Effect.gen(function* () {
   const opened = yield* reviewPage;
 
@@ -50,13 +44,11 @@ const structure = (id: string) => `[data-structure="${id}"]`;
 const indexItem = (id: string) =>
   `[data-side-index] button[data-index-structure="${id}"]`;
 
-/** Clicks a structure and waits for its panel to say it's pinned. */
 const pin = Effect.fnUntraced(function* (page: Page, id: string) {
   yield* click(page, structure(id));
   yield* waitFor(page, `[data-structure-panel="${id}"][data-pinned]`);
 });
 
-/** Waits two animation frames, so a resize has been observed and drawn. */
 const nextFrames = (page: Page) =>
   Effect.promise(() =>
     page.evaluate(
@@ -64,7 +56,6 @@ const nextFrames = (page: Page) =>
     )
   );
 
-/** Clicks near the view's top-right corner, where nothing is drawn. */
 const clickEmptySpace = Effect.fnUntraced(function* (page: Page) {
   const surface = page.locator("[data-map-surface]");
 
@@ -79,7 +70,6 @@ const clickEmptySpace = Effect.fnUntraced(function* (page: Page) {
   );
 });
 
-/** What has keyboard focus, by its data-structure or data-control. */
 const focusedOn = (page: Page) =>
   Effect.promise(() =>
     page.evaluate<string | null>(
@@ -122,7 +112,6 @@ describe("the tooltip", () => {
 
         assert.isNotNull(box);
 
-        // Hover the structure's right-hand corner, as far right as it goes.
         yield* Effect.promise(() =>
           target.hover({
             position: {
@@ -132,7 +121,6 @@ describe("the tooltip", () => {
           })
         );
         yield* waitFor(page, '[data-tooltip="upstream"]');
-        // ui-sdk places the tooltip again once it has measured its content.
         yield* Effect.promise(() =>
           page.waitForFunction(
             `(() => {
@@ -196,7 +184,6 @@ describe("the tooltip on keyboard focus and Escape", () => {
           assert.include(said, "·");
           assert.strictEqual(focused, "page");
 
-          // Escape closes the tooltip first. The pin is the next Escape's.
           yield* press(page, "Escape");
           yield* waitGone(page, "[role=tooltip][data-open]");
           yield* waitFor(page, '[data-structure-panel="page"][data-pinned]');
@@ -228,7 +215,6 @@ describe("the tooltip's placement", () => {
 
         assert.isDefined(tooltip);
 
-        // Boxes that touch along an edge, within a pixel, don't count.
         const covers = Arr.filter(
           others,
           (other) =>
@@ -264,7 +250,6 @@ describe("clicking a structure", () => {
             .count()
         );
 
-        // The code chip's letter heads the panel, beside "Pinned".
         assert.strictEqual(pinnedChipCount, 1);
         assert.include(panel, "Map page");
         assert.include(panel, "Live");
@@ -288,7 +273,6 @@ describe("clicking a structure", () => {
 
         assert.deepStrictEqual(pinnedStructures, ["page"]);
 
-        // Clicking another structure moves the pin.
         yield* pin(page, "engineer");
 
         const movedPin = yield* attributesOf(
@@ -370,8 +354,6 @@ describe("clicking a structure", () => {
       Effect.gen(function* () {
         const { page } = yield* reviewPage;
 
-        // At this width the hints for a pinned structure would wrap onto a
-        // second line if the hint bar let them.
         yield* Effect.promise(() =>
           page.setViewportSize({ height: 640, width: 900 })
         );
@@ -412,7 +394,6 @@ describe("clicking a structure", () => {
         yield* click(page, "[data-packet]");
         yield* waitFor(page, "[data-packet-panel]");
 
-        // The pin stays while the packet shows.
         yield* assertCount(
           page,
           '[data-structure="server"][data-selected="true"]',
@@ -422,7 +403,6 @@ describe("clicking a structure", () => {
         yield* click(page, '[data-packet-panel] [data-control="close"]');
         yield* waitFor(page, '[data-structure-panel="server"][data-pinned]');
 
-        // Clicking a structure while a packet shows switches to the structure.
         yield* click(page, "[data-packet]");
         yield* waitFor(page, "[data-packet-panel]");
         yield* pin(page, "page");
@@ -489,7 +469,6 @@ describe("the inside view", () => {
         const focusedAfterComeOut = yield* focusedOn(page);
         assert.strictEqual(focusedAfterComeOut, "page");
 
-        // The button way round lands in the same places.
         yield* click(page, '[data-control="go-inside"]');
         yield* waitFor(page, '[data-inside-view="page"]');
         const focusedInsideByButton = yield* focusedOn(page);
@@ -619,7 +598,6 @@ describe("the Open questions tab", () => {
           "data-question"
         );
 
-        // Chapter 1 reveals only the page's questions.
         assert.deepStrictEqual(questionIds, ["Q-P1", "Q-P2"]);
 
         yield* goToChapter(page, "c-save");
@@ -712,7 +690,6 @@ describe("the side index", () => {
         yield* assertTextIncludes(page, indexItem("page"), "P");
         yield* assertTextIncludes(page, indexItem("page"), "Map page");
 
-        // "ch 2" jumps to the chapter that reveals the structure.
         yield* click(page, '[data-side-index] [data-revealed-in="2"] >> nth=0');
         yield* waitFor(page, '[data-walkthrough][data-chapter="c-save"]');
       })
@@ -776,7 +753,6 @@ describe("the side index", () => {
           );
 
         const initialStops = yield* tabStops();
-        // Before any selection one item holds the Tab stop.
         assert.lengthOf(initialStops, 1);
 
         yield* click(page, indexItem("engineer"));
@@ -788,7 +764,6 @@ describe("the side index", () => {
         const focusAfterClick = yield* focusedIndexItem();
         assert.strictEqual(focusAfterClick, "engineer");
 
-        // ↓ moves focus to the next revealed item, not the selection.
         yield* press(page, "ArrowDown");
         yield* waitFor(page, `${indexItem("page")}:focus`);
         const pinnedAfterDown = yield* pinnedPanels();
@@ -798,8 +773,6 @@ describe("the side index", () => {
         const stopsAfterDown = yield* tabStops();
         assert.deepStrictEqual(stopsAfterDown, ["engineer"]);
 
-        // Later structures are reachable, and focusing one doesn't jump
-        // chapters.
         yield* press(page, "ArrowDown");
         yield* waitFor(page, `${indexItem("server")}:focus`);
         const chapterAfterLater = yield* attributesOf(
@@ -817,7 +790,6 @@ describe("the side index", () => {
         const focusAfterUp = yield* focusedIndexItem();
         assert.strictEqual(focusAfterUp, "engineer");
 
-        // Enter on the focused item selects it, and the stop follows.
         yield* press(page, "ArrowDown");
         yield* waitFor(page, `${indexItem("page")}:focus`);
         yield* press(page, "Enter");

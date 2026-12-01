@@ -5,7 +5,6 @@ import { CliError } from "effect/cli";
 
 import { resvgFonts, resvgWasm } from "./rasterise-assets.ts";
 
-/** The SVG couldn't be drawn as a PNG. Nothing was written. */
 export class RasteriseFailed extends Schema.TaggedError<
   RasteriseFailed,
   { readonly brand: unique symbol }
@@ -39,12 +38,6 @@ const start = resvgWasm.pipe(
   )
 );
 
-/**
- * Draws `svgText` as PNG bytes, `scale` times its own size, with no browser.
- * Text is drawn in the embedded Liberation Mono whatever `font-family` says,
- * and never reads the OS's fonts, so the same SVG gives the same PNG on every
- * platform.
- */
 export const rasterise = Effect.fn("rasterise")(function* (
   svgText: string,
   scale: number

@@ -1,8 +1,3 @@
-/**
- * The `data.mjs` that `init` writes. It builds with no errors or warnings,
- * and its comments say what each field is for, so it doubles as a short
- * guide to the format.
- */
 export const starterData = `// The meaning of this map: what the system is made of and how it works.
 // It holds no positions or sizes. Those live in layout.json, which
 // \`axonometric build\` writes. Move a structure with \`axonometric layout\`.

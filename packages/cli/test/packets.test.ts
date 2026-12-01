@@ -17,11 +17,6 @@ import { buildAndOpen, mapKeys } from "./harness.ts";
 
 const { dataFile } = mapKeys("review");
 
-/**
- * The review map with a second flow, so the flow picker has a real choice:
- * "A note" plays h-note, h-save and h-store; "Accepting" plays h-store and
- * h-pr.
- */
 const twoFlowPage = Effect.gen(function* () {
   const files = yield* fullMap;
   const original = files[dataFile] ?? "";
@@ -47,13 +42,11 @@ const reviewPage = Effect.gen(function* () {
 const packetIds = (page: Page) =>
   attributesOf(page, "[data-packet]", "data-packet");
 
-/** Steps and waits until the packet panel shows `hop`. */
 const stepTo = Effect.fnUntraced(function* (page: Page, hop: string) {
   yield* click(page, '[data-playback-controls] [data-control="step"]');
   yield* waitFor(page, `[data-packet-panel="${hop}"]`);
 });
 
-/** Steps until the packet panel shows `hop`, at most `limit` times. */
 const stepUntil = Effect.fnUntraced(function* (
   page: Page,
   hop: string,
@@ -74,7 +67,6 @@ const stepUntil = Effect.fnUntraced(function* (
   yield* waitFor(page, `[data-packet-panel="${hop}"]`);
 });
 
-/** Waits two animation frames in the page. */
 const nextFrames = (page: Page) =>
   Effect.promise(() =>
     page.evaluate(
@@ -100,8 +92,6 @@ describe("packets", () => {
 
         const start = yield* packetCentre(page);
 
-        // Every leg runs along a grid axis, which moves the dot on screen
-        // both across and down, so a new cy means the dot has moved.
         yield* waitFor(page, `[data-packet] circle:not([cy="${start.cy}"])`);
 
         const movedPacketIds = yield* packetIds(page);
@@ -142,8 +132,6 @@ describe("packets", () => {
           yield* goToChapter(page, "c-save");
           yield* waitFor(page, '[data-packets][data-playing="true"]');
 
-          // The packet is moving, so dispatch the click on it rather than
-          // aiming the mouse at where it was.
           yield* Effect.promise(() =>
             page.locator("[data-packet]").dispatchEvent("click")
           );
@@ -165,7 +153,6 @@ describe("packets", () => {
 
           assert.strictEqual(panel, clicked);
 
-          // Step on to the hop with a payload, h-save.
           const order = ["h-note", "h-save", "h-store"];
           const at = order.indexOf(clicked ?? "");
 
@@ -194,7 +181,6 @@ describe("packets", () => {
 }`
           );
 
-          // Stepping on goes round the chapter's hops in order, back to h-save.
           for (const hop of ["h-store", "h-note", "h-save"]) {
             yield* stepTo(page, hop);
           }
@@ -241,7 +227,6 @@ describe("packets", () => {
         assert.include(playTooltip, "reduced motion");
         assert.include(playTooltip, "Step");
         const restingPacketIds = yield* packetIds(page);
-        // At rest, the packet waits on the chapter's first hop.
         assert.deepStrictEqual(restingPacketIds, ["h-note"]);
 
         yield* stepTo(page, "h-save");
@@ -281,8 +266,6 @@ describe("the flow picker", () => {
 
         yield* goToChapter(page, "c-all");
 
-        // The last chapter plays no hops of its own, so it starts on all
-        // flows: one packet each.
         yield* assertAttribute(
           page,
           {

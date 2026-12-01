@@ -9,7 +9,6 @@ export const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 
 const inflateAsync = promisify(inflate);
 
-/** The RGBA pixels of an 8-bit RGBA PNG, such as resvg writes. */
 export const decodePng = Effect.fnUntraced(function* (bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const data: Array<Uint8Array> = [];

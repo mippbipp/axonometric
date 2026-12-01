@@ -5,7 +5,6 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { homePaths } from "./home-paths.ts";
 import { starterData } from "./starter.ts";
 
-/** The home folder already has a map, and `init` never overwrites one. */
 export class MapExists extends Schema.TaggedError<
   MapExists,
   { readonly brand: unique symbol }
@@ -42,7 +41,6 @@ const gitIgnores = Effect.fnUntraced(function* (folder: string) {
   });
 });
 
-/** The `.scratch` folder that `home` is in, if it's in one. */
 const scratchFolder = Effect.fnUntraced(function* (home: string) {
   const path = yield* Path.Path;
   let folder = home;

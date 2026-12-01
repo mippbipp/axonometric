@@ -6,7 +6,6 @@ import { CliError } from "effect/cli";
 import type { HomePaths } from "./home-paths.ts";
 import { loadMap } from "./map-files.ts";
 
-/** A `verdict` or `commit` the batch can't take. Nothing was written. */
 export class ReviewRefused extends Schema.TaggedError<
   ReviewRefused,
   { readonly brand: unique symbol }
@@ -16,16 +15,9 @@ export class ReviewRefused extends Schema.TaggedError<
   }
 }
 
-/** The names of the map's structures, by id. */
 export const structureNames = (data: MapData): ReadonlyMap<string, string> =>
   new Map(Arr.map(data.structures, ({ id, name }) => [id, name]));
 
-/**
- * Loads the map in the home folder the way every review command and write needs it:
- * structures placed, `proposals.json` checked strictly. Fails with
- * `MapInvalid` naming `command` when the map has an error. The caller holds
- * the lock.
- */
 export const loadReviewMap = Effect.fnUntraced(function* (
   paths: HomePaths,
   command: string

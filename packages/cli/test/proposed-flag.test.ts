@@ -20,7 +20,6 @@ const { layoutFile, proposalsFile } = mapKeys("pipeline");
 const decodeLayout = Schema.decodeUnknownEffect(LayoutFile);
 const encodeLayout = Schema.encodeEffect(LayoutFile);
 
-/** The engineer's pending move of the gate above the updater. */
 const engineersMove: LayoutChange = {
   by: "engineer",
   id: "c1",
@@ -30,7 +29,6 @@ const engineersMove: LayoutChange = {
   ],
 };
 
-/** The agent's pending resize of the updater. */
 const agentsResize: LayoutChange = {
   by: "agent",
   footprint: { d: 2, w: 3 },
@@ -40,7 +38,6 @@ const agentsResize: LayoutChange = {
   target: { id: "updater", kind: "structure" },
 };
 
-/** The minimal map with both changes pending. */
 const pendingMap = Effect.gen(function* () {
   const files = yield* minimalMap;
 
@@ -53,7 +50,6 @@ const pendingMap = Effect.gen(function* () {
   return { ...files, [proposalsFile]: proposals } satisfies HomeFiles;
 });
 
-/** The minimal map with both changes already accepted into layout.json. */
 const acceptedMap = Effect.gen(function* () {
   const files = yield* minimalMap;
   const saved = yield* decodeLayout(files[layoutFile] ?? "");
@@ -79,11 +75,9 @@ const runIn = Effect.fnUntraced(function* (
   return yield* runCli(home, [command, mapIn(home, "pipeline").home, ...flags]);
 });
 
-/** The report text with the temporary home folder's name taken out. */
 const withoutHome = (text: string) =>
   Str.replace(/"home":"[^"]*"/u, '"home":""')(text);
 
-/** The files `export` wrote into the system's folder, by name. */
 const exported = (files: HomeFiles, format: string) =>
   Rec.filter(
     files,

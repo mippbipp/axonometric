@@ -5,11 +5,6 @@ import { Array as Arr, Effect, Schema } from "effect";
 import { proposalsText, serveReviewMap, mapKeys } from "./harness.ts";
 import { writeText } from "./revisions.ts";
 
-// Plain HTTP writes to a real serve, for a reroute frozen in a batch. The
-// server holds the line for every client, undo included, so these go round
-// the page. The review map's hop h-store runs from the server down to the
-// proposals store.
-
 const at = "2026-11-01T09:00:00.000Z";
 
 const detour = [
@@ -36,7 +31,6 @@ const rerouteOf = (
 const reroute = (id: string, points: typeof detour | null) =>
   rerouteOf(id, "h-store", points);
 
-/** A batch holding a reroute of h-store, and the structure `engineer`'s move. */
 const frozenFile = `${JSON.stringify(
   {
     batches: [

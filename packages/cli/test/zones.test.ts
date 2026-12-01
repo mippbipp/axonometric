@@ -26,11 +26,6 @@ const goToLast = Effect.fnUntraced(function* (page: Page) {
   );
 });
 
-/**
- * At the middle of each structure and of each hop's first leg, what the
- * browser finds on top there: the item itself, or a zone over it. Only spots
- * where a zone lies under the pointer too are reported.
- */
 const stacksOverZones = `(() => {
   const viewport = document.querySelector("[data-viewport]");
   const toScreen = (point) => new DOMPoint(point.x, point.y).matrixTransform(viewport.getScreenCTM());
@@ -71,11 +66,6 @@ interface TitleReport {
   readonly zone: string;
 }
 
-/**
- * For each zone, where its title sits on screen: inside its own zone, and
- * which other zones it touches. The title is its text's own box, mapped to
- * the screen through its skew.
- */
 const titleReports = `(() => {
   const toScreen = (element, points) => {
     const matrix = element.getScreenCTM();
@@ -118,7 +108,6 @@ const titleReports = `(() => {
       return { x: next.y - corner.y, y: corner.x - next.x };
     });
 
-  // Separating axis test, on the convex hull a polygon's edges bound.
   const overlap = (a, b) =>
     [...axes(a), ...axes(b)].every((axis) => {
       const along = (polygon) => polygon.map((p) => p.x * axis.x + p.y * axis.y);
@@ -168,7 +157,6 @@ describe("zones in the Iso view", () => {
             page.locator("[data-zone] [data-zone-title]").allTextContents()
           );
 
-          // Titles come from data.mjs, in groups order.
           assert.deepStrictEqual(titles, ["People", "The loop", "Outside"]);
           assert.deepStrictEqual(errors, []);
         })
@@ -205,7 +193,6 @@ describe("zones in the Iso view", () => {
         const { page } = yield* reviewPage;
 
         const zonesAtFirst = yield* drawnZones(page);
-        // Chapter 1 reveals the engineer (people) and the page (loop).
         assert.deepStrictEqual(zonesAtFirst, ["loop", "people"]);
       })
     )
@@ -222,7 +209,6 @@ describe("zones in the Iso view", () => {
           page.evaluate<ReadonlyArray<Spot>>(stacksOverZones)
         );
 
-        // Every structure, and every hop, stands on a zone in this chapter.
         assert.isAbove(spots.length, 6);
         assert.deepStrictEqual(
           Arr.filter(spots, ({ onTop }) => !onTop),

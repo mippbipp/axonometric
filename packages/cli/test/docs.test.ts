@@ -52,10 +52,6 @@ import {
 import { fullMap } from "./fixtures.ts";
 import { makeHome, runCli, startServe, mapKeys, mapIn } from "./harness.ts";
 
-// The docs the CLI prints are checked against the CLI itself: every command
-// they show runs as written against the review fixture, so a renamed flag or
-// command fails here. Seam 1, the CLI on a temporary home folder.
-
 const requiredTopics = [
   "process",
   "data",
@@ -66,15 +62,8 @@ const requiredTopics = [
   "present",
 ] as const;
 
-/** Fields the schema rejects in data.mjs, which the docs mention only in passing. */
 const rejectedFields = ["ghost", "x", "y", "w", "d", "h", "gx", "gy"];
 
-/**
- * Words the glossary says to avoid for one term that are ordinary words, or
- * field names, in another use: a hop's label, a source's path and commit, the
- * `group` field, "step" in "this step", a reply to a request, and so on.
- * ghost stays in the docs only to say that status replaced it.
- */
 const ordinaryWords = [
   "label",
   "link",
@@ -103,7 +92,6 @@ const ordinaryWords = [
 
 const at = "2026-11-01T09:00:00.000Z";
 
-/** A structure the page proposed, waiting in batch 1 with a verdict. */
 const proposed: BatchItem = {
   change: {
     action: "add",
@@ -124,7 +112,6 @@ const batch: Batch = {
   frozenAt: at,
   items: [proposed],
   number: 1,
-  // commit refuses an item with no verdict, and verdict records over it.
   verdicts: { p1: { reason: "Not needed yet.", verdict: "rejected" } },
 };
 
@@ -138,7 +125,6 @@ const proposals: Proposals = {
 
 const encodeProposals = Schema.encodeEffect(ProposalsFile);
 
-/** One item for each value of `K`, keyed by it, so a new one won't compile until it's here. */
 type EveryOf<K extends string, A> = Readonly<Record<K, A>>;
 
 const structureChanges: EveryOf<StructureChange["action"], StructureChange> = {
@@ -225,7 +211,6 @@ const layoutChanges: EveryOf<LayoutChange["kind"], LayoutChange> = {
   },
 };
 
-/** `items`, which must hold every kind of item; a missing kind won't compile. */
 const satisfiesEveryKind = <const I extends ReadonlyArray<BatchItem>>(
   items: I &
     ([BatchItem["kind"]] extends [I[number]["kind"]]
@@ -242,7 +227,6 @@ const itemsOf = <A>(
     item(`x-${kind}-${action}`, change)
   );
 
-/** A batch holding one item of every kind, and of every action each has. */
 const everyKind: Proposals = {
   batches: [
     {
@@ -316,7 +300,6 @@ const everyKind: Proposals = {
   revision: 4,
 };
 
-/** The review fixture with a batch waiting, and its home folder. */
 const reviewHome = Effect.gen(function* () {
   const root = yield* makeHome({
     ...(yield* fullMap),
@@ -326,7 +309,6 @@ const reviewHome = Effect.gen(function* () {
   return { home: mapIn(root, "review").home, root };
 }).pipe(Effect.provide(NodeServices.layer));
 
-/** What `axonometric docs [topic]` prints, asserting that it succeeds. */
 export const printed = Effect.fnUntraced(function* (topic?: string) {
   const home = yield* makeHome({});
   const result = yield* runCli(home, ["docs", ...Arr.fromNullishOr(topic)]);
@@ -337,7 +319,6 @@ export const printed = Effect.fnUntraced(function* (topic?: string) {
   return result.stdout;
 });
 
-/** The overview and every topic it lists, keyed by name. */
 export const allDocs = Effect.gen(function* () {
   const overview = yield* printed();
   const topics = listedTopics(overview);
@@ -353,11 +334,6 @@ export const allDocs = Effect.gen(function* () {
   };
 });
 
-/**
- * The commands in a topic's fenced `sh` blocks. Every line in such a block is
- * a command, so a stray non-axonometric line fails the test instead of going
- * unchecked.
- */
 const commandsIn = (text: string): ReadonlyArray<string> =>
   Arr.flatMap(
     Arr.fromIterable(Str.matchAll(/```sh\n(?<block>[\s\S]*?)```/gu)(text)),
@@ -380,14 +356,12 @@ const commandsIn = (text: string): ReadonlyArray<string> =>
     }
   );
 
-/** Splits a command line into words, keeping "quoted text" together. */
 const wordsOf = (line: string) =>
   Arr.map(
     Arr.fromIterable(Str.matchAll(/"(?<quoted>[^"]*)"|(?<bare>\S+)/gu)(line)),
     (found) => groupOf(found, "quoted") || groupOf(found, "bare")
   );
 
-/** The terms an `_Avoid_:` line of the glossary lists. */
 const termsOf = (line: string) => {
   const list = Str.replaceAll(/\(.*?\)/gu, "")(Str.slice(9)(line));
 
@@ -508,8 +482,6 @@ describe("axonometric docs", () => {
             "<structure>": "page",
           } satisfies Record<string, string>;
 
-          // `export` writes relative to the test's working directory, so
-          // its example output paths go into the temporary folder.
           const args = Arr.map(wordsOf(line).slice(1), (word) => {
             const filled = Rec.reduce(
               substitutions,
@@ -531,7 +503,6 @@ describe("axonometric docs", () => {
             `${line} has a placeholder this test doesn't fill`
           );
 
-          // serve runs until Ctrl-C, so it starts for real and stops again.
           if (args[0] === "serve") {
             const running = yield* startServe(
               home,
@@ -561,7 +532,6 @@ describe("axonometric docs", () => {
         }
       }
 
-      // The loop above must actually have run the review loop and the rest.
       for (const name of [
         "init",
         "build",
@@ -642,7 +612,6 @@ describe("axonometric docs", () => {
         }
       }
 
-      // Every `{ a, b }` list in the topic is one of those types, whole.
       const wholeTypes = Arr.map(Rec.values(types), (fields) =>
         Arr.join(Arr.sort(fields, Order.String), ",")
       );
@@ -660,7 +629,6 @@ describe("axonometric docs", () => {
         );
       }
 
-      // The structures table: its first column names real fields.
       const rows = Arr.flatMap(Str.split("\n")(data), (line) => {
         const name = groupOf(/^\| `(?<name>\w+)` \|/u.exec(line), "name");
 
@@ -816,7 +784,6 @@ describe("axonometric docs", () => {
 
       assert.strictEqual(result.exitCode, 0, result.stderr);
 
-      // review prints each item as `<id>  <kind>  <targets>`.
       const kinds = new Map(
         Arr.flatMap(Str.split("\n")(result.stdout), (line) => {
           const found = /^(?<id>\S+) {2}(?<kind>.+?) {2}/u.exec(line);
@@ -862,7 +829,6 @@ describe("axonometric docs", () => {
       assert.isAbove(avoided.length, 40);
 
       for (const [topic, text] of Rec.toEntries(texts)) {
-        // design lists the words to avoid, as "- **map**, not atlas."
         const prose = Arr.filter(
           Str.split("\n")(text),
           (line) => !(topic === "design" && /^- \*\*.*, not /u.test(line))

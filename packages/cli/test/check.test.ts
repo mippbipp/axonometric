@@ -17,7 +17,6 @@ const { layoutFile } = mapKeys("review");
 
 const { proposalsFile } = mapKeys("review");
 
-/** A proposals.json holding `layout`, written as JSON text. */
 const proposals = (layout: string) =>
   `{ "format": 1, "revision": 3, "layout": ${layout} }\n`;
 
@@ -34,17 +33,12 @@ const encodeRevision = Schema.encodeEffect(Schema.fromJsonString(Revision));
 
 const decodeLayout = Schema.decodeUnknownEffect(LayoutFile);
 
-/** `text` with the first `from` replaced by `to`, failing if `from` isn't there. */
 const edited = (text: string, from: string, to: string) => {
   assert.include(text, from);
 
   return Str.replace(from, to)(text);
 };
 
-/**
- * The text of a valid revision file for the full map: its data.mjs as
- * evaluated, and its layout.json.
- */
 const revisionText = Effect.fnUntraced(function* (
   n: number,
   changes: Partial<Revision> = {}
@@ -76,7 +70,6 @@ const decodeReport = Schema.decodeUnknownEffect(
   Schema.fromJsonString(CheckReport)
 );
 
-/** Runs `check` on the full map with some of its files replaced. */
 const checkWith = Effect.fnUntraced(function* (
   files: HomeFiles,
   flags: ReadonlyArray<string> = []
@@ -86,15 +79,6 @@ const checkWith = Effect.fnUntraced(function* (
   return yield* runCli(home, ["check", ...flags, mapIn(home, "review").home]);
 });
 
-/**
- * The full map's data.mjs with `edit` applied to the default export, so a
- * test can break one thing.
- */
-
-/**
- * The full map's data.mjs with `edit` applied to the map before it's
- * exported, so a test can break one thing. `edit` is JS that changes `data`.
- */
 const editData = Effect.fnUntraced(function* (edit: string) {
   const original = (yield* fullMap)[dataFile] ?? "";
 
@@ -206,7 +190,6 @@ delete question.answeredOn;`);
       })
   );
 
-  // These checks read ids across the map, so they run once the schema passes.
   it.effect(
     "names a duplicate question id, and where an unknown hop, structure or group is used",
     () =>
@@ -331,8 +314,6 @@ data.overview.deepDives[0].link = "research/missing.md#top";`);
 
   it.effect("warns about text drawn over a box in Plan view", () =>
     Effect.gen(function* () {
-      // Boxes touching the engineer on every side leave its name tag no
-      // room in Plan view.
       const result = yield* checkWith(
         {
           [layoutFile]: yield* encodeLayout({
@@ -370,7 +351,6 @@ data.overview.deepDives[0].link = "research/missing.md#top";`);
   );
 
   describe("name tags", () => {
-    /** The warnings on `structures[1].tag` when its name and tag are set. */
     const tagWarnings = Effect.fnUntraced(function* (
       name: string,
       tag: string
@@ -555,7 +535,6 @@ data.chapters[2].plays = ["h-note", "h-save", "h-store", "h-pr", "h-note", "h-sa
           result.stdout,
           'warning proposals.json layout: the pending change to "page" makes its footprint overlap "server".'
         );
-        // The accepted layout's own checks don't see the pending move.
         assert.notInclude(result.stdout, "warning layout.json");
       })
     );
