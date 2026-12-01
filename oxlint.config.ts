@@ -83,13 +83,6 @@ export default defineConfig({
       },
     },
     {
-      // An ambient module declaration has no imports or exports.
-      files: ["**/*.d.ts"],
-      rules: {
-        "import/unambiguous": "off",
-      },
-    },
-    {
       files: ["packages/editor/**/*.ts", "packages/editor/**/*.tsx"],
       rules: {
         // The editor is a React app, so native array, record and string
@@ -236,12 +229,6 @@ export default defineConfig({
       rules: {
         "eslint/func-style": "off",
         "react/jsx-props-no-spreading": "off",
-        "typescript/no-misused-promises": [
-          "error",
-          {
-            checksVoidReturn: false, // allow async functions in handlers like `onClick`
-          },
-        ],
       },
     },
     {
@@ -295,11 +282,7 @@ export default defineConfig({
 
     // --- js plugin preferences ---
 
-    "turbo/no-undeclared-env-vars": [
-      "error",
-      // Vite's built-in import.meta.env flags are compile-time constants, not env vars
-      { allowList: ["^(DEV|PROD|SSR|MODE|BASE_URL)$"] },
-    ],
+    "turbo/no-undeclared-env-vars": "error",
 
     // --- shadcn design-system rules (https://github.com/shadcn-ui/lint) ---
     // no-raw-colors and no-inline-styles stay enabled inside the component
@@ -309,10 +292,7 @@ export default defineConfig({
     "shadcn/no-inline-styles": "error",
     "shadcn/no-raw-colors": "error",
     "shadcn/no-restyle": ["error", { allow: ["layout"] }],
-    // cn-* are shadcn's namespaced customization hooks and toaster is
-    // sonner's documented hook; neither is Tailwind CSS, both are upstream
-    // boilerplate kept so registry updates apply cleanly
-    "shadcn/no-unknown-classes": ["error", { allow: ["cn-*", "toaster"] }],
+    "shadcn/no-unknown-classes": "error",
     "shadcn/require-static-classes": "error",
 
     // --- builtin plugin preferences ---
@@ -352,6 +332,7 @@ export default defineConfig({
     "eslint/no-promise-executor-return": "off",
     "eslint/no-ternary": "off",
     "eslint/no-undefined": "off",
+    "eslint/no-underscore-dangle": "error",
     "eslint/no-use-before-define": "off",
     "eslint/no-void": "off",
     "eslint/no-warning-comments": ["warn", { terms: ["fixme", "xxx"] }],
@@ -359,11 +340,6 @@ export default defineConfig({
     "eslint/sort-keys": "off",
     // one declaration per statement; comma-joined declarations hurt readability
     "eslint/one-var": ["error", "never"],
-    // A schema and its type share a name (`const Hop = Schema.Struct(...)`
-    // and `type Hop = typeof Hop.Type`). TypeScript keeps values and types
-    // apart, and tsc reports real redeclarations itself.
-    "eslint/no-redeclare": "off",
-    "eslint/no-underscore-dangle": "error",
 
     "import/consistent-type-specifier-style": "off",
     "import/exports-last": "off",

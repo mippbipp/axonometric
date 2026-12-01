@@ -32,6 +32,9 @@ let origin: [number, number] = [0, 0];
 /** The server a block started, for its teardown. */
 let served: Served | null = null;
 
+const hasCode = (error: unknown, code: string) =>
+  error instanceof Error && "code" in error && error.code === code;
+
 /** The state `serve` writes once it listens, or null before then. */
 const readState = (mapHome: string) => {
   try {
@@ -49,8 +52,10 @@ const readState = (mapHome: string) => {
     ) {
       return { pid: state.pid, url: state.url };
     }
-  } catch {
-    // Not written yet.
+  } catch (error) {
+    if (!(hasCode(error, "ENOENT") || error instanceof SyntaxError)) {
+      throw error;
+    }
   }
 
   return null;
@@ -104,8 +109,10 @@ const startServe = async (root: string): Promise<Served> => {
 const stopServe = async (running: Served) => {
   try {
     process.kill(running.pid, "SIGTERM");
-  } catch {
-    // Already gone.
+  } catch (error) {
+    if (!hasCode(error, "ESRCH")) {
+      throw error;
+    }
   }
 
   const deadline = Date.now() + 10_000;
