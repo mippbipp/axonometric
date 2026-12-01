@@ -1,4 +1,5 @@
 import { Button } from "@axonometric/ui/components/button";
+import { Option } from "effect";
 import { useSyncExternalStore } from "react";
 
 import { uiControlClass } from "./control-class.ts";
@@ -15,17 +16,14 @@ export type ThemeChoice = "system" | Theme;
 const storageKey = "axonometric-theme";
 
 /** `localStorage` can throw: a `file://` page may not be allowed to use it. */
-const store = (choice: ThemeChoice) => {
-  try {
+const store = (choice: ThemeChoice) =>
+  Option.liftThrowable(() => {
     if (choice === "system") {
       localStorage.removeItem(storageKey);
     } else {
       localStorage.setItem(storageKey, choice);
     }
-  } catch {
-    // The choice lasts until the page closes.
-  }
-};
+  })();
 
 const listeners = new Set<() => void>();
 

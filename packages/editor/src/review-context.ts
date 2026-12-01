@@ -43,6 +43,11 @@ export interface KindEntry<K extends BatchItem["kind"]> {
 export const isDismissed = ({ status }: ReviewEntry): boolean =>
   status.state === "reviewed" && status.dismissed;
 
+const isOfKind = <K extends BatchItem["kind"]>(
+  item: BatchItem,
+  kind: K
+): item is Extract<BatchItem, { kind: K }> => item.kind === kind;
+
 /** The entries of item kind `kind` that are still on the page. */
 export const entriesOfKind: {
   <K extends BatchItem["kind"]>(
@@ -58,17 +63,13 @@ export const entriesOfKind: {
     entries: ReadonlyArray<ReviewEntry>,
     kind: K
   ): ReadonlyArray<KindEntry<K>> =>
-    Arr.flatMap(entries, (entry): ReadonlyArray<KindEntry<K>> =>
-      entry.item.kind === kind && !isDismissed(entry)
-        ? // SAFETY: `kind` was just checked, and `item` is a member of the union tagged `K`.
-          [
-            {
-              item: entry.item as Extract<BatchItem, { kind: K }>,
-              status: entry.status,
-            },
-          ]
-        : []
-    )
+    Arr.flatMap(entries, (entry): ReadonlyArray<KindEntry<K>> => {
+      const { item } = entry;
+
+      return isOfKind(item, kind) && !isDismissed(entry)
+        ? [{ item, status: entry.status }]
+        : [];
+    })
 );
 
 /**
