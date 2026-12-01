@@ -122,12 +122,9 @@ export function AddStructureForm() {
 
   const setCoordinate = (axis: "x" | "y", value: number | null) => {
     if (value !== null && Number.isFinite(value)) {
-      placing.setSpot({
-        x: shownSpot?.x ?? 0,
-        y: shownSpot?.y ?? 0,
-        // The typed axis comes last so it overrides x and y.
-        [axis]: snap(value),
-      });
+      const at = { x: shownSpot?.x ?? 0, y: shownSpot?.y ?? 0 };
+
+      placing.setSpot({ ...at, [axis]: snap(value) });
     }
   };
 
