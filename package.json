@@ -47,6 +47,8 @@
     "prepare": "effect-tsgo patch --oxlint --tsrs && lefthook install",
     "build": "turbo run build",
     "test": "turbo run test",
+    "test:affected": "turbo run test:affected",
+    "test:failed": "turbo run test:failed",
     "perf": "strobe bench perf/drag.bench.ts",
     "ox": "turbo run lint format typecheck",
     "ox:fix": "turbo run typecheck format:fix",

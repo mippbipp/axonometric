@@ -31,6 +31,7 @@
     "build:binary": "node scripts/build-binary.ts",
     "dev": "node src/bin.ts",
     "test": "vitest run",
+    "test:failed": "vitest run --last-failed --passWithNoTests",
     "typecheck": "tsc --noEmit",
     "pack:npm": "node scripts/pack-npm.ts"
   },

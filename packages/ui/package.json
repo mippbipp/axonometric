@@ -10,6 +10,8 @@
   },
   "scripts": {
     "test": "vitest run",
+    "test:affected": "vitest run --since-last-run",
+    "test:failed": "vitest run --last-failed --passWithNoTests",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

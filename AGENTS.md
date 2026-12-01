@@ -7,6 +7,15 @@ says `npm`, `npx`, `pnpm` or `yarn`, use `bun` or `bunx` instead.
 
 Lint, format and typecheck with `bun run ox`; fix with `bun run ox:fix`.
 
+## Testing
+
+- After a change, run `bun run test:affected` to run only the tests the
+  change affects. Use `bun run test:failed` to rerun the last failures.
+- `test:affected` skips the CLI package. Almost every CLI test loads the whole
+  CLI, so pick CLI test files as `CONTRIBUTING.md` says under "Choosing local
+  tests".
+- Before you finish, run `bun run test` once for the whole suite.
+
 ## Using ui-sdk
 
 Wherever ui-sdk ships a component or a behavior for something in the editor,
