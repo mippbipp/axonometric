@@ -1,6 +1,8 @@
 import type { Revision } from "@axonometric/contracts";
 import { Effect, Fiber } from "effect";
 import type { Fiber as FiberType } from "effect";
+import { FetchHttpClient } from "effect/http";
+import type { HttpClient } from "effect/http";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { LoadedRevision } from "./history-client.ts";
@@ -26,7 +28,9 @@ export type Opened =
  * read still under way, so a late answer can't land on the wrong revision.
  */
 export const useOpenedRevision = (
-  read: (n: number) => Effect.Effect<LoadedRevision>
+  read: (
+    n: number
+  ) => Effect.Effect<LoadedRevision, never, HttpClient.HttpClient>
 ) => {
   const [opened, setOpened] = useState<Opened | null>(null);
   const reading = useRef<FiberType.Fiber<void> | undefined>(undefined);
@@ -57,7 +61,8 @@ export const useOpenedRevision = (
               );
             })
           ),
-          Effect.asVoid
+          Effect.asVoid,
+          Effect.provide(FetchHttpClient.layer)
         )
       );
     },

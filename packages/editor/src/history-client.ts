@@ -1,7 +1,7 @@
 import { Revision } from "@axonometric/contracts";
 import type { ServedPage } from "@axonometric/contracts";
 import { Effect, Option, Schema } from "effect";
-import { FetchHttpClient, HttpClient } from "effect/http";
+import { HttpClient } from "effect/http";
 
 const decodeRevision = Schema.decodeUnknownOption(
   Schema.fromJsonString(Revision)
@@ -22,7 +22,7 @@ export const loadRevision = ({
 }: {
   readonly n: number;
   readonly served: ServedPage;
-}): Effect.Effect<LoadedRevision> =>
+}): Effect.Effect<LoadedRevision, never, HttpClient.HttpClient> =>
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient;
 
@@ -53,7 +53,5 @@ export const loadRevision = ({
         ok: false,
       })
     ),
-    Effect.scoped,
-    // oxlint-disable-next-line effecttsgo/strict-effect-provide -- each read runs on its own, so this is its entry point.
-    Effect.provide(FetchHttpClient.layer)
+    Effect.scoped
   );
