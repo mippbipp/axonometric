@@ -17,7 +17,7 @@ import {
 } from "./browser.ts";
 import { openReviewMap, readProposals, runCli } from "./harness.ts";
 
-type Clipboard = "allowed" | "blocked";
+type Clipboard = "allowed" | "blocked" | "missing";
 
 const servedReview = (clipboard: Clipboard = "allowed") =>
   Effect.gen(function* () {
@@ -28,13 +28,17 @@ const servedReview = (clipboard: Clipboard = "allowed") =>
         (() => {
           const written = [];
           window.__copied = written;
-          Object.defineProperty(navigator, "clipboard", {
+          ${
+            clipboard === "missing"
+              ? "delete Navigator.prototype.clipboard;"
+              : `Object.defineProperty(navigator, "clipboard", {
             configurable: true,
             value: {
               writeText: (text) =>
                 ${clipboard === "allowed" ? "(written.push(text), Promise.resolve())" : 'Promise.reject(new DOMException("blocked", "NotAllowedError"))'},
             },
-          });
+          });`
+          }
         })()
       `)
     );
@@ -359,6 +363,51 @@ describe("the Ready for review button", () => {
     () =>
       Effect.gen(function* () {
         const { page } = yield* servedReview("blocked");
+
+        yield* pinServer(page);
+        yield* pinNote(page, "Why a server?");
+        yield* waitFor(page, '[data-note-marker="server"]');
+        yield* click(page, "[data-ready-for-review]");
+        yield* waitFor(page, "[data-review-dialog][data-open]");
+
+        yield* assertTextIncludes(
+          page,
+          "[data-review-dialog]",
+          "Your browser blocked the clipboard"
+        );
+
+        const box = page.locator("[data-review-prompt]");
+
+        const selected = yield* Effect.promise(() =>
+          page.evaluate<string>(
+            `(() => {
+              const field = document.querySelector("[data-review-prompt]");
+              return field.value.slice(field.selectionStart, field.selectionEnd);
+            })()`
+          )
+        );
+
+        const focused = yield* Effect.promise(() =>
+          page.evaluate<boolean>(
+            `document.activeElement === document.querySelector("[data-review-prompt]")`
+          )
+        );
+
+        const value = yield* Effect.promise(() => box.inputValue());
+
+        assert.isTrue(focused);
+        assert.isAbove(value.length, 0);
+        assert.strictEqual(selected, value);
+        assert.include(value, "batch 1");
+      }),
+    60_000
+  );
+
+  it.live(
+    "shows the prompt in a box with its text selected when the page has no clipboard",
+    () =>
+      Effect.gen(function* () {
+        const { page } = yield* servedReview("missing");
 
         yield* pinServer(page);
         yield* pinNote(page, "Why a server?");
