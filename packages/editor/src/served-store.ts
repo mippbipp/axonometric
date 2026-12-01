@@ -225,7 +225,9 @@ export interface ServedStore {
   /** Proposals to draw, delete or relabel hops. */
   readonly hops: HopOps;
   /** Reads revision `n` from the server. */
-  readonly loadRevision: (n: number) => Effect.Effect<LoadedRevision>;
+  readonly loadRevision: (
+    n: number
+  ) => Effect.Effect<LoadedRevision, never, HttpClient.HttpClient>;
   /**
    * Puts structure `id` at `next` as pending changes, shown at once and
    * saved to `proposals.json`. A refusal also shows as a notice. Returns why
