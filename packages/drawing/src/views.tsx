@@ -6,9 +6,7 @@ import { IsoStructure } from "./shapes.tsx";
 import type { StructureDrawingProps } from "./structure-drawing.ts";
 import { IsoPlate, PlanPlate } from "./zones.tsx";
 
-/** Everything the drawing does differently in each view. */
 export interface ViewDrawing {
-  /** Whether bends get the diamond markers system-atlas draws. */
   readonly markBends: boolean;
   /**
    * Whether a newly revealed structure gets a pulsing ring on the ground,
@@ -18,7 +16,6 @@ export interface ViewDrawing {
   readonly newRing: boolean;
   readonly Plate: ComponentType<{ readonly drawing: SceneZone }>;
   readonly Structure: ComponentType<StructureDrawingProps>;
-  /** What the view is called, as `GLOSSARY.md` names it. */
   readonly title: string;
 }
 
@@ -31,12 +28,10 @@ export const viewDrawings: Readonly<Record<View, ViewDrawing>> = {
     title: "Iso view",
   },
   plan: {
+    markBends: false,
+    newRing: false,
     Plate: PlanPlate,
     Structure: PlanStructure,
     title: "Plan view",
-    // From above a bend is plain to see, and a dot there reads as a
-    // junction.
-    markBends: false,
-    newRing: false,
   },
 };

@@ -8,16 +8,8 @@ import { LookContext, looksOf, useHatching, useLook } from "./look.ts";
 import { CodeChip, OffMark } from "./shapes.tsx";
 import type { StructureDrawingProps } from "./structure-drawing.ts";
 
-// How each shape is drawn in Plan view: its footprint as a flat box seen
-// from above, with a hatched strip along the bottom edge where the Iso view
-// shows the hatched sides, and a small icon of the shape in the middle. The
-// icons keep the Iso view's line weights and its `data-face` and
-// `data-hatch` parts, so the status rules in index.css restyle both views.
-
-/** How tall the hatched strip along a box's bottom edge is. */
 const stripHeight = 7;
 
-/** How big a shape's icon is, from its middle to its edge. */
 const iconSize = 13;
 
 interface IconProps {
@@ -26,7 +18,6 @@ interface IconProps {
 
 function BoxIcon() {
   const { face } = useLook();
-  // A cube, the Iso view's box in miniature.
   const s = iconSize;
 
   return (
@@ -58,7 +49,6 @@ function BoxIcon() {
 
 function TallIcon() {
   const { face } = useLook();
-  // A tall, narrow block of stacked floors: the brain stands highest.
   const s = iconSize;
   const floors = [-0.5, 0, 0.5];
 
@@ -81,7 +71,6 @@ function TallIcon() {
 
 function StoreIcon() {
   const { face } = useLook();
-  // Three stacked drums.
   const rx = iconSize;
   const ry = iconSize * 0.36;
   const layer = (iconSize * 2 - ry * 2) / 3;
@@ -108,7 +97,6 @@ function StoreIcon() {
 
 function CardsIcon() {
   const { face } = useLook();
-  // A fanned deck: three cards, each a little further down and right.
   const s = iconSize;
 
   return (
@@ -131,7 +119,6 @@ function CardsIcon() {
 function SlabIcon({ hatch }: IconProps) {
   const { face } = useLook();
   const hatching = useHatching(hatch);
-  // A wide, flat block, hatched across its top like the Iso view's slab.
   const s = iconSize;
   const top = { height: s * 0.8, width: s * 4, x: -s * 2, y: -s * 0.55 };
 
@@ -153,7 +140,6 @@ function SlabIcon({ hatch }: IconProps) {
 
 function ScreenIcon() {
   const { face, paint } = useLook();
-  // A screen with lines of text on it.
   const s = iconSize;
 
   return (
@@ -190,7 +176,6 @@ function ScreenIcon() {
 
 function GateIcon() {
   const { face, solid } = useLook();
-  // A box with a dark band across it.
   const s = iconSize;
 
   return (
@@ -210,7 +195,6 @@ function GateIcon() {
 
 function JobIcon() {
   const { face } = useLook();
-  // A clock.
   const s = iconSize;
 
   return (
@@ -227,7 +211,6 @@ function JobIcon() {
 
 function PersonIcon() {
   const { face } = useLook();
-  // A head and shoulders.
   const s = iconSize;
 
   return (
@@ -244,7 +227,6 @@ function PersonIcon() {
 
 function DocumentIcon() {
   const { face } = useLook();
-  // A page with a folded corner and lines of text.
   const s = iconSize;
   const fold = s * 0.6;
   const left = -s * 0.8;
@@ -290,7 +272,6 @@ function DocumentIcon() {
 
 function ExternalIcon() {
   const { face } = useLook();
-  // An arrow coming in from outside, drawn lighter than a hop.
   const s = iconSize;
 
   return (
@@ -328,13 +309,10 @@ const icons = {
   tall: TallIcon,
 } as const satisfies Record<Shape, (props: IconProps) => ReactNode>;
 
-/** How far inside its outline an external box is drawn: its halo. */
 const haloInset = 12;
 
-/** The gap between an external box's two outlines. */
 const ringGap = 4;
 
-/** A box from above, with the hatched strip along its bottom edge. */
 function Box({
   hatch,
   rect,
@@ -377,18 +355,11 @@ function Box({
   );
 }
 
-/** Where the power mark sits: just inside the box's top right corner. */
 const offMarkAt = (rect: ScreenRect): ScreenPoint => ({
   sx: rect.right - 12,
   sy: rect.top + 12,
 });
 
-/**
- * One structure in Plan view: its footprint from above with its shape's
- * icon in the middle, styled for its status, with its code chip in the top
- * left corner when it fits. An external structure sits inside a second
- * outline, a gap away. A structure the chapter reveals is tinted.
- */
 export function PlanStructure({
   faded,
   hatch,

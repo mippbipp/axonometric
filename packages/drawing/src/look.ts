@@ -8,18 +8,10 @@ import type { Paint } from "./drawing-context.ts";
 import { fadeAttributes } from "./fading.ts";
 import type { FadeAttributes } from "./fading.ts";
 
-/**
- * How one structure's parts are painted for its status. Live is the plain
- * drawing. Planned is designed but not built: a dashed outline over paper,
- * with no hatching. Off is built but switched off: a faded fill and faint
- * hatching inside a full-strength outline, with a power mark on top.
- */
 export interface Look {
   /** The outline's dash pattern, or `undefined` for a solid line. */
   readonly dash: string | undefined;
-  /** The fill of a face. */
   readonly face: string;
-  /** Whether hatching is drawn. */
   readonly hatched: boolean;
   /** The opacity of hatching, or `undefined` for full strength. */
   readonly hatchOpacity: number | undefined;
@@ -28,10 +20,8 @@ export interface Look {
   readonly solid: string;
 }
 
-/** How faint a switched-off structure's hatching is. */
 const offHatchOpacity = 0.3;
 
-/** The look of each status in `paint`. */
 export const looksOf = (paint: Paint): Readonly<Record<Status, Look>> => ({
   live: {
     dash: undefined,
@@ -59,10 +49,8 @@ export const looksOf = (paint: Paint): Readonly<Record<Status, Look>> => ({
   },
 });
 
-/** The look of the structure being drawn, set by its drawing. */
 export const LookContext = createContext<Look | null>(null);
 
-/** The look of the structure being drawn: the live look outside one. */
 export const useLook = (): Look => {
   const look = use(LookContext);
   const { paint } = useDrawing();
@@ -70,7 +58,6 @@ export const useLook = (): Look => {
   return look ?? looksOf(paint).live;
 };
 
-/** The fill of a face of the structure being drawn. */
 export const useFace = (): string => useLook().face;
 
 /**
@@ -91,7 +78,6 @@ export const frameAttributes = ({
   strokeWidth: 1.2,
 });
 
-/** The attributes of one hatching part. */
 export interface Hatching {
   readonly "data-hatch": "";
   readonly display: "none" | undefined;
@@ -100,11 +86,6 @@ export interface Hatching {
   readonly stroke: "none";
 }
 
-/**
- * The attributes of one hatching part, or `undefined` for a part to leave
- * out. A planned structure has no hatching: the page keeps the part with
- * `display="none"`, a file leaves it out.
- */
 export const useHatching = (
   hatch: string | undefined
 ): Hatching | undefined => {

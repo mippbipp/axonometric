@@ -22,16 +22,10 @@ import { useDrawing } from "./drawing-context.ts";
 import { LookContext, looksOf, useHatching, useLook } from "./look.ts";
 import type { StructureDrawingProps } from "./structure-drawing.ts";
 
-// How each shape is drawn in the Iso view. Every shape stands on its
-// footprint and reaches `isoHeights[shape]` at its highest point. Faces that
-// face the viewer carry the shared hatch; `data-face` and `data-hatch` let the
-// rules for each status in index.css restyle them.
-
 const halfTileWidth = tileWidth / 2;
 
 const halfTileHeight = tileHeight / 2;
 
-/** One grid unit along x or y, measured on screen. */
 const gridStep = Math.hypot(halfTileWidth, halfTileHeight);
 
 interface DrawProps {
@@ -50,10 +44,6 @@ const inset = ({ d, w, x, y }: Placement, by: number): Placement => ({
   y: y + by,
 });
 
-/**
- * A transform onto the vertical face that runs along x at the footprint's
- * front `y`: local x runs along the face in screen units, local y runs down.
- */
 const alongX = (at: ScreenPoint) =>
   `matrix(${halfTileWidth / gridStep} ${halfTileHeight / gridStep} 0 1 ${at.sx} ${at.sy})`;
 
@@ -77,7 +67,6 @@ function Face({
   );
 }
 
-/** A box from `z0` to `z1` over `placement`, sides hatched. */
 function Prism({
   hatch,
   hatchTop = false,
@@ -109,7 +98,6 @@ function Prism({
   );
 }
 
-/** The footprint's outline on the ground, for shapes that don't fill it. */
 function Footprint({ placement }: { readonly placement: Placement }) {
   const ground = corners(placement, 0);
 
@@ -123,16 +111,11 @@ function Footprint({ placement }: { readonly placement: Placement }) {
   );
 }
 
-/**
- * The screen radii of a circle of `radius` grid units lying flat: the
- * projection squashes it to a 2:1 ellipse.
- */
 const flatRadii = (radius: number) => ({
   rx: radius * Math.SQRT2 * halfTileWidth,
   ry: radius * Math.SQRT2 * halfTileHeight,
 });
 
-/** An upright cylinder from `z0` to `z1`, standing on `at`. */
 function Drum({
   at,
   hatch,
@@ -164,14 +147,12 @@ function Drum({
   );
 }
 
-/** A plain box: the `box` shape, also used for the inside view's steps. */
 export function BoxShape({ hatch, height, placement }: DrawProps) {
   return <Prism hatch={hatch} placement={placement} z0={0} z1={height} />;
 }
 
 const roofRise = 16;
 
-/** A block with a hipped roof: the system's brain. */
 function TallShape({ hatch, height, placement }: DrawProps) {
   const { face } = useLook();
   const eaves = height - roofRise;
@@ -202,7 +183,6 @@ function TallShape({ hatch, height, placement }: DrawProps) {
 
 const drumGap = 3;
 
-/** Three stacked drums: memory, ledgers, directories. */
 function StoreShape({ hatch, height, placement }: DrawProps) {
   const radius = (Math.min(placement.w, placement.d) / 2) * 0.92;
   const at = centreOf(placement, 0);
@@ -230,7 +210,6 @@ const cardGap = 2;
 
 const cardShift = 0.1;
 
-/** A fanned deck of thin cards: tools. */
 function CardsShape({ hatch, height, placement }: DrawProps) {
   const spread = cardShift * (cardCount - 1);
   const thickness = (height - cardGap * (cardCount - 1)) / cardCount;
@@ -255,14 +234,12 @@ function CardsShape({ hatch, height, placement }: DrawProps) {
   );
 }
 
-/** A wide, flat block with a hatched top: an existing backend. */
 function SlabShape({ hatch, height, placement }: DrawProps) {
   return (
     <Prism hatch={hatch} hatchTop placement={placement} z0={0} z1={height} />
   );
 }
 
-/** A thin slab with a screen and lines of text on top. */
 function ScreenShape({ hatch, height, placement }: DrawProps) {
   const { paint } = useLook();
   const glass = inset(placement, Math.min(placement.w, placement.d) * 0.14);
@@ -303,7 +280,6 @@ function ScreenShape({ hatch, height, placement }: DrawProps) {
   );
 }
 
-/** A box with a dark band around it: approval or confirmation. */
 function GateShape({ hatch, height, placement }: DrawProps) {
   const { solid } = useLook();
   const low = corners(placement, height * 0.5);
@@ -324,7 +300,6 @@ function GateShape({ hatch, height, placement }: DrawProps) {
   );
 }
 
-/** A box with a hatched top and a clock on its face: a scheduled pass. */
 function JobShape({ hatch, height, placement }: DrawProps) {
   const { paint } = useLook();
   const radius = Math.min(height * 0.3, placement.w * gridStep * 0.18);
@@ -352,7 +327,6 @@ function JobShape({ hatch, height, placement }: DrawProps) {
 
 const headRadius = 11;
 
-/** A standing figure: a body and a head. */
 function PersonShape({ hatch, height, placement }: DrawProps) {
   const { face } = useLook();
   const at = centreOf(placement, 0);
@@ -378,7 +352,6 @@ const pageThickness = 0.1;
 
 const foldSize = 12;
 
-/** An upright page with a folded corner: a pull request or a report. */
 function DocumentShape({ hatch, height, placement }: DrawProps) {
   const { face } = useLook();
   const from = placement.x + placement.w * 0.12;
@@ -457,14 +430,9 @@ function DocumentShape({ hatch, height, placement }: DrawProps) {
 
 const haloSize = 0.2;
 
-/**
- * A box inside a dashed outer ring: a source outside the system. The ring
- * is dashed so it can't be read as a hop.
- */
 function ExternalShape({ hatch, height, placement }: DrawProps) {
   const { paint } = useLook();
   const halo = inset(placement, -haloSize);
-  // The halo stops at the ground, so it stays clear of the name tag.
   const ground = corners(halo, 0);
   const top = corners(halo, height + 4);
 
@@ -513,7 +481,6 @@ export function CodeChip({
   readonly rect: ScreenRect;
 }) {
   const { paint, solid } = useLook();
-  // The scene sizes the chip for its text, grown to stay readable.
   const grow = (rect.bottom - rect.top) / textSizes.chip.height;
 
   return (
@@ -541,10 +508,6 @@ export function CodeChip({
   );
 }
 
-/**
- * Where the power mark sits: on the top face, to the right of the code chip,
- * or at the top of the front corner when there's no chip.
- */
 const offMarkAt = (
   structure: Structure,
   placement: Placement,
@@ -565,10 +528,6 @@ const offMarkAt = (
   return { sx: centre.sx + 22, sy: centre.sy };
 };
 
-/**
- * A power symbol on a switched-off structure, so "off" doesn't rest on colour
- * alone.
- */
 export function OffMark({ at }: { readonly at: ScreenPoint }) {
   const { paint } = useLook();
 
@@ -586,10 +545,6 @@ export function OffMark({ at }: { readonly at: ScreenPoint }) {
   );
 }
 
-/**
- * One structure in the Iso view, drawn as its shape and styled for its status,
- * with its code chip on top when it fits.
- */
 export function IsoStructure({
   faded,
   hatch,
