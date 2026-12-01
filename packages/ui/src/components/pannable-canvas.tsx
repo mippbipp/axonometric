@@ -48,7 +48,6 @@ interface PannableCanvasOptions {
 interface PannableCanvasState {
   /** The pane's resting scroll, which the world and the svg compensate for. */
   readonly findable: { readonly x: number; readonly y: number };
-  /** Not rendered. Written only by `reframe`. */
   readonly fitScale: number;
   readonly viewport: Camera;
 }
@@ -130,8 +129,6 @@ const routePresses = ({
   };
 
   const onPointerDown = (event: PointerEvent) => {
-    // Every press starts fresh. A touch pan fires no click, so waiting for
-    // one to clear the flag would swallow the next real click.
     swallow = false;
 
     switch (press.kind) {
@@ -173,8 +170,6 @@ const routePresses = ({
       return;
     }
 
-    // ui-sdk adds its own move listener during this dispatch, so it misses
-    // this move. Its next move pans from the press, so nothing counts twice.
     viewport.pointerdown(down);
     viewport.panBy(dx, dy, { event, reason: "drag" });
     swallow = down.pointerType !== "touch";
@@ -484,8 +479,6 @@ function PannableCanvas({
       ),
       className:
         "relative size-full cursor-grab touch-none overflow-clip select-none focus-visible:outline-2 focus-visible:-outline-offset-2 active:cursor-grabbing",
-      // Not a Tab stop. Focus lands here when the item that held it leaves
-      // and no other item is left.
       tabIndex: -1,
     },
     "div"

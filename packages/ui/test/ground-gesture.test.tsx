@@ -26,17 +26,11 @@ const spies = (): Calls => ({
   onPress: vi.fn<OnPress>(),
 });
 
-/** Ten pixels to a ground unit, on both axes. */
 const groundAt: GroundGestureOptions["groundAt"] = (_el, at) => ({
   x: at.clientX / 10,
   y: at.clientY / 10,
 });
 
-/**
- * A canvas with item a, which starts a stroke, and item b, which doesn't.
- * The gesture's own group is drawn beside them, so a press anywhere on the
- * canvas reaches it.
- */
 function Canvas({
   calls,
   disabled = false,
@@ -104,14 +98,12 @@ const pointer = (clientX: number, clientY: number) => ({
   pointerType: "mouse",
 });
 
-/** Presses `el` at (20, 30), moves by `by` in pixels and lets go. */
 const drag = (el: Element, [dx, dy]: readonly [number, number]) => {
   fireEvent.pointerDown(el, pointer(20, 30));
   fireEvent.pointerMove(document, pointer(20 + dx, 30 + dy));
   fireEvent.pointerUp(document, pointer(20 + dx, 30 + dy));
 };
 
-/** Clicks `el`, and counts the clicks that reached the canvas's parent. */
 const clicksOnSurface = (el: Element) => {
   const surface = document.querySelector("[data-surface]");
   const onClick = vi.fn<() => void>();

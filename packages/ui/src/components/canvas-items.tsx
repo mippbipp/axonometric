@@ -23,10 +23,6 @@ interface Box {
 }
 
 interface CanvasItemsOptions {
-  /**
-   * The canvas the items sit on. `CanvasItems` passes it, so focus that
-   * loses its item can be placed by where the item was on the canvas.
-   */
   readonly canvas?: PannableCanvasApi;
   /** Whether Shift with a press adds to and takes from the selection. */
   readonly multiple?: boolean;
@@ -85,9 +81,6 @@ const canvasItems = definePrimitive({
       }
     );
 
-    // Where the focused item was on the canvas, in canvas units, which a
-    // refit doesn't change. An unmounted item can't be measured, so this is
-    // noted as focus arrives and again as the item leaves, if it still can.
     let seen: { readonly box: Box; readonly key: string } | null = null;
 
     const note = (key: string, el: Element) => {
@@ -98,16 +91,10 @@ const canvasItems = definePrimitive({
       }
     };
 
-    // When the focused item leaves, focus goes to the nearest item still on
-    // the map, or the canvas itself with none left, so it never falls to the
-    // page. spatialMove needs a direction and this has none, so nearness is
-    // the plain distance between centres.
     const recovery = createFocusRecovery<CanvasItemProps>({
       fallback: (lost) => {
         const { canvas } = context.options();
 
-        // A map under an inert layer, such as one an inside view covers,
-        // can't take focus, and nothing was lost from the engineer's view.
         if (lost.el.closest("[inert]") !== null) {
           seen = null;
 
@@ -123,7 +110,6 @@ const canvasItems = definePrimitive({
         let best = Infinity;
 
         for (const item of roving.items()) {
-          // With no known position, the first item left wins.
           const distance =
             canvas === undefined || here === null
               ? 0

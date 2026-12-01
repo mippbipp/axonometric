@@ -35,7 +35,6 @@ const pointAt = (user: User, target: Element, at: number) =>
 
 const away = (user: User) => pointAt(user, screen.getByText("Away"), 400);
 
-/** `open` while ui-sdk shows the tooltip, `closed` while it only keeps it in the page. */
 const stateOf = () =>
   screen.getByRole("tooltip", { hidden: true }).dataset.open === undefined
     ? "closed"

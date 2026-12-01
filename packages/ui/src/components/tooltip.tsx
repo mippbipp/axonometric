@@ -10,7 +10,6 @@ type WithClassName<Props> = Omit<Props, "className"> & {
   readonly className?: string;
 };
 
-/** How long the pointer rests on a trigger before its tooltip opens. ui-sdk's own 600 is slow on a toolbar. */
 const defaultDelay = 300;
 
 /**

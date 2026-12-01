@@ -50,7 +50,6 @@ const groundGesture = definePrimitive({
     const { store } = context;
     const options = () => context.options();
     let stop: (() => void) | undefined;
-    // The press `starts` took, until its click or the next press.
     let pressed:
       | { readonly payload: unknown; readonly target: EventTarget | null }
       | undefined;
@@ -109,8 +108,6 @@ const groundGesture = definePrimitive({
       };
     };
 
-    // In the capture phase, so the click is handled before listeners above
-    // the canvas that treat a click on no control as a click on nothing.
     const click = (event: MouseEvent) => {
       const press = pressed;
       const { onPress } = options();
@@ -203,8 +200,6 @@ function GroundGesture<T>({
   starts,
   ...props
 }: GroundGestureOptions<T> & PartProps<"g">) {
-  // The primitive carries the payload as `unknown`; it only hands back what
-  // `starts` gave it.
   const handle = usePrimitive(groundGesture, {
     disabled,
     groundAt,

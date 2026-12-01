@@ -121,7 +121,6 @@ function MenuSeparator({
   );
 }
 
-/** A heading at the top of a menu. */
 function MenuLabel({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
