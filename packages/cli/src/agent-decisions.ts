@@ -6,7 +6,7 @@ import type {
 import { Array as Arr, Clock, DateTime, Effect, Option, Ref } from "effect";
 import type { Scope } from "effect";
 
-import { cliVersion } from "./version.ts";
+import { cliRelease } from "./release.ts";
 
 /** How many decisions the server keeps. Older ones are dropped. */
 export const maxDecisions = 50;
@@ -112,7 +112,7 @@ export const makeAgentDecisions = Effect.gen(function* () {
       pages: counts.engineer + counts.agent,
       truncated:
         since !== undefined && droppedAt > DateTime.toEpochMillis(since),
-      version: cliVersion,
+      version: cliRelease,
     };
   });
 

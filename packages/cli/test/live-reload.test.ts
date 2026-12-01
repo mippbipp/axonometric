@@ -1,9 +1,19 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, FiberSet, FileSystem, Path, String as Str } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  FiberSet,
+  FileSystem,
+  Path,
+  Schema,
+  Stream,
+  String as Str,
+} from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { Page, Route } from "playwright";
 
-import { cliVersion } from "../src/version.ts";
+import { cliRelease } from "../src/release.ts";
 import {
   assertAttribute,
   assertCount,
@@ -67,6 +77,96 @@ const settle = Effect.fnUntraced(function* (page: Page) {
   );
 
   return yield* attributeOf(page, "svg[data-scale]", "data-scale");
+});
+
+const encodeText = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
+
+/** A new page that records each load. `open` goes to a URL and waits for the page to have loaded `loadCount` times. */
+const watchedPage = Effect.gen(function* () {
+  const context = yield* openContext;
+  const page = yield* Effect.promise(() => context.newPage());
+  const loads: Array<string> = [];
+
+  page.on("load", () => {
+    loads.push(page.url());
+  });
+
+  const open = (url: string, loadCount: number) =>
+    Effect.promise(() => {
+      const loaded = page.waitForEvent("load", {
+        predicate: () => loads.length === loadCount,
+        ...waitTimeout,
+      });
+
+      return page.goto(url).then(() => loaded);
+    });
+
+  return { loads, open, page };
+});
+
+/** Serves the page as release 0.0.1 had served it, for the first `times` loads, or every load. */
+const asOlderRelease = Effect.fnUntraced(function* (
+  page: Page,
+  options: { readonly times?: number }
+) {
+  const served = `"history":"api/history","version":"${cliRelease}"`;
+  const older = '"history":"api/history","version":"0.0.1"';
+  const run = yield* FiberSet.makeRuntimePromise();
+
+  const asOlder = (route: Route) =>
+    run(
+      Effect.gen(function* () {
+        const response = yield* Effect.promise(() => route.fetch());
+        const body = yield* Effect.promise(() => response.text());
+
+        assert.include(body, served);
+
+        yield* Effect.promise(() =>
+          route.fulfill({ body: Str.replace(served, older)(body), response })
+        );
+      })
+    );
+
+  yield* Effect.promise(() =>
+    page.route((address) => address.pathname === "/", asOlder, options)
+  );
+});
+
+/**
+ * Stands in for a server of another release on `url`'s port, in a child
+ * process. Its events stream sends each of `lines` as one event's data and
+ * stays open. Any other path answers a placeholder page, since the tests
+ * only count that the tab loads one.
+ */
+const streamAs = Effect.fnUntraced(function* (
+  url: string,
+  lines: ReadonlyArray<string>
+) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const events = yield* encodeText(
+    Arr.join(
+      Arr.map(lines, (line) => `data: ${line}\n\n`),
+      ""
+    )
+  );
+  const script = `require("node:http").createServer((request, response) => {
+  if (request.url.startsWith("/api/events")) {
+    response.writeHead(200, { "content-type": "text/event-stream" });
+    response.write(${events});
+  } else {
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end("<title>another release</title>");
+  }
+}).listen(${new URL(url).port}, "127.0.0.1", () => console.log("listening"));`;
+  const handle = yield* spawner.spawn(
+    ChildProcess.make(process.execPath, ["-e", script])
+  );
+
+  yield* handle.stdout.pipe(
+    Stream.decodeText(),
+    Stream.splitLines,
+    Stream.runHead
+  );
 });
 
 interface Box {
@@ -275,58 +375,20 @@ describe("live reload", () => {
   );
 
   it.live(
-    "reloads a page another version served once the stream says which version serves it",
+    "reloads a page another release served once the stream names the server's release",
     () =>
       Effect.gen(function* () {
         const { url } = yield* serveReviewMap({}, []);
-        const context = yield* openContext;
-        const page = yield* Effect.promise(() => context.newPage());
-        const loads: Array<string> = [];
+        const { loads, open, page } = yield* watchedPage;
 
-        page.on("load", () => {
-          loads.push(page.url());
-        });
-
-        const served = `"history":"api/history","version":"${cliVersion}"`;
-        const older = '"history":"api/history","version":"0.0.1"';
-        const run = yield* FiberSet.makeRuntimePromise();
-
-        const asOlder = (route: Route) =>
-          run(
-            Effect.gen(function* () {
-              const response = yield* Effect.promise(() => route.fetch());
-              const body = yield* Effect.promise(() => response.text());
-
-              assert.include(body, served);
-
-              yield* Effect.promise(() =>
-                route.fulfill({
-                  body: Str.replace(served, older)(body),
-                  response,
-                })
-              );
-            })
-          );
-
-        yield* Effect.promise(() =>
-          page.route((address) => address.pathname === "/", asOlder, {
-            times: 1,
-          })
-        );
-
-        const reloaded = page.waitForEvent("load", {
-          predicate: () => loads.length === 2,
-          ...waitTimeout,
-        });
-
-        yield* Effect.promise(() => page.goto(url));
-        yield* Effect.promise(() => reloaded);
+        yield* asOlderRelease(page, { times: 1 });
+        yield* open(url, 2);
         yield* waitFor(page, "[data-structure]");
 
         assert.lengthOf(
           loads,
           2,
-          "loads of the page: the one an older axonometric served, then the reload into the server's own"
+          "loads of the page: the one an older release served, then the reload into the server's own"
         );
       }).pipe(Effect.provide(NodeServices.layer)),
     60_000
@@ -337,44 +399,10 @@ describe("live reload", () => {
     () =>
       Effect.gen(function* () {
         const { url } = yield* serveReviewMap({}, []);
-        const context = yield* openContext;
-        const page = yield* Effect.promise(() => context.newPage());
-        const loads: Array<string> = [];
+        const { loads, open, page } = yield* watchedPage;
 
-        page.on("load", () => {
-          loads.push(page.url());
-        });
-
-        const served = `"history":"api/history","version":"${cliVersion}"`;
-        const older = '"history":"api/history","version":"0.0.1"';
-        const run = yield* FiberSet.makeRuntimePromise();
-
-        const asOlder = (route: Route) =>
-          run(
-            Effect.gen(function* () {
-              const response = yield* Effect.promise(() => route.fetch());
-              const body = yield* Effect.promise(() => response.text());
-
-              yield* Effect.promise(() =>
-                route.fulfill({
-                  body: Str.replace(served, older)(body),
-                  response,
-                })
-              );
-            })
-          );
-
-        yield* Effect.promise(() =>
-          page.route((address) => address.pathname === "/", asOlder)
-        );
-
-        const reloaded = page.waitForEvent("load", {
-          predicate: () => loads.length === 2,
-          ...waitTimeout,
-        });
-
-        yield* Effect.promise(() => page.goto(url));
-        yield* Effect.promise(() => reloaded);
+        yield* asOlderRelease(page, {});
+        yield* open(url, 2);
         yield* waitFor(page, "[data-server-stopped]");
 
         assert.lengthOf(
@@ -385,6 +413,42 @@ describe("live reload", () => {
       }).pipe(Effect.provide(NodeServices.layer)),
     60_000
   );
+
+  for (const { label, lines } of [
+    {
+      label: "names another release",
+      lines: ['{"_tag":"Connected","version":"9.9.9"}'],
+    },
+    { label: "opens with an event it can't read", lines: ["not-json"] },
+  ]) {
+    it.live(
+      `reloads an open page when the stream it reconnects to ${label}`,
+      () =>
+        Effect.gen(function* () {
+          const { serve, url } = yield* serveReviewMap({}, []);
+          const { loads, open, page } = yield* watchedPage;
+
+          yield* open(url, 1);
+          yield* waitFor(page, "[data-structure]");
+
+          const reloaded = page.waitForEvent("load", {
+            predicate: () => loads.length === 2,
+            ...waitTimeout,
+          });
+
+          yield* serve.stop;
+          yield* streamAs(url, lines);
+          yield* Effect.promise(() => reloaded);
+
+          assert.lengthOf(
+            loads,
+            2,
+            "loads of the page: the first, then the reload once the stream came back"
+          );
+        }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+      60_000
+    );
+  }
 
   it.live.skipIf(noGit)(
     "links a source added while serving to GitHub, in the panel and SYSTEM.md",

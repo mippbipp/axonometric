@@ -27,7 +27,7 @@ import {
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { makeAgentDecisions, maxDecisions } from "../src/agent-decisions.ts";
-import { cliVersion } from "../src/version.ts";
+import { cliRelease } from "../src/release.ts";
 import { openUrl } from "./browser.ts";
 import { minimalMap } from "./fixtures.ts";
 import {
@@ -161,7 +161,7 @@ const stubServer = (
         pid: process.pid,
         since: "2026-11-01T09:00:00.000Z",
         url,
-        version: cliVersion,
+        version: cliRelease,
       }),
     });
 
@@ -301,7 +301,7 @@ describe("status --json", () => {
   );
 
   for (const { label, version } of [
-    { label: "another version", version: "0.0.9" },
+    { label: "another release", version: "0.0.9" },
     {
       label: "a version from before versions were recorded",
       version: undefined,
@@ -340,7 +340,7 @@ describe("status --json", () => {
                 ? "an older axonometric"
                 : `axonometric ${version}`
             );
-            assert.include(result.stderr, `this is axonometric ${cliVersion}`);
+            assert.include(result.stderr, `this is axonometric ${cliRelease}`);
             assert.include(result.stderr, "run axonometric serve again");
             assert.strictEqual(result.stdout, "");
           }
@@ -394,7 +394,7 @@ describe("status --json", () => {
             pid: Number(silent.pid),
             since: "2026-11-01T09:00:00.000Z",
             url,
-            version: cliVersion,
+            version: cliRelease,
           }),
         });
         const { home } = mapIn(root, "pipeline");

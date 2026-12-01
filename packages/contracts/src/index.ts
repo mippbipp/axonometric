@@ -395,6 +395,7 @@ export {
   ServerEvent,
   serverPaths,
   RecordedServer,
+  Release,
   ServerState,
   ServerStatus,
 } from "./server.ts";

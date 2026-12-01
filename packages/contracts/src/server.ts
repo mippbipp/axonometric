@@ -12,6 +12,14 @@ import {
 } from "./proposals.ts";
 import type { Revision } from "./revisions.ts";
 
+/** An axonometric release, the `version` in the CLI's `package.json`. */
+export const Release = Schema.NonEmptyString;
+
+export type Release = typeof Release.Type;
+
+const servedAt = (url: string) =>
+  URL.canParse(url) && ["http:", "https:"].includes(new URL(url).protocol);
+
 /**
  * What `serve` writes to `.axonometric/server.json` in the home folder while
  * it runs, and what `status` reads.
@@ -19,15 +27,13 @@ import type { Revision } from "./revisions.ts";
 export const ServerState = Schema.Struct({
   /** Where the map is served, such as `http://127.0.0.1:5178`. */
   url: Schema.String.check(
-    Schema.makeFilter((url: string) => URL.canParse(url), {
-      expected: "a URL",
-    })
+    Schema.makeFilter(servedAt, { expected: "an http or https URL" })
   ),
   pid: Schema.Int,
   /** When the server started, as an ISO date and time. */
   since: Schema.String,
   /** The axonometric release that started the server. */
-  version: Schema.NonEmptyString,
+  version: Release,
 });
 
 export type ServerState = typeof ServerState.Type;
@@ -105,7 +111,7 @@ export const ServerStatus = Schema.Struct({
    */
   truncated: Schema.Boolean,
   /** The axonometric release answering. */
-  version: Schema.String,
+  version: Release,
 });
 
 export type ServerStatus = typeof ServerStatus.Type;
@@ -295,7 +301,7 @@ export class RevisionNotFound extends Schema.TaggedError<
  * and a `PendingUpdated`.
  */
 export const ServerEvent = Schema.TaggedUnion({
-  Connected: { version: Schema.String },
+  Connected: { version: Release },
   MapUpdated: { state: MapState },
   MapRejected: { summary: Schema.String, problems: Schema.Array(MapProblem) },
   PendingUpdated: { proposals: Proposals },
@@ -350,7 +356,7 @@ export const ServedPage = Schema.Struct({
    */
   history: Schema.String,
   /** The axonometric release that served the page. */
-  version: Schema.String,
+  version: Release,
 });
 
 export type ServedPage = typeof ServedPage.Type;

@@ -6,21 +6,13 @@ import {
   ServerStatus,
 } from "@axonometric/contracts";
 import { NodeHttpClient } from "@effect/platform-node";
-import {
-  Console,
-  DateTime,
-  Duration,
-  Effect,
-  Option,
-  Predicate,
-  Schema,
-} from "effect";
+import { Console, DateTime, Duration, Effect, Option, Schema } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { homePaths } from "./home-paths.ts";
 import { defaultHost, serve } from "./serve.ts";
-import { repliedSameVersion, sameVersionServer } from "./server-state.ts";
+import { sameRelease, sameReleaseServer } from "./server-state.ts";
 
 const homeArgument = Argument.Directory("home", { mustExist: true }).pipe(
   Argument.withDescription(
@@ -114,7 +106,6 @@ export class ServerNotAnswering extends Schema.TaggedError<
   }
 }
 
-/** How long `status` waits for the server's reply. */
 const statusTimeout = Duration.seconds(5);
 
 /** What a running server says about its pages and decisions. */
@@ -136,21 +127,23 @@ const askStatus = Effect.fnUntraced(function* (
 
   const reply = yield* client.execute(request).pipe(
     Effect.flatMap(HttpClientResponse.schemaBodyJson(ServerStatus)),
+    Effect.mapError((cause) =>
+      ServerNotAnswering.make({ pid, reason: describeCause(cause), url })
+    ),
     Effect.timeoutOrElse({
       duration: statusTimeout,
       orElse: () =>
-        Effect.fail(`no reply in ${Duration.format(statusTimeout)}`),
-    }),
-    Effect.mapError((cause) =>
-      ServerNotAnswering.make({
-        pid,
-        reason: Predicate.isString(cause) ? cause : describeCause(cause),
-        url,
-      })
-    )
+        Effect.fail(
+          ServerNotAnswering.make({
+            pid,
+            reason: `no reply in ${Duration.format(statusTimeout)}`,
+            url,
+          })
+        ),
+    })
   );
 
-  yield* repliedSameVersion(server, reply);
+  yield* sameRelease(server, Option.some(reply.version));
 
   return reply;
 }, Effect.scoped);
@@ -181,7 +174,7 @@ const status = Effect.fn("status")(function* (
 ) {
   const since = yield* parseSince(json, sinceFlag);
   const paths = yield* homePaths(home);
-  const server = yield* sameVersionServer(paths);
+  const server = yield* sameReleaseServer(paths);
 
   if (Option.isNone(server)) {
     yield* Console.log(

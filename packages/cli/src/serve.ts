@@ -61,6 +61,7 @@ import type { MapInvalid } from "./map-files.ts";
 import { openBrowser } from "./open-browser.ts";
 import { renderPage } from "./page.ts";
 import { writeGuardLayer, writePendingLayout } from "./pending-writes.ts";
+import { cliRelease } from "./release.ts";
 import {
   addAnswerWrite,
   addNoteWrite,
@@ -77,8 +78,7 @@ import {
   setGroupWrite,
   setStructureWrite,
 } from "./review-writes.ts";
-import { recordServer, sameVersionServer } from "./server-state.ts";
-import { cliVersion } from "./version.ts";
+import { recordServer, sameReleaseServer } from "./server-state.ts";
 
 /** The port `serve` tries first. */
 export const defaultPort = 5178;
@@ -474,7 +474,7 @@ const routes = ({
     Stream.flatMap((current) => Stream.fromIterable(eventsOf(current))),
     Stream.merge(historyEvents),
     Stream.merge(heartbeats),
-    Stream.prepend([ServerEvent.cases.Connected.make({ version: cliVersion })]),
+    Stream.prepend([ServerEvent.cases.Connected.make({ version: cliRelease })]),
     // Open streams never end on their own, so they end when the server
     // starts to stop, and it doesn't wait for them.
     Stream.interruptWhen(stopping.await)
@@ -504,7 +504,7 @@ const routes = ({
     reopen: Str.slice(1)(serverPaths.reopen),
     structure: Str.slice(1)(serverPaths.structure),
     suggestions: Str.slice(1)(serverPaths.suggestions),
-    version: cliVersion,
+    version: cliRelease,
   };
 
   const tell = (proposals: Proposals) =>
@@ -661,7 +661,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const paths = yield* homePaths(home);
   const scope = yield* Effect.scope;
 
-  const other = yield* sameVersionServer(paths);
+  const other = yield* sameReleaseServer(paths);
 
   if (Option.isSome(other)) {
     return yield* ServerRunning.make({ home, server: other.value.url });
@@ -772,7 +772,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const state = yield* Effect.gen(function* () {
     yield* withLock(paths, "serve");
 
-    const raced = yield* sameVersionServer(paths);
+    const raced = yield* sameReleaseServer(paths);
 
     if (Option.isSome(raced)) {
       return yield* ServerRunning.make({ home, server: raced.value.url });
@@ -817,7 +817,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
       pid: process.pid,
       since,
       url: `http://${urlHostName}:${portOf(server)}`,
-      version: cliVersion,
+      version: cliRelease,
     };
 
     yield* recordServer(paths, recorded).pipe(Scope.provide(scope));

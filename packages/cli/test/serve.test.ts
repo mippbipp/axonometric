@@ -18,7 +18,7 @@ import {
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { cliVersion } from "../src/version.ts";
+import { cliRelease } from "../src/release.ts";
 import { crowdedMap, minimalMap } from "./fixtures.ts";
 import {
   makeHome,
@@ -54,7 +54,7 @@ const homeWithStateFile = Effect.fnUntraced(function* (pid: number) {
       pid,
       since: "2026-11-01T09:00:00.000Z",
       url: "http://127.0.0.1:5999",
-      version: cliVersion,
+      version: cliRelease,
     }),
   });
 
@@ -215,6 +215,7 @@ describe("status", () => {
 
   for (const { field, label } of [
     { field: { url: "not a url" }, label: "a URL that doesn't parse" },
+    { field: { url: "ftp://127.0.0.1:5999" }, label: "a URL that isn't http" },
     { field: { version: "" }, label: "an empty release" },
   ]) {
     it.live(`ignores a state file with ${label}`, () =>
@@ -226,7 +227,7 @@ describe("status", () => {
             pid,
             since: "2026-11-01T09:00:00.000Z",
             url: "http://127.0.0.1:5999",
-            version: cliVersion,
+            version: cliRelease,
             ...field,
           }),
         });

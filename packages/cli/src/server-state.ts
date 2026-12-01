@@ -1,10 +1,11 @@
 import { RecordedServer, ServerState } from "@axonometric/contracts";
 import { Effect, FileSystem, Option, Schema } from "effect";
 import { CliError } from "effect/cli";
+import { dual } from "effect/Function";
 
 import type { HomePaths } from "./home-paths.ts";
 import { processIsAlive, stateFolder } from "./lock.ts";
-import { cliVersion } from "./version.ts";
+import { cliRelease } from "./release.ts";
 import { writeAll } from "./write-files.ts";
 
 const decodeState = Schema.decodeUnknownOption(
@@ -42,54 +43,60 @@ const runningServer = Effect.fnUntraced(function* (paths: HomePaths) {
  * A server another axonometric release started is running for the map. Its
  * replies and pages may not match this CLI's, so the CLI uses none of them.
  */
-export class ServerVersionDiffers extends Schema.TaggedError<
-  ServerVersionDiffers,
+export class ServerReleaseDiffers extends Schema.TaggedError<
+  ServerReleaseDiffers,
   { readonly brand: unique symbol }
->()("ServerVersionDiffers", {
+>()("ServerReleaseDiffers", {
   pid: Schema.Int,
   release: Schema.String,
   url: Schema.String,
 }) {
   public override get [CliError.userMessage]() {
-    return `The server at ${this.url}, process ${this.pid}, was started by ${this.release}, and this is axonometric ${cliVersion}. Stop it with kill ${this.pid}, or Ctrl-C where it runs, then run axonometric serve again.`;
+    return `The server at ${this.url}, process ${this.pid}, was started by ${this.release}, and this is axonometric ${cliRelease}. Ask the engineer before you stop it with kill ${this.pid}, then run axonometric serve again.`;
   }
 }
 
-/** Fails with `ServerVersionDiffers` unless `version` is this CLI's. */
-const sameVersion = (
-  server: Pick<ServerState, "pid" | "url">,
-  version: string | undefined
-): Effect.Effect<void, ServerVersionDiffers> =>
-  version === cliVersion
-    ? Effect.void
-    : Effect.fail(
-        ServerVersionDiffers.make({
-          pid: server.pid,
-          release:
-            version === undefined
-              ? "an older axonometric"
-              : `axonometric ${version}`,
-          url: server.url,
-        })
-      );
+/** Where a server runs, as a refusal names it. */
+type ServerAt = Pick<ServerState, "pid" | "url">;
 
 /**
- * Fails with `ServerVersionDiffers` unless the server's reply names this
- * CLI's release, so a server swapped in after the state file was read is
- * refused too.
+ * Fails with `ServerReleaseDiffers` unless `release` is this CLI's. `status`
+ * checks the state file's release and then the reply's, so a server swapped
+ * in after the state file was read is refused too.
  */
-export const repliedSameVersion = Effect.fnUntraced(function* (
-  server: Pick<ServerState, "pid" | "url">,
-  reply: { readonly version: string }
-) {
-  yield* sameVersion(server, reply.version);
-});
+export const sameRelease: {
+  (
+    release: Option.Option<string>
+  ): (server: ServerAt) => Effect.Effect<void, ServerReleaseDiffers>;
+  (
+    server: ServerAt,
+    release: Option.Option<string>
+  ): Effect.Effect<void, ServerReleaseDiffers>;
+} = dual(
+  2,
+  (
+    server: ServerAt,
+    release: Option.Option<string>
+  ): Effect.Effect<void, ServerReleaseDiffers> =>
+    Option.contains(release, cliRelease)
+      ? Effect.void
+      : Effect.fail(
+          ServerReleaseDiffers.make({
+            pid: server.pid,
+            release: Option.match(release, {
+              onNone: () => "an older axonometric",
+              onSome: (named) => `axonometric ${named}`,
+            }),
+            url: server.url,
+          })
+        )
+);
 
 /**
  * The server running for the map, if there is one and this CLI's release
- * started it. A server of another release fails with `ServerVersionDiffers`.
+ * started it. A server of another release fails with `ServerReleaseDiffers`.
  */
-export const sameVersionServer = Effect.fnUntraced(function* (
+export const sameReleaseServer = Effect.fnUntraced(function* (
   paths: HomePaths
 ) {
   const server = yield* runningServer(paths);
@@ -98,9 +105,12 @@ export const sameVersionServer = Effect.fnUntraced(function* (
     return Option.none<ServerState>();
   }
 
-  yield* sameVersion(server.value, server.value.version);
+  yield* sameRelease(
+    server.value,
+    Option.fromUndefinedOr(server.value.version)
+  );
 
-  return Option.some<ServerState>({ ...server.value, version: cliVersion });
+  return Option.some<ServerState>({ ...server.value, version: cliRelease });
 });
 
 /**

@@ -75,7 +75,7 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import { loadRevision } from "./history-client.ts";
 import type { LoadedRevision } from "./history-client.ts";
-import { reloadFor, settledRelease } from "./release-reload.ts";
+import { reloadFor } from "./release-reload.ts";
 
 const decodeServed = Schema.decodeUnknownOption(
   Schema.fromJsonString(ServedPage)
@@ -651,9 +651,13 @@ export const connectServed = ({
 
   const connect = () => {
     const source = new EventSource(eventsUrl());
-    let greeted = false;
+    // The browser reopens a dropped stream on its own, possibly to a server
+    // of another release on the same port, so every opened stream is checked.
+    let checked = false;
 
     source.addEventListener("open", () => {
+      checked = false;
+
       if (view.stopped) {
         publish({ stopped: false });
       }
@@ -662,16 +666,18 @@ export const connectServed = ({
     source.addEventListener("message", (message) => {
       const decoded = decodeEvent(message.data);
 
-      if (Result.isFailure(decoded)) {
-        return;
-      }
+      if (!checked) {
+        const release = Result.isSuccess(decoded)
+          ? Option.map(
+              Option.liftPredicate(
+                decoded.success,
+                ServerEvent.guards.Connected
+              ),
+              ({ version }) => version
+            )
+          : Option.none<string>();
 
-      if (!greeted) {
-        const release = ServerEvent.guards.Connected(decoded.success)
-          ? decoded.success.version
-          : "unnamed";
-
-        if (release !== served.version) {
+        if (!Option.contains(release, served.version)) {
           source.close();
 
           if (!reloadFor(release)) {
@@ -681,8 +687,11 @@ export const connectServed = ({
           return;
         }
 
-        greeted = true;
-        settledRelease();
+        checked = true;
+      }
+
+      if (Result.isFailure(decoded)) {
+        return;
       }
 
       ServerEvent.match(decoded.success, {
