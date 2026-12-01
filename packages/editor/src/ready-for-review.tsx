@@ -24,17 +24,13 @@ interface Sent {
 }
 
 const copyToClipboard = (text: string, done: (copied: boolean) => void) => {
-  // SAFETY: the DOM types say `clipboard` always exists, but browsers drop it
-  // on pages that aren't secure contexts, such as http on a LAN address.
-  const clipboard = navigator.clipboard as Clipboard | undefined;
-
-  if (clipboard === undefined) {
+  if (!("clipboard" in navigator)) {
     done(false);
 
     return;
   }
 
-  clipboard.writeText(text).then(
+  navigator.clipboard.writeText(text).then(
     () => {
       done(true);
     },
