@@ -9,10 +9,6 @@ import type { Existing, KindSpec, Pointer } from "./review-kinds.ts";
 import { decorate, oneLine, quoteText } from "./review-quote.ts";
 import { fieldLabel, textOfField } from "./text-fields.ts";
 
-// The kinds that carry the engineer's text: a text suggestion, an answer to
-// a question and a question raised on a structure. Each is one entry of the
-// kind table; `review-kinds.ts` lists them.
-
 type SuggestionItem = Extract<BatchItem, { kind: "suggestion" }>;
 
 type AnswerItem = Extract<BatchItem, { kind: "answer" }>;
@@ -31,10 +27,6 @@ const noStructure = (
     ? Option.none<string>()
     : Option.some(missingStructure(id, what));
 
-/**
- * Why an item can't join one that is waiting. An open one can be edited or
- * discarded first. One in a batch can't be: it waits for the agent's commit.
- */
 const waitingMessage = ({
   what,
   id,
@@ -53,7 +45,6 @@ const danglingStructure = (id: string, known: Existing) =>
     ? Option.none<string>()
     : Option.some(`no structure in data.mjs has the id "${id}"`);
 
-/** The question `id` on structure `on`, as data.mjs has it. */
 const questionOn = (data: MapData, on: string, id: string) =>
   Option.flatMap(
     Arr.findFirst(data.structures, (structure) => structure.id === on),

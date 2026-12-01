@@ -21,7 +21,6 @@ import { placedFixture } from "./fixture-maps.ts";
 import { grow, placementOf } from "./footprints.ts";
 import { layoutProblems } from "./layout-problems.ts";
 
-/** What `check` says of a hop whose Plan label has no spot in a chapter. */
 const hiddenLabel = (id: string, chapter: string) =>
   `the label of hop "${id}" has no clear spot beside its route in chapter "${chapter}" in Plan view, so the drawing leaves it out and it shows only on hover. Move the structures it passes apart, or shorten the label.`;
 
@@ -69,11 +68,9 @@ const at = (x: number, y: number): Placement => ({ d: 2, w: 2, x, y });
 
 const sized = (placement: Placement): Placement => placement;
 
-/** The highest screen point of an outline. Screen y grows downwards. */
 const topOf = (outline: ReadonlyArray<ScreenPoint>) =>
   Math.min(...Arr.map(outline, (point) => point.sy));
 
-/** The highest screen point of `shape`'s outline at 0, 0 in the Iso view. */
 const outlineTop = (shape: Structure["shape"]) => {
   const scene = sceneOf({
     data: mapOf([{ ...structure("a"), shape }]),
@@ -106,14 +103,12 @@ const zoneOf = (layout: Layout, ids: ReadonlyArray<string>) => {
   };
 };
 
-/** The ids of `data`'s structures in `group`. */
 const idsIn = (data: MapData, group: string) =>
   Arr.map(
     Arr.filter(data.structures, (s) => s.group === group),
     (s) => s.id
   );
 
-/** Three groups of four, with hops inside groups and one between groups. */
 const crowded = mapOf(
   [
     ...Arr.map(["a1", "a2", "a3", "a4"], (id) => structure(id, "a")),
@@ -125,10 +120,6 @@ const crowded = mapOf(
   [hop("a1", "a2"), hop("a2", "b1"), hop("b1", "b2"), hop("c1", "a4")]
 );
 
-/**
- * Groups a, b, c and d, listed in that order, with structures a1, a2 and so
- * on up to `size` in each, and `hops` between them.
- */
 const fourGroupsOf = (size: number, hops: ReadonlyArray<Hop>) =>
   mapOf(
     Arr.flatMap(["a", "b", "c", "d"], (group) =>
@@ -137,11 +128,6 @@ const fourGroupsOf = (size: number, hops: ReadonlyArray<Hop>) =>
     hops
   );
 
-/**
- * Seven groups of four linked in a chain, with a few hops across it, and a
- * two-member group "pair" whose members each have a hop to the same-numbered
- * structure of `target`. `extra` adds hops.
- */
 const chainWithPair = (target: string, extra: ReadonlyArray<Hop> = []) => {
   const names = ["a", "b", "c", "d", "e", "f", "g"];
 
@@ -170,14 +156,12 @@ const chainWithPair = (target: string, extra: ReadonlyArray<Hop> = []) => {
   );
 };
 
-/** The gap between two zones' bounding boxes on the ground. */
 const zoneGap = (a: Placement, b: Placement) =>
   Math.hypot(
     Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w)),
     Math.max(0, b.y - (a.y + a.d), a.y - (b.y + b.d))
   );
 
-/** Asserts that no other group's zone is nearer `group`'s than `target`'s. */
 const assertNextTo = (
   { data, layout }: { readonly data: MapData; readonly layout: Layout },
   group: string,
@@ -267,10 +251,6 @@ describe("placement", () => {
         work[kind] += 1;
       });
 
-      // Measured 11985 slot tests and no drawings, since a drawing budget of
-      // 12 shared by 40 groups leaves each none. The slot ceiling is about 1.7
-      // times the measured count, so a search twice as wide fails it. The
-      // drawing ceiling is the budget itself.
       assert.isAtMost(work.slot, 20_000);
       assert.isAtMost(work.drawing, 12);
       assert.lengthOf(Rec.keys(layout.structures), 40);
@@ -341,8 +321,6 @@ describe("placement", () => {
     "counts a two-member group's hops to a saved group's new member",
     () =>
       Effect.sync(() => {
-        // b3 is new in this run, so it has no placement when the pair is
-        // placed. Its three hops still make b the pair's busiest zone.
         const data = mapOf(
           [
             ...Arr.map(["a1", "a2"], (id) => structure(id, "a")),
@@ -373,8 +351,6 @@ describe("placement", () => {
     "puts a two-member group next to another that moves to its own target",
     () =>
       Effect.sync(() => {
-        // a's busiest zone is b, a new pair. b's is c, a saved group. The
-        // saved groups d and e stand where the group grid first puts b.
         const data = mapOf(
           [
             ...Arr.map(["c1", "c2"], (id) => structure(id, "c")),
@@ -474,9 +450,6 @@ describe("placement", () => {
           work[kind] += 1;
         });
 
-        // Measured 4880 slot tests and no drawings: 4800 spots beside the
-        // target zones scored, and 80 tested for fit. The ceilings are those
-        // of the 40 one-member groups test above.
         assert.isAtMost(work.slot, 20_000);
         assert.isAtMost(work.drawing, 12);
         assert.lengthOf(Rec.keys(layout.structures), 40);
@@ -506,14 +479,10 @@ describe("placement", () => {
           }
         );
 
-        // Measured 868 slot tests. Trying every spot along the zone's 2,000
-        // unit sides scored 32,148.
         assert.isAtMost(work.slot, 2000);
         assert.strictEqual(work.drawing, 0);
         assertNextTo({ data, layout }, "pair", "wide");
 
-        // Drawing a map this wide takes more memory than a test has, so only
-        // the layout-wide checks run.
         assert.deepStrictEqual(layoutWideProblems(data, layout), []);
       })
   );
@@ -535,8 +504,6 @@ describe("placement", () => {
       Effect.gen(function* () {
         const { data, layout } = yield* placedFixture("update-pipeline");
 
-        // Earlier chapters show h-merge faded, with no label to warn about.
-        // The last chapter plays nothing, so it labels every hop.
         assert.deepStrictEqual(
           Arr.map(layoutProblems(data, layout), ({ message }) => message),
           [hiddenLabel("h-merge", "c-whole")]
@@ -661,8 +628,6 @@ describe("placement", () => {
     Effect.sync(() => {
       const { layout } = placeStructures(crowded, layoutOf());
 
-      // A zone reaches 1 unit past its members, and 2 units of clear ground
-      // run between zones: 1 from each side.
       for (const group of ["a", "b", "c"]) {
         const zone = grow(zoneOf(layout, idsIn(crowded, group)), 2);
 
@@ -686,9 +651,6 @@ describe("placement", () => {
       const { layout } = placeStructures(data, layoutOf({ a1: at(0, 0) }));
       const b1 = placementOf(layout, "b1");
 
-      // Two zones, each 1 unit past its member, with 2 units between them,
-      // leave at least 4 units between the footprints. Next to means no more
-      // than one more structure's width beyond that.
       const apart = Math.max(
         b1.x - 2,
         -(b1.x + b1.w),
@@ -819,8 +781,6 @@ describe("placement", () => {
     "puts a structure whose only hops go to the other of two zones on the side facing it",
     () =>
       Effect.sync(() => {
-        // a5 is listed last, so a block in data.mjs order puts it on the
-        // far side of a's block from b.
         const data = mapOf(
           [
             ...Arr.map(["a1", "a2", "a3", "a4", "a5"], (id) =>
@@ -843,7 +803,6 @@ describe("placement", () => {
         const other = zoneOf(layout, idsIn(data, "b"));
         const spot = placementOf(layout, "a5");
 
-        // The side facing b is the row or column of a's zone nearest it.
         const facing = Arr.filter(
           [
             other.x >= own.x + own.w && spot.x + spot.w === own.x + own.w,
@@ -863,7 +822,6 @@ describe("placement", () => {
     "puts a one-member group next to the zone it has the most hops with",
     () =>
       Effect.sync(() => {
-        // lone has one hop to a and three to d, which groups lists last.
         const data = mapOf(
           [
             ...Arr.map(["a1", "a2", "a3"], (id) => structure(id, "a")),
@@ -887,8 +845,6 @@ describe("placement", () => {
         const lone = placementOf(layout, "lone");
         const busiest = zoneOf(layout, idsIn(data, "d"));
 
-        // Next to: no other zone nearer, and no structure of another group
-        // in the ground between the two.
         const zones = Arr.map(["a", "b", "c", "d"], (group) => ({
           gap: gap(lone, zoneOf(layout, idsIn(data, group))),
           group,
@@ -919,8 +875,6 @@ describe("placement", () => {
     "counts every hop to a structure, when a one-member group picks its side",
     () =>
       Effect.sync(() => {
-        // lone has three hops to d1 and one each to a2 and a3, so d is the
-        // zone it has the most hops with, though a has more structures.
         const data = mapOf(
           [
             ...Arr.map(["a1", "a2", "a3"], (id) => structure(id, "a")),
@@ -1030,7 +984,6 @@ describe("layout checks", () => {
 
   it.effect("warns when a name tag is drawn on another box", () =>
     Effect.sync(() => {
-      // b sits right in front of a's front corner, where a's tag hangs.
       const data = mapOf([structure("a"), structure("b")]);
 
       const problems = layoutProblems(
@@ -1057,8 +1010,6 @@ describe("layout checks", () => {
       Effect.sync(() => {
         const longName = "A very long structure name indeed";
 
-        // Two units along x puts b up and to the right of a's front corner.
-        // Four units back along both axes, b only reaches a's tag when tall.
         const cases = [
           ["a short name", structure("a", "main", "A"), "box", at(2, 0), false],
           [

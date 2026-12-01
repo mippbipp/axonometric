@@ -40,8 +40,6 @@ import {
   unwrap,
 } from "./review-helpers.ts";
 
-// Seam 3: the pure functions behind hop and flow proposals, with plain data.
-
 const at = "2026-11-01T09:00:00.000Z";
 
 const structure = (
@@ -122,7 +120,6 @@ const withFlows = (
   flows: Arr.map(flows, ([id, change]) => ({ change, id })),
 });
 
-/** Why a check refused, as text; fails the test when it did not refuse. */
 const refusalText = (result: Result.Result<unknown, string>): string => {
   assert.isTrue(Result.isFailure(result), "expected a refusal");
 
@@ -132,7 +129,6 @@ const refusalText = (result: Result.Result<unknown, string>): string => {
   });
 };
 
-/** `proposals` with every batch committed. */
 const committedAll = (proposals: Proposals): Proposals => ({
   ...proposals,
   batches: Arr.map(proposals.batches ?? [], (batch) => ({
@@ -162,7 +158,6 @@ const touchedHops = (
     onSome: ({ hops }) => hops,
   });
 
-/** The hops the first chapter plays in the proposed map. */
 const playedFirst = (
   shown: ReturnType<typeof shownWith>
 ): ReadonlyArray<string> =>
@@ -192,14 +187,12 @@ const flowItem = (id: string, change: FlowChange): BatchItem => ({
   kind: "flow",
 });
 
-/** The first hop proposal's add, or nothing. */
 const addedHop = (proposals: Proposals) => {
   const change = proposals.hops?.[0]?.change;
 
   return change?.action === "add" ? change : undefined;
 };
 
-/** The first flow proposal's change. */
 const firstFlow = (proposals: Proposals) => proposals.flows?.[0]?.change;
 
 const hopsOfFlowChange = (change: FlowChange | undefined) =>
@@ -265,7 +258,6 @@ const withNewHop = (id: string): MapData => ({
   hops: [...data.hops, { from: "a", id, label: "skips b", to: "c" }],
 });
 
-/** `addHop` (or `change`) frozen with `verdict` given on it. */
 const frozenHopWith = (verdict: Verdict, change: HopChange = addHop) => {
   const batch = unwrap(
     freezeOpen({ at, proposals: withHops(["p1", change]) })
@@ -1226,7 +1218,6 @@ describe("a hop or flow accepted under another id, as the page follows it", () =
   it("reads the renames of committed batches, by entity", () => {
     const both: Proposals = {
       ...withHops(["h1", addHop]),
-      // A new structure with the same provisional id as the new hop.
       flows: [
         {
           change: {
@@ -1276,7 +1267,6 @@ describe("a hop or flow accepted under another id, as the page follows it", () =
 
     const open = committedRenames(judged);
 
-    // Nothing is committed yet.
     assert.strictEqual(open.hop.size, 0);
 
     const renames = committedRenames(committedAll(judged));

@@ -27,7 +27,6 @@ const placements = {
   c: at(10, 6, { d: 4, w: 1 }),
 };
 
-/** The positions an alignment sets, by structure id. */
 const positions = (moves: ReturnType<typeof alignMoves>) =>
   Rec.fromEntries(
     Arr.map(moves, (move) => [move.target.id, move.position] as const)
@@ -42,7 +41,6 @@ describe("aligning structures", () => {
   });
 
   it("right puts every right edge on the largest right edge", () => {
-    // c ends at 11, so a (w 2) starts at 9 and b (w 3) at 8.
     assert.deepStrictEqual(
       positions(alignMoves({ how: "right", ids: ["a", "b", "c"], placements })),
       { a: { x: 9, y: 0 }, b: { x: 8, y: 3 } }
@@ -57,7 +55,6 @@ describe("aligning structures", () => {
   });
 
   it("bottom puts every bottom edge on the largest bottom edge", () => {
-    // c ends at 10 along y.
     assert.deepStrictEqual(
       positions(
         alignMoves({ how: "bottom", ids: ["a", "b", "c"], placements })
@@ -67,8 +64,6 @@ describe("aligning structures", () => {
   });
 
   it("centre-x puts every centre on the middle of the selection's x extent", () => {
-    // The extent is 0 to 11, so the middle is 5.5. a (w 2) starts at 4.5,
-    // b (w 3) at 4 and c (w 1) at 5.
     assert.deepStrictEqual(
       positions(
         alignMoves({ how: "centre-x", ids: ["a", "b", "c"], placements })
@@ -78,8 +73,6 @@ describe("aligning structures", () => {
   });
 
   it("centre-y puts every centre on the middle of the selection's y extent", () => {
-    // The extent is 0 to 10, so the middle is 5. a (d 2) starts at 4,
-    // b (d 1) at 4.5 and c (d 4) at 3.
     assert.deepStrictEqual(
       positions(
         alignMoves({ how: "centre-y", ids: ["a", "b", "c"], placements })
@@ -89,8 +82,6 @@ describe("aligning structures", () => {
   });
 
   it("lands on half units when the middle falls between them", () => {
-    // Extent 0 to 5, middle 2.5. A 2-wide box would start at 1.5, a 1-wide
-    // one at 2.
     const moves = alignMoves({
       how: "centre-x",
       ids: ["p", "q"],
@@ -119,8 +110,6 @@ describe("distributing structures", () => {
   };
 
   it("keeps the first and last in place and equalises the gaps along x", () => {
-    // The extent is 0 to 22; the widths total 2 + 2 + 4 + 2 = 10, so the
-    // three gaps are 4 each: b at 6, c at 12.
     assert.deepStrictEqual(
       positions(
         distributeMoves({
@@ -134,8 +123,6 @@ describe("distributing structures", () => {
   });
 
   it("equalises the gaps along y by the footprint depth", () => {
-    // Sorted by y: a (0, d 2), c (2, d 1), b (4, d 2). The extent is 0 to 6
-    // and the depths total 5, so the gaps are 0.5: c at 2.5.
     assert.deepStrictEqual(
       positions(
         distributeMoves({ axis: "y", ids: ["a", "b", "c"], placements: row })
@@ -158,9 +145,6 @@ describe("distributing structures", () => {
   });
 
   it("rounds a gap that falls between half units to the nearest half unit", () => {
-    // Extent 0 to 7, widths total 6, two gaps of 0.5: no rounding needed.
-    // Extent 0 to 8 gives gaps of 1. Extent 0 to 7.5 gives 0.75, so the
-    // middle box starts at 2.75, which rounds to 3.
     const moves = distributeMoves({
       axis: "x",
       ids: ["p", "q", "r"],
@@ -193,7 +177,6 @@ describe("selecting with a box", () => {
   const spread = { a: at(0, 0), b: at(4, 0), c: at(8, 0), d: at(0, 4) };
   const everyone = ["a", "b", "c", "d"];
 
-  /** The structures a box between two ground points touches. */
   const touched = (
     from: Point,
     to: Point,
@@ -201,7 +184,6 @@ describe("selecting with a box", () => {
   ) => structuresInBox({ box: { from, to }, ids, placements: spread });
 
   it("picks every structure whose footprint the box overlaps", () => {
-    // The box reaches x 1 to 5, so it overlaps a (0 to 2) and b (4 to 6).
     assert.deepStrictEqual(touched({ x: 1, y: 0.5 }, { x: 5, y: 1.5 }), [
       "a",
       "b",

@@ -11,7 +11,6 @@ import { crossesPolygon, rectCorners } from "./screen-geometry.ts";
 
 const placement = { d: 2, w: 2, x: 0, y: 0 };
 
-/** A chip's box just inside the first corner of the footprint in `view`. */
 const chipAt = (view: View) => {
   const [corner] = groundOutline(placement, groundProjections[view]);
   const { sx, sy } = corner ?? { sx: 0, sy: 0 };
@@ -56,7 +55,6 @@ describe("the cross through a deleted structure", () => {
 
     const [a, b, c, d] = groundOutline(placement, groundProjections.plan);
 
-    // Each piece runs from one corner to the opposite one.
     assert.sameDeepMembers(
       Arr.map(pieces, ({ end, start }) => [start, end]),
       [

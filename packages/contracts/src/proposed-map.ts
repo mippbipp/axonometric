@@ -7,7 +7,6 @@ import { applyOrder, specOf } from "./review-kinds.ts";
 import type { Mark, Touches } from "./review-kinds.ts";
 import { batchesOf, openItems } from "./review.ts";
 
-/** The two parts of a map that proposals change. */
 export interface Mappable {
   readonly data: MapState["data"];
   readonly layout: MapState["layout"];
@@ -73,7 +72,6 @@ export const marked: {
     shown: Pick<ProposedMap, "marks">,
     query: MarkQuery | string
   ): ReadonlySet<string> => {
-    // A bare name asks for every mark of that name, wherever it shows.
     const asked: MarkQuery = Predicate.isString(query)
       ? { name: query }
       : query;
@@ -160,7 +158,6 @@ export const layoutUnderProposals = ({
   readonly proposals: Proposals;
 }) =>
   proposedMap({
-    state: { data, layout },
-    // The open layout changes are what the caller checks, so they stay out.
     proposals: { ...proposals, layout: [] },
+    state: { data, layout },
   }).state.layout;

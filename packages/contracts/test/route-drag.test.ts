@@ -13,7 +13,6 @@ const ends = { from, to };
 
 const p = (x: number, y: number): GridPoint => ({ x, y });
 
-/** Out of A's +x face, round a detour below, into B's -x face. */
 const detour = [p(2, 1), p(3, 1), p(3, 5), p(7, 5), p(7, 1), p(8, 1)];
 
 const drag = (
@@ -33,7 +32,6 @@ const dragBetween = (
     segment: drags[1],
   });
 
-/** Every segment of the detour with offsets either side, in and out of range. */
 const allDrags: ReadonlyArray<readonly [number, number]> = Arr.flatMap(
   [0, 1, 2, 3, 4],
   (segment) =>
@@ -95,7 +93,6 @@ describe("dragging a segment", () => {
   });
 
   it("keeps the leg out of a box at least half a unit long", () => {
-    // Pulling the first vertical leg left would send the route back through A.
     assert.deepStrictEqual(drag(detour, 1, -2), [
       p(2, 1),
       p(2.5, 1),
@@ -136,7 +133,6 @@ describe("dragging a segment", () => {
   });
 
   it("jogs the end of a first segment that is dragged past its edge", () => {
-    // Segment 0 leaves A along x; dragging it down lengthens the leg after it.
     const route = [p(2, 1), p(3, 1), p(3, 5), p(8, 5)];
     const tall: Placement = { d: 2, w: 2, x: 8, y: 4 };
 

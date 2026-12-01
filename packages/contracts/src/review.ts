@@ -50,7 +50,6 @@ import type { AcceptedItem, RejectedItem } from "./revisions.ts";
 
 type Listed = Proposals;
 
-/** A batch no commit has closed yet. */
 const isOpenBatch = (batch: Batch) => batch.committed === undefined;
 
 /** The batches `proposals` holds, in number order. */
@@ -130,11 +129,6 @@ export const frozenRefusal: {
 // oxlint-disable-next-line effecttsgo/global-json -- a map key built from layout changes, never decoded
 const keyOf = (change: LayoutChange) => JSON.stringify(change);
 
-/**
- * Why layout changes `after` can't act on a structure the engineer proposed.
- * Such a structure moves with its proposal: an open one when it is dragged,
- * and a frozen one not until the agent commits.
- */
 const proposedStructureRefusal = (
   proposals: Proposals,
   after: ReadonlyArray<LayoutChange>
@@ -243,7 +237,6 @@ export const checkOpenItems: {
 } = dual(
   2,
   (data: MapData, proposals: Proposals): ReadonlyArray<MapProblem> => {
-    // A hop the engineer drew is known to the notes that follow.
     const drawn = addedHopIds([
       ...openHopChanges(proposals),
       ...frozenHopChanges(proposals),
@@ -273,7 +266,6 @@ export const checkOpenItems: {
   }
 );
 
-/** The result of freezing the open items. */
 export interface FreezeResult {
   readonly batch: Batch;
   readonly proposals: Proposals;
@@ -315,7 +307,6 @@ export const freezeOpen = ({
     verdicts: {},
   };
 
-  // A list left out stays out: a batch without one has the caller's set.
   const batch: Batch = Arr.reduce(entities, frozen, (so, entity) => {
     const ids = known?.[entity];
 
@@ -339,7 +330,6 @@ export const freezeOpen = ({
 
 const sameItem = Schema.toEquivalence(BatchItemSchema);
 
-/** The items still waiting on the agent: open, or in a batch with no commit. */
 const waitingItems = (proposals: Proposals): ReadonlyArray<Waiting> => [
   ...Arr.map(openItems(proposals), (item): Waiting => ({
     batch: undefined,
@@ -551,7 +541,6 @@ export const reopenItem = ({
     return Result.fail(refusedText.value);
   }
 
-  // A kind with no text of its own leaves nothing for `text` to edit.
   if (text !== undefined && Option.isNone(spec.text(item))) {
     return Result.fail(`A ${spec.name(item)} has no text to edit.`);
   }
@@ -562,17 +551,14 @@ export const reopenItem = ({
     data,
     hops,
     layout: applyLayoutChanges(layout, proposals.layout),
-    structureIds: known,
-    // The items waiting are judged together, as a batch is.
     siblings: [...openItems(dismissed.success), reopened],
+    structureIds: known,
   });
 
   if (Option.isSome(broken)) {
     return Result.fail(broken.value);
   }
 
-  // The map the item lands on: as proposed, without the rejected item it
-  // replaces, which has left the page. The same checks a fresh proposal runs.
   const unfit = Option.flatMap(Option.fromNullishOr(data), (map) =>
     spec.fits === undefined
       ? Option.none()
@@ -600,7 +586,6 @@ export const reopenItem = ({
   );
 };
 
-/** `data` with every open and frozen item of `proposals` applied. */
 const proposedData = (data: MapData, proposals: Proposals): MapData => {
   const waiting: ReadonlyArray<Batch> = Arr.filter(
     batchesOf(proposals),
@@ -617,7 +602,6 @@ const proposedData = (data: MapData, proposals: Proposals): MapData => {
   ).data;
 };
 
-/** Why open item `id` can't be found among the open items. */
 const noOpenItem = (proposals: Listed, id: string) =>
   Option.getOrElse(
     frozenRefusal(proposals, id),
@@ -625,17 +609,12 @@ const noOpenItem = (proposals: Listed, id: string) =>
       `No open note, suggestion, answer or question has the id "${id}". It may have been discarded already.`
   );
 
-/** The open item `id`, if there is one. */
 const openItemNamed = (proposals: Listed, id: string) =>
   Arr.findFirst(
     openItems(proposals),
     (item) => item.id === id && item.kind !== "layout"
   );
 
-/**
- * `proposals` with the open item `item` replaced by `next`, or with `next`
- * left out to drop it, in the same place among its kind's items.
- */
 const rewriteOpen = (
   proposals: Proposals,
   item: BatchItem,
@@ -715,8 +694,6 @@ export const discardProposal = ({
   const spec = specOf(found.value);
   const settled = spec.discarded?.(dropped, found.value) ?? dropped;
 
-  // What only makes sense with the item goes with it: the structures a new
-  // group took in go back where they were.
   const dependents = spec.dependents?.(found.value, proposals) ?? [];
 
   const withoutDependent = (held: Proposals, dependent: string): Proposals => {
@@ -730,7 +707,6 @@ export const discardProposal = ({
   return Result.succeed(Arr.reduce(dependents, settled, withoutDependent));
 };
 
-/** What the agent can say about the items still without a verdict. */
 export const withoutVerdict = (batch: Batch): ReadonlyArray<BatchItem> =>
   Arr.filter(batch.items, ({ id }) => !Rec.has(batch.verdicts, id));
 
@@ -860,7 +836,6 @@ export const breakageOf = ({
 }): Option.Option<string> =>
   specOf(item).breakage(item, { data, hops, layout, siblings, structureIds });
 
-/** What committing a batch makes. */
 export interface Committing {
   readonly accepted: ReadonlyArray<AcceptedItem>;
   readonly batch: Batch;
@@ -933,8 +908,6 @@ export const commitBatch = ({
     })
   );
 
-  // A structure the agent accepted under another id: items that point at the
-  // provisional one now point at the final one.
   const renames = renamesOf(
     Arr.flatMap(verdicts, ({ item, verdict }) =>
       specOf(item).renames(item, verdict)
@@ -985,8 +958,6 @@ export const commitBatch = ({
         ? Arr.map(items, (one) => specOf(one).retargeted(one, renames))
         : items;
 
-    // Batches that still wait, and the open items, point at the id the
-    // agent gave the structure, so the page follows it.
     const batches = Arr.map(proposals.batches ?? [], (other) => {
       if (other.number === batch.number) {
         return {
@@ -1058,7 +1029,6 @@ export const commitMessage = (batch: Batch): string => {
   return `Review of batch ${batch.number}: ${count("accepted")} accepted, ${count("changed")} changed, ${count("rejected")} rejected`;
 };
 
-/** Where an item is in its life. */
 export type ItemStatus =
   | { readonly state: "open" }
   | { readonly batch: number; readonly state: "frozen" }
@@ -1069,7 +1039,6 @@ export type ItemStatus =
       readonly verdict: Verdict;
     };
 
-/** One item with its status, as the page lists it. */
 export interface ReviewEntry {
   readonly item: BatchItem;
   readonly status: ItemStatus;
@@ -1164,7 +1133,6 @@ export const fullNames = (names: PartialNames): Names => ({
   structure: names.structure,
 });
 
-/** One line that says what an item is. */
 const summaryLine: {
   (names: PartialNames): (item: BatchItem) => string;
   (item: BatchItem, names: PartialNames): string;
@@ -1172,7 +1140,6 @@ const summaryLine: {
   specOf(item).summary(item, fullNames(names))
 );
 
-/** The section an item is listed in. */
 export const sectionOf = (item: BatchItem): Section => specOf(item).section;
 
 /**

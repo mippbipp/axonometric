@@ -9,10 +9,8 @@ import { grown, outsideHoles } from "./strike.ts";
 /** How much room an editing outline keeps from text, in screen units. */
 export const outlineClearance = 3;
 
-/** The shortest piece of an outline worth drawing, in screen units. */
 const minOutlinePiece = 3;
 
-/** The smallest rect holding `points`. */
 const boundsOf = (points: ReadonlyArray<ScreenPoint>): ScreenRect => ({
   bottom: Math.max(...Arr.map(points, ({ sy }) => sy)),
   left: Math.min(...Arr.map(points, ({ sx }) => sx)),

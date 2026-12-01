@@ -18,10 +18,6 @@ import type {
 import { fixture } from "./fixture-maps.ts";
 import { idsOf, inMemoryPage } from "./in-memory-page.ts";
 
-// The review map has engineer, page, server, proposals, pull-request and
-// upstream at 0,0, 4,0, 8,0, 8,6, 12,6 and 18,0.
-
-/** The review map, served with nothing pending. */
 const servedReview = fixture("review").pipe(
   Effect.map(({ data, layout }) =>
     inMemoryPage({ data, layout, system: "review" })
@@ -45,7 +41,6 @@ const nudge = (ids: ReadonlyArray<string>, delta: GridPoint): PendingEdit => ({
 
 const apply = (edit: PendingEdit) => ({ _tag: "Apply", edit }) as const;
 
-/** The moves a one-change list holds, as `id -> position`. */
 const movesOf = (layout: ReadonlyArray<LayoutChange>) => {
   const [change, ...rest] = layout;
 
@@ -166,7 +161,6 @@ describe("pending changes on a served page", () => {
       Effect.gen(function* () {
         const page = yield* servedReview;
 
-        // Engineer and page already share their top edge.
         const refusal = page.dispatch(
           apply(align("top", ["engineer", "page"]))
         );
@@ -273,7 +267,6 @@ describe("pending changes on a served page", () => {
         assert.deepStrictEqual(savedOf(page), [...mine, over]);
         assert.isTrue(page.view().canUndo);
 
-        // The next undo takes back the earlier edit, of the server.
         page.dispatch({ _tag: "Undo" });
         page.settle();
 
@@ -349,7 +342,6 @@ describe("pending changes on a served page", () => {
 
         page.dispatch(apply(nudge(["upstream"], { x: 0, y: 4 })));
 
-        // Another writer gets in before the page's write is sent.
         page.server.writeLayout([
           {
             by: "engineer",
@@ -546,7 +538,6 @@ describe("pending changes with writes in flight", () => {
       Effect.gen(function* () {
         const { data, layout: saved } = yield* fixture("review");
 
-        // h-store takes a detour right of the server and the proposals.
         const layout: Layout = {
           ...saved,
           routes: {
@@ -591,7 +582,6 @@ describe("pending changes with writes in flight", () => {
       Effect.gen(function* () {
         const { data, layout: saved } = yield* fixture("review");
 
-        // h-store takes a detour right of the server and the proposals.
         const layout: Layout = {
           ...saved,
           routes: {
@@ -682,10 +672,8 @@ describe("pending changes with writes in flight", () => {
   );
 });
 
-/** A placement in the review map, as `{ x, y, w, d }` with a 2 by 2 footprint. */
 const square = (x: number, y: number) => ({ d: 2, w: 2, x, y });
 
-/** The saved list as `kind by structure-or-hop`, for comparing who holds what. */
 const holders = (changes: ReadonlyArray<LayoutChange>) =>
   Arr.map(
     changes,

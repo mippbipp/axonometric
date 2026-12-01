@@ -14,7 +14,6 @@ import { sceneFactsOf } from "./scene-facts.ts";
 import type { Scene } from "./scene.ts";
 import { grown, outsideHoles } from "./strike.ts";
 
-/** The id the preview's probe hop is routed under; no real hop has it. */
 const probeId = "__hop-preview__";
 
 /**

@@ -43,18 +43,8 @@ export interface HopRoute {
   readonly tooLong: boolean;
 }
 
-/**
- * The longest a route may be, in grid units, for ends `distance` apart along
- * the axes: half as long again, plus one unit. The unit is the slack two
- * half-unit face stubs need when a route leaves or enters at a corner, the
- * most any route between footprints at least a half unit apart overshoots
- * `1.5 * distance` by. Footprints that touch can need more, because both
- * ends' stubs must clear the shared edge; placement keeps a gap, and `check`
- * warns when a hand-placed layout makes such a route long.
- */
 const routeCap = (distance: number) => 1.5 * distance + 1;
 
-/** A route's length in grid units, and the distance between its ends. */
 export const routeLength = (points: ReadonlyArray<GridPoint>) => {
   const legs = Arr.reduce(
     points,
@@ -82,57 +72,25 @@ export const routeLength = (points: ReadonlyArray<GridPoint>) => {
   };
 };
 
-/** The router works in half units, so every grid value is a whole number. */
 const scale = 2;
 
-/**
- * How far past every footprint and zone the router may go, in half units.
- */
 const margin = 4;
 
 const stepCost = 1;
 
-/**
- * Each bend costs as much as this many half-unit steps: 120 grid units. It
- * must outweigh the extra length of any detour on a map, so a route adds a
- * bend only to get around a box or out of a name tag, and never turns into
- * a staircase to stay inside its area.
- */
 const bendCost = 240;
 
-/**
- * Each bend costs this many half-unit steps more for every grid unit of
- * screen distance it sits outside its route's area (see `routeArea`). It
- * must outweigh a few grid units of extra length, so of routes with the
- * same bends one inside the area wins, but stay well below `bendCost`, so
- * it never buys an extra bend.
- */
 const bendStrayCost = 60;
 
-/**
- * Each bend costs this many half-unit steps more for the square of its
- * screen distance, in grid units, from the line between its two boxes'
- * screen centres. Squared, a far bend outweighs two near ones, so between
- * boxes one above the other a balanced Z beats a lopsided one; small, it
- * only chooses among routes `bendStrayCost` already ranks equal.
- */
 const bendLineCost = 4;
 
-/** How far past its two boxes' silhouettes a route's area reaches, in grid units. */
 const areaMargin = 1.5;
 
-/** One end of a hop, as `routeArea` needs it. */
 interface AreaEnd {
   readonly placement: Placement;
   readonly shape: Shape;
 }
 
-/**
- * The area on screen a hop's route should stay within: the bounding box of
- * its two structures' drawn silhouettes, to their iso heights, widened by
- * `areaMargin` grid units on each side. It's what the reader sees the hop
- * join.
- */
 const routeArea: {
   (to: AreaEnd): (from: AreaEnd) => ScreenRect;
   (from: AreaEnd, to: AreaEnd): ScreenRect;
@@ -146,7 +104,6 @@ const routeArea: {
   )
 );
 
-/** How far a screen point sits outside an area, in grid units. */
 const outsideArea: {
   (point: ScreenPoint): (area: ScreenRect) => number;
   (area: ScreenRect, point: ScreenPoint): number;
@@ -158,122 +115,39 @@ const outsideArea: {
     gridOnScreen
 );
 
-/**
- * Running alongside the route of a hop that shares a structure with this
- * one costs this much more per step. Such hops form a bundle, which the
- * scene draws as parallel lines, so sharing a trunk is cheap.
- */
 const sharedStepCost = 1;
 
-/**
- * Running alongside or touching the route of a hop that shares no
- * structure with this one, per step. A short detour beats it, an extra
- * bend doesn't.
- */
 const strangerStepCost = 20;
 
-/**
- * Passing through a point a hop between the same two structures already
- * uses. Steps they use can't be shared at all.
- */
 const pairPointCost = 8;
 
-/**
- * What leaving or entering a box by an edge costs, on top of the route. An
- * edge facing the other end straight on costs nothing.
- */
 const edgeCosts = {
-  /**
-   * The other of two facing edges, when the other end lies beyond both: a
-   * little, so the more direct one wins a tie.
-   */
   facingAside: 2,
-  /**
-   * An edge facing away, a side edge. It must outweigh two bends, the
-   * detour round to a facing edge, so a route takes it only when every
-   * facing edge is blocked or full.
-   */
   facingAway: 600,
-  /**
-   * An edge facing away that is the far side of a facing edge, the back
-   * edge: a little more than a side edge, so a full facing edge spills to
-   * the sides first, then the back.
-   */
   facingBack: 100,
-  /**
-   * Taking an edge with no room left for another end at the spacing the
-   * scene needs. It must outweigh `facingAway` and `facingBack`, so an end
-   * leaves a full facing edge for a side edge, then the back edge, and
-   * never crowds into a full one.
-   */
   full: 800,
-  /**
-   * An end on a back edge (-x or -y), which the Iso view hides behind the
-   * box itself. It only breaks ties between edges the facing, side, back
-   * order already allows, so it stays well under the gap between those.
-   */
   hidden: 40,
-  /**
-   * Each end already on an edge, so ends spread over the facing edges
-   * before one fills and a later end has to take another.
-   */
   perEnd: 6,
 } as const;
 
-/**
- * Entering a box by a back edge (-x or -y) costs this much more, because the
- * box is drawn over the arrowhead there.
- */
 const backEndCost = 16;
 
-/**
- * Crossing the route of another hop that starts or ends at one of this
- * hop's structures costs as much as this many half-unit steps, so hops from
- * one structure fan out instead of crossing.
- */
 const siblingCrossCost = 40;
 
-/**
- * Each half-unit step inside the zone of a group neither end belongs to.
- * Far less than running under a box, so a route crosses a zone rather than
- * a box.
- */
 const zoneStepCost = 100;
 
-/**
- * Each step that lies on a zone's outline. Like a name tag, it must outweigh
- * any detour, so a route lies on a zone's outline only when nothing else
- * gets through; crossing the outline at a right angle costs nothing.
- */
 const zoneLineCost = 1e4;
 
-/**
- * Each step onto a box's corner. A route through a corner reads as part of
- * the box's outline, so it costs as much as a name tag.
- */
 const cornerCost = 1e4;
 
-/** Each half unit a route's end sits from the middle of its edge. */
 const offCentreCost = 0.25;
 
-/**
- * Each half-unit step under a box. It must outweigh every other cost a
- * clear route can add up on a map, bends and detours included, so a route
- * runs under a box only when no clear route exists.
- */
 const crossCost = 1e6;
 
-/**
- * Each step through a name tag. It must outweigh any detour, bends
- * included, so a route crosses a tag only when nothing goes round; and stay
- * far below `crossCost`, so it crosses a tag rather than run under a box.
- */
 const tagCost = 1e4;
 
-/** How far a route's first and last legs run straight out, in half units. */
 const stubLengths = [2, 1] as const;
 
-/** Room kept around a name tag, in screen units. */
 const tagMargin = 3;
 
 interface Box {
@@ -305,10 +179,6 @@ const toBox = (
   y1: (placement.y + placement.d) * scale,
 });
 
-/**
- * Whether the step between two neighbouring half-unit points runs under or
- * along `box`: its midpoint is inside the footprint or on its edge.
- */
 const stepTouches = (
   box: Box,
   a: { readonly x: number; readonly y: number },
@@ -320,7 +190,6 @@ const stepTouches = (
   return mx >= box.x0 && mx <= box.x1 && my >= box.y0 && my <= box.y1;
 };
 
-/** Every half-unit step along a polyline in half units. */
 const stepsAlong = (points: ReadonlyArray<{ x: number; y: number }>) =>
   Arr.flatMap(points, (start, index) => {
     const end = points[index + 1];
@@ -348,7 +217,6 @@ const toHalfUnits = (point: GridPoint) => ({
   y: point.y * scale,
 });
 
-/** The structures other than `ends` that a route in half units touches. */
 const crossesOf = (
   boxes: ReadonlyArray<Box>,
   ends: ReadonlySet<string>,
@@ -372,10 +240,6 @@ interface Queued {
 const queuedFirst = (a: Queued, b: Queued) =>
   a.f < b.f || (a.f === b.f && a.seq < b.seq);
 
-/**
- * A binary min-heap of search states, cheapest first. Ties go to the state
- * pushed first, so the search is deterministic.
- */
 const makeQueue = () => {
   const items: Array<Queued> = [];
   let seq = 0;
@@ -444,11 +308,6 @@ const makeQueue = () => {
   return { pop, push, size: () => items.length };
 };
 
-/**
- * The four directions on the ground, as numbers so they key arrays and the
- * search's states: along +x, +y, -x and -y. Opposite directions are two
- * apart, and the axis is the number's parity (even along x, odd along y).
- */
 const plusX = 0;
 
 const plusY = 1;
@@ -461,41 +320,28 @@ const dx = [1, 0, -1, 0] as const;
 
 const dy = [0, 1, 0, -1] as const;
 
-/** The heading of a route's first point, which has no direction yet. */
 const noDirection = 4;
 
-/** How many headings a search state can have, `noDirection` included. */
 const directions = 5;
 
 const opposite = (direction: number) => (direction + 2) % 4;
 
-/** Whether a direction runs along x. */
 const alongXAxis = (direction: number) => direction % 2 === 0;
 
-/** The router's grid: every half-unit point in the routed area. */
 interface Grid {
   readonly boxes: ReadonlyArray<Box>;
-  /** The points on a box's corner, by point index. */
   readonly corners: ReadonlySet<number>;
   readonly height: number;
-  /** Like `touches`, for steps whose line on screen crosses a name tag. */
   readonly inTags: ReadonlyArray<ReadonlyArray<number> | undefined>;
-  /** Like `touches`, for steps inside a zone, keyed the same way. */
   readonly inZones: ReadonlyArray<ReadonlyArray<number> | undefined>;
   readonly left: number;
-  /** Like `touches`, for steps that lie on a zone's outline. */
   readonly onZoneLines: ReadonlyArray<ReadonlyArray<number> | undefined>;
   readonly top: number;
-  /**
-   * For each point and each of +x and +y, the indexes of the boxes the step
-   * from that point touches, or `undefined` for none.
-   */
   readonly touches: ReadonlyArray<ReadonlyArray<number> | undefined>;
   readonly width: number;
   readonly zones: ReadonlyArray<Box>;
 }
 
-/** Adds `value` to the list at `index`. */
 const push = (
   lists: Array<Array<number> | undefined>,
   index: number,
@@ -507,7 +353,6 @@ const push = (
   lists[index] = list;
 };
 
-/** A step's line on screen. */
 const stepOnScreen = (x: number, y: number, direction: 0 | 1) => ({
   end: project({
     x: (x + (direction === 0 ? 1 : 0)) / scale,
@@ -549,7 +394,6 @@ const gridOf = (
   const keyOf = (x: number, y: number, direction: 0 | 1) =>
     ((y - top) * width + (x - left)) * 2 + direction;
 
-  // A step is inside a zone when its midpoint is strictly inside.
   Arr.forEach(zones, (zone, zoneIndex) => {
     for (let y = zone.y0 + 1; y < zone.y1; y++) {
       for (let x = zone.x0; x < zone.x1; x++) {
@@ -564,7 +408,6 @@ const gridOf = (
     }
   });
 
-  // A step lies on a zone's outline when it runs along one of its edges.
   Arr.forEach(zones, (zone, zoneIndex) => {
     for (let x = zone.x0; x < zone.x1; x++) {
       push(onZoneLines, keyOf(x, zone.y0, 0), zoneIndex);
@@ -651,16 +494,13 @@ const gridOf = (
   };
 };
 
-/** A point on a footprint's edge a route may start or end at. */
 interface EdgePoint {
   readonly cost: number;
-  /** The direction pointing out of the footprint. */
   readonly out: number;
   readonly x: number;
   readonly y: number;
 }
 
-/** The screen direction each edge faces: +x, +y, -x and -y. */
 const edgeNormals = [
   { sx: 2, sy: 1 },
   { sx: -2, sy: 1 },
@@ -668,11 +508,6 @@ const edgeNormals = [
   { sx: 2, sy: -1 },
 ] as const;
 
-/**
- * Whether `other` lies beyond each edge of `box`, in edge order +x, +y,
- * -x, -y: an edge faces the other end when the other footprint starts past
- * it. Ends apart on both axes have two facing edges.
- */
 const facingEdges: {
   (other: Placement): (box: Placement) => ReadonlyArray<boolean>;
   (box: Placement, other: Placement): ReadonlyArray<boolean>;
@@ -690,11 +525,6 @@ const placementOf = (box: Box): Placement => ({
   y: box.y0 / scale,
 });
 
-/**
- * Each edge's facing cost for a box whose other end is `other`. Edges that
- * face it cost nothing, or a little for the one of two that faces it less
- * directly on screen; the others cost a lot.
- */
 const facingOf = (box: Box, other: Box): ReadonlyArray<number> => {
   const gx = (other.x0 + other.x1 - box.x0 - box.x1) / 2;
   const gy = (other.y0 + other.y1 - box.y0 - box.y1) / 2;
@@ -728,14 +558,8 @@ const facingOf = (box: Box, other: Box): ReadonlyArray<number> => {
 
 const edgeKey = (id: string, out: number) => `${id}:${out}`;
 
-/** Whether an end is a line's start or its arrowhead. */
 type EndKind = "heads" | "starts";
 
-/**
- * What using an edge as one more end costs: `edgeCosts.full` when the ends
- * on it already leave no room for one more at the spacing the scene draws
- * them, so the end spills to the next edge instead.
- */
 const crowded = (usage: Usage, box: Box, kind: EndKind) => (out: number) => {
   const placed = usage.edgeEnds.get(edgeKey(box.id, out)) ?? {
     heads: 0,
@@ -752,37 +576,19 @@ const crowded = (usage: Usage, box: Box, kind: EndKind) => (out: number) => {
   );
 };
 
-/** What `edgePoints` adds to an edge's cost. */
 interface EdgeOptions {
-  /** More cost for entering by a back edge (-x or -y). */
   readonly backCost?: number;
-  /** More cost for using the edge in a direction out of the box. */
   readonly extra?: (out: number) => number;
 }
 
-/**
- * The half-unit points along an edge from `start` to `end` a route may
- * start or end at: every one at least a half unit from both corners, or
- * every one, corners included, on an edge shorter than a unit or when
- * `corners` allows them.
- */
 const alongEdge = (start: number, end: number, corners: boolean) =>
   end - start >= 2 && !corners
     ? Arr.range(start + 1, end - 1)
     : Arr.range(start, end);
 
-/** Whether two footprints share ground, as `check` warns they mustn't. */
 const overlapping = (a: Box, b: Box) =>
   a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
-/**
- * The points on a footprint's edge a route may start or end at, kept off
- * the corners where the edge is long enough, unless the two footprints
- * overlap and so leave too few points outside each other. Each comes with what it costs to use it: the edge's
- * facing cost towards `other`, `backCost` more on a back edge (-x or -y),
- * and a little for points away from the middle of their edge, so a lone
- * route leaves from the middle.
- */
 const edgePoints = (
   box: Box,
   other: Box,
@@ -826,28 +632,14 @@ const edgePoints = (
   ];
 };
 
-/** Distance in half units from a point to a box, along the axes. */
 const distanceTo = (
   box: Box,
   { x, y }: { readonly x: number; readonly y: number }
 ) => Math.max(box.x0 - x, 0, x - box.x1) + Math.max(box.y0 - y, 0, y - box.y1);
 
 interface Usage {
-  /**
-   * For each structure, the points the routes of its hops pass and the axes
-   * their legs run along there: 1 for x, 2 for y.
-   */
   readonly axes: Map<string, Map<number, number>>;
-  /**
-   * Every route so far: its two structures, its steps, and the axes its
-   * legs run along at each point it passes, 3 at its ends and bends.
-   */
-  /**
-   * How many arrowheads and line starts the routes so far put on each
-   * structure's edge, keyed by structure and the direction out of the edge.
-   */
   readonly edgeEnds: Map<string, { heads: number; starts: number }>;
-  /** Steps and points routes between each pair of structures use. */
   readonly pairs: Map<
     string,
     { readonly points: Set<number>; readonly steps: Set<number> }
@@ -857,7 +649,6 @@ interface Usage {
     readonly points: ReadonlyMap<number, number>;
     readonly steps: ReadonlySet<number>;
   }>;
-  /** Steps any route uses, keyed by step. */
   readonly steps: Set<number>;
 }
 
@@ -890,10 +681,6 @@ interface Cell {
 const pointIndex = (grid: Grid, { x, y }: Cell) =>
   (y - grid.top) * grid.width + (x - grid.left);
 
-/**
- * A step's key: the point it starts from and its axis, whichever way it
- * runs.
- */
 const stepKey = (grid: Grid, from: Cell, direction: number) =>
   pointIndex(grid, {
     x: direction === minusX ? from.x - 1 : from.x,
@@ -924,7 +711,6 @@ const axesOf = (usage: Usage, structure: string) => {
   return created;
 };
 
-/** Counts a route's end on a structure's edge. */
 const countEnd = (
   usage: Usage,
   {
@@ -1008,7 +794,6 @@ const record = (
   usage.routes.push({ ends, points: passes, steps });
 };
 
-/** Keeps a polyline's first and last points and the points where it turns. */
 const cornersOf = (points: ReadonlyArray<Cell>) =>
   Arr.filter(points, (point, index) => {
     const previous = points[index - 1];
@@ -1021,41 +806,22 @@ const cornersOf = (points: ReadonlyArray<Cell>) =>
     );
   });
 
-/** What one search needs to know besides the grid. */
 interface Search {
-  /** The route's area on screen. */
   readonly area: ScreenRect;
-  /**
-   * Whether the hop's two footprints overlap, which leaves too little room
-   * outside both to keep its route off their corners and their zone's
-   * outline. `check` warns about the overlap instead.
-   */
   readonly cornersFree: boolean;
   readonly ends: ReadonlySet<string>;
   readonly from: Box;
   readonly grid: Grid;
-  /** The groups of the hop's ends, whose zones cost nothing to cross. */
   readonly groups: ReadonlySet<string>;
-  /** The line between the two boxes' screen centres. */
   readonly line: readonly [ScreenPoint, ScreenPoint];
   readonly pair: ReturnType<typeof pairUsage>;
-  /** Where the routes of the ends' other hops run, and along which axes. */
   readonly siblings: ReadonlyArray<ReadonlyMap<number, number>>;
-  /**
-   * The steps and points of routes that share neither of this hop's
-   * structures, which it must keep off except to cross them squarely.
-   */
   readonly strangers: {
     readonly points: ReadonlyMap<number, number>;
     readonly steps: ReadonlySet<number>;
   };
   readonly to: Box;
   readonly usage: Usage;
-  /**
-   * When set, steps outside this box aren't allowed at all, and bends cost
-   * nothing for straying from the route's area: the search is after a route
-   * short enough for `routeCap`, wherever it bends.
-   */
   readonly window: Box | undefined;
 }
 
@@ -1065,12 +831,6 @@ const inside = (grid: Grid, { x, y }: Cell) =>
   x < grid.left + grid.width &&
   y < grid.top + grid.height;
 
-/**
- * What a step from `from` in `direction` costs on top of the route so far,
- * or `undefined` when the route may not take it: off the grid, along a step
- * a hop between the same two structures uses, or under one of the hop's own
- * ends.
- */
 const stepPrice = (
   search: Search,
   { from, heading }: { readonly from: Cell; readonly heading: number },
@@ -1095,8 +855,6 @@ const stepPrice = (
   const outside =
     search.window !== undefined && distanceTo(search.window, next) > 0;
 
-  // Over the cap, a hop may share a step with a hop between the same two
-  // structures: the scene still draws the two as separate lines.
   const pairStep = search.pair.steps.has(step);
 
   if (
@@ -1134,19 +892,12 @@ const stepPrice = (
     crossings * siblingCrossCost +
     (grid.inTags[step] ?? []).length * tagCost +
     (search.usage.steps.has(step) ? sharedStepCost : 0) +
-    // Over the cap, the pair's points cost no more than any shared step.
     (search.pair.points.has(nextIndex) && search.window === undefined
       ? pairPointCost
       : 0)
   );
 };
 
-/**
- * What a step costs for running along or onto something it should keep off:
- * the route of a hop that shares no structure with this one, a zone's
- * outline, or a box's corner. Between overlapping footprints only the
- * first counts.
- */
 const outlinePrice = (
   { cornersFree, grid, strangers }: Search,
   {
@@ -1172,7 +923,6 @@ const outlinePrice = (
   );
 };
 
-/** What a bend at `cell` costs for sitting outside the route's area. */
 const strayOf = (search: Search, cell: Cell) => {
   if (search.window !== undefined) {
     return 0;
@@ -1181,15 +931,12 @@ const strayOf = (search: Search, cell: Cell) => {
   const at = project({ x: cell.x / scale, y: cell.y / scale });
   const fromLine = distanceToPolyline(search.line, at) / gridOnScreen;
 
-  // Squared, so one far bend costs more than two bends half as far: a
-  // balanced Z beats a lopsided one.
   return (
     bendStrayCost * outsideArea(search.area, at) +
     bendLineCost * fromLine * fromLine
   );
 };
 
-/** The screen point over the middle of a footprint, at ground level. */
 const screenCentre = (box: Box) =>
   project({
     x: (box.x0 + box.x1) / 2 / scale,
@@ -1220,13 +967,8 @@ const stepFrom = (cell: Cell, direction: number, count = 1): Cell => ({
   y: cell.y + (dy[direction] ?? 0) * count,
 });
 
-/** The start of a running total that may turn out blocked. */
 const noPrice = (): number | undefined => 0;
 
-/**
- * What it costs to run straight from `from` for `count` steps in
- * `direction`, or `undefined` when a step is blocked.
- */
 const runPrice = (
   search: Search,
   from: Cell,
@@ -1242,19 +984,12 @@ const runPrice = (
     return sum === undefined || price === undefined ? undefined : sum + price;
   });
 
-/** A stub: a straight run out from an edge point, where the search meets it. */
 interface Stub {
   readonly cost: number;
   readonly edge: EdgePoint;
-  /** The stub's far end, away from the box. */
   readonly tip: Cell;
 }
 
-/**
- * Every stub out of `box`: from each edge point, straight out for each of
- * `stubLengths`, with what the edge point and the run cost. Longer stubs
- * come first and cost less, so a route leaves a box squarely.
- */
 const stubsOf = (search: Search, box: Box, other: Box): ReadonlyArray<Stub> =>
   Arr.flatMap(
     edgePoints(box, other, { extra: crowded(search.usage, box, "starts") }),
@@ -1274,11 +1009,6 @@ const stubsOf = (search: Search, box: Box, other: Box): ReadonlyArray<Stub> =>
       })
   );
 
-/**
- * Every stub into `box`, for a route's end: from each edge point, straight
- * out for each of `stubLengths`, priced for the run back in towards the
- * edge, with what the edge point costs (back edges `backEndCost` more).
- */
 const inwardStubsOf = (
   search: Search,
   box: Box,
@@ -1304,14 +1034,12 @@ const inwardStubsOf = (
       })
   );
 
-/** The best way found so far to finish a route. */
 interface Finish {
   readonly cost: number;
   readonly state: number;
   readonly stub: Stub;
 }
 
-/** One search's working state. */
 interface Frontier {
   readonly cost: Float64Array;
   readonly done: Uint8Array;
@@ -1320,7 +1048,6 @@ interface Frontier {
   readonly queue: ReturnType<typeof makeQueue>;
 }
 
-/** The steps and points of the routes that share none of `ends`. */
 const strangersOf = (usage: Usage, ends: ReadonlySet<string>) => {
   const steps = new Set<number>();
   const points = new Map<number, number>();
@@ -1370,7 +1097,6 @@ const searchOf = (
   window,
 });
 
-/** The stubs into the target, keyed by the point where the search meets them. */
 const goalsOf = (search: Search) => {
   const goals = new Map<number, Array<Stub>>();
 
@@ -1383,7 +1109,6 @@ const goalsOf = (search: Search) => {
   return goals;
 };
 
-/** The cheapest way to finish from `state` into one of the goal stubs. */
 const finishFrom = (
   {
     goals,
@@ -1418,7 +1143,6 @@ const finishFrom = (
   );
 };
 
-/** Pushes every step out of `state` that improves on what's known. */
 const expand = (search: Search, frontier: Frontier, state: number) => {
   const { grid, to } = search;
   const heading = state % directions;
@@ -1439,7 +1163,6 @@ const expand = (search: Search, frontier: Frontier, state: number) => {
   }
 };
 
-/** The route a finished search found, from edge to edge, corners only. */
 const routeOf = (grid: Grid, frontier: Frontier, best: Finish) => {
   const path = pathTo(grid, frontier.parent, best.state);
   let seed = best.state;
@@ -1457,11 +1180,6 @@ const routeOf = (grid: Grid, frontier: Frontier, best: Finish) => {
   ]);
 };
 
-/**
- * The cheapest straight leg from `from`'s edge to a facing point on `to`'s
- * edge, when the two face each other across a gap no wider than a stub:
- * there the search's stubs would overlap, so it's found directly.
- */
 const straightAcross = (
   search: Search,
   { from, to }: { readonly from: Box; readonly to: Box }
@@ -1494,12 +1212,6 @@ const straightAcross = (
   return [{ x: stub.edge.x, y: stub.edge.y }, stub.tip];
 };
 
-/**
- * The cheapest route from `from`'s edge to `to`'s edge, by A* over the
- * half-unit grid with a cost for each bend. Each end runs straight out of
- * its box for a stub before it may turn. Running under a box costs more
- * than any clear route, so the route runs under the fewest boxes it can.
- */
 const searchRoute = (
   grid: Grid,
   pair: { readonly key: string; readonly usage: Usage },
@@ -1561,7 +1273,6 @@ const searchRoute = (
   return best === undefined ? [] : routeOf(grid, frontier, best);
 };
 
-/** How far past the box around both ends a capped route may go. */
 const windowMargin = 4;
 
 const lengthOfCells = (points: ReadonlyArray<Cell>) =>
@@ -1573,12 +1284,6 @@ const withinCap = (points: ReadonlyArray<Cell>) => {
   return length <= routeCap(distance);
 };
 
-/**
- * The cheapest route, unless it's longer than `routeCap` allows. Then the
- * route is searched again inside the box around both ends, grown by
- * `windowMargin`, which may mean running under a box; the shorter of the
- * two is kept.
- */
 const cappedRoute = (
   grid: Grid,
   pair: { readonly key: string; readonly usage: Usage },
@@ -1675,9 +1380,6 @@ export const routeHops: {
 
     const routes: Record<string, HopRoute> = {};
 
-    // A hop with one edge facing the other end has no other good way out,
-    // so its end keeps room on that edge, and hops with a choice take
-    // another edge once it fills.
     const reserved = new Map<string, readonly [string, number, EndKind]>();
 
     for (const hop of data.hops) {
@@ -1753,15 +1455,12 @@ export const routeHops: {
       };
     };
 
-    // Overrides go first, so automatic routes keep clear of them.
     for (const hop of data.hops) {
       if (Rec.has(overrides, hop.id)) {
         routeOne(hop);
       }
     }
 
-    // Then the longest hops, which have the fewest good ways through, so
-    // the shorter ones fan out around them. Ties keep data.mjs order.
     const span = (hop: Hop) => {
       const from = byId.get(hop.from);
       const to = byId.get(hop.to);
@@ -1791,11 +1490,9 @@ export const routeHops: {
   }
 );
 
-/** What `routeRevealed` routes. */
 interface RevealedSource {
   readonly data: MapData;
   readonly layout: Layout;
-  /** The structures drawn, such as those a chapter has revealed so far. */
   readonly revealed: ReadonlySet<string>;
 }
 

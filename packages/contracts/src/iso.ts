@@ -161,12 +161,8 @@ const extentAlong = (
   return { max: Math.max(...values), min: Math.min(...values) };
 };
 
-/** Shapes that only touch along an edge don't overlap. */
 const tolerance = 1e-9;
 
-/**
- * Whether two convex polygons share some area, by the separating axis test.
- */
 const convexOverlap = (
   a: ReadonlyArray<ScreenPoint>,
   b: ReadonlyArray<ScreenPoint>

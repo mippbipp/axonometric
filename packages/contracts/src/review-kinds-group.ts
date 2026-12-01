@@ -15,21 +15,14 @@ import type { KindSpec, Pointer } from "./review-kinds.ts";
 import { decorate, quoteText } from "./review-quote.ts";
 import { refusalOf } from "./text-schemas.ts";
 
-// The kind for a proposed change to the groups: a new group, or a new title
-// for one. It is a diagram proposal. The structures that move into a new
-// group are structure items of their own that change their group. It is one
-// entry of the kind table; `review-kinds.ts` lists it.
-
 type GroupItem = Extract<BatchItem, { kind: "group" }>;
 
 /** The name of the mark for groups a proposal touches, in `Touches.marks`. */
 export const groupMark = "group";
 
-/** Said once, in the prompt and in `review`, when a batch holds a group item. */
 const groupNotice =
   "A group item changes data.mjs, which only you edit. A new group comes with a provisional id: add it to the groups in data.mjs under that id, or under another and give the verdict changed with --as <id>. The structures the engineer put in it are separate items that change their group to it.";
 
-/** What the group kind adds under a provisional id, and how it says so. */
 const provisional = provisionalOf<GroupItem>({
   adds: ({ change }) =>
     change.action === "add" ? Option.some(change.group.id) : Option.none(),
@@ -37,10 +30,6 @@ const provisional = provisionalOf<GroupItem>({
   noun: "group",
 });
 
-/**
- * The id a taken group item ends up with: the provisional id, or the one the
- * agent gave with `--as`.
- */
 const finalIdOf = (item: GroupItem, verdict: Verdict): string =>
   Option.getOrElse(provisional.finalIdOf(item, verdict), () =>
     groupOf(item.change)
@@ -54,22 +43,6 @@ const titleIn = (data: Pick<MapData, "groups">, id: string) =>
 
 export const groupKind: KindSpec<GroupItem> = {
   ...plain<GroupItem>(),
-  listKey: "groups",
-  textLimit: maxGroupTitleLength,
-  // The title has its own rules, so an edit goes through the panel's rename.
-  dangling: ({ change }, known) =>
-    change.action === "add" || known.groups.has(change.group)
-      ? Option.none()
-      : Option.some(`no group in data.mjs has the id "${change.group}"`),
-  describe: ({ change }, called) =>
-    Option.some(
-      change.action === "add"
-        ? `Add the group ${change.group.title}`
-        : `Rename the group ${called.acceptedGroup(change.group)} to ${change.title}`
-    ),
-  text: ({ change }) => Option.some(titleOf(change)),
-  textRefusal: (_item, text) => refusalOf(GroupTitle, text),
-  // The checks `proposeGroup` runs on a fresh proposal.
   accepted: (item, verdict) => {
     const base = { change: item.change, id: item.id, kind: "group" } as const;
     const final = finalIdOf(item, verdict);
@@ -137,6 +110,16 @@ export const groupKind: KindSpec<GroupItem> = {
         )
       : Option.none();
   },
+  dangling: ({ change }, known) =>
+    change.action === "add" || known.groups.has(change.group)
+      ? Option.none()
+      : Option.some(`no group in data.mjs has the id "${change.group}"`),
+  describe: ({ change }, called) =>
+    Option.some(
+      change.action === "add"
+        ? `Add the group ${change.group.title}`
+        : `Rename the group ${called.acceptedGroup(change.group)} to ${change.title}`
+    ),
   facts: ({ change }, _layout, data) => ({
     after: {
       group: { id: groupOf(change), title: titleOf(change) },
@@ -150,6 +133,7 @@ export const groupKind: KindSpec<GroupItem> = {
           }),
   }),
   fits: ({ change }, data) => groupFit(change, data),
+  listKey: "groups",
   name: ({ change }) =>
     change.action === "add" ? "add group" : "rename group",
   notice: groupNotice,
@@ -183,6 +167,9 @@ export const groupKind: KindSpec<GroupItem> = {
   targets: ({ change }): ReadonlyArray<Pointer> => [
     { id: groupOf(change), kind: "group" },
   ],
+  text: ({ change }) => Option.some(titleOf(change)),
+  textLimit: maxGroupTitleLength,
+  textRefusal: (_item, text) => refusalOf(GroupTitle, text),
   touches: ({ change }) => ({
     ...touchesNothing,
     marks: [{ ids: [groupOf(change)], name: groupMark }],

@@ -11,10 +11,6 @@ export type View = "iso" | "plan";
 
 export const views: ReadonlyArray<View> = ["iso", "plan"];
 
-/**
- * One grid unit in Plan view, in screen units. A half-unit gap below a box
- * leaves room for its name tag above a route running there.
- */
 export const planUnit = 60;
 
 /** Projects a grid point onto the screen in Plan view, ignoring height. */
@@ -53,7 +49,6 @@ export const groundProjections: Readonly<Record<View, GroundProjection>> = {
   },
 };
 
-/** A footprint's rectangle in Plan view. */
 export const planRect = ({ d, w, x, y }: Placement): ScreenRect => ({
   bottom: (y + d) * planUnit,
   left: x * planUnit,
@@ -61,10 +56,8 @@ export const planRect = ({ d, w, x, y }: Placement): ScreenRect => ({
   top: y * planUnit,
 });
 
-/** The gap between a box and its name tag in Plan view. */
 const planTagGap = 6;
 
-/** A name tag's size on screen. */
 export interface TagSize {
   readonly height: number;
   readonly width: number;

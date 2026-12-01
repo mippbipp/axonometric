@@ -32,13 +32,8 @@ export const SourceFact = Schema.TaggedUnion({
 
 export type SourceFact = typeof SourceFact.Type;
 
-/** Looks up the git facts for one source. */
 export type SourceFacts = (source: Source) => SourceFact;
 
-/**
- * A source path's segments with `.` and `..` resolved, or None when the path
- * climbs out of the folder it starts in.
- */
 export const sourceSegments = (
   path: string
 ): Option.Option<ReadonlyArray<string>> => {
@@ -145,7 +140,6 @@ export const uniqueSources = (
     (a, b) => normalSourcePath(a.path) === normalSourcePath(b.path)
   );
 
-/** A warning for every source that repeats an earlier one in its structure. */
 export const repeatedSources = (data: MapData): ReadonlyArray<MapProblem> =>
   Arr.flatMap(data.structures, (structure, index) => {
     const seen = new Set<string>();
@@ -168,7 +162,6 @@ export const repeatedSources = (data: MapData): ReadonlyArray<MapProblem> =>
     });
   });
 
-/** Errors and warnings for every structure's sources, from git's facts. */
 export const checkSources: {
   (facts: SourceFacts): (data: MapData) => ReadonlyArray<MapProblem>;
   (data: MapData, facts: SourceFacts): ReadonlyArray<MapProblem>;

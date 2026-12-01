@@ -63,7 +63,6 @@ const at = "2026-11-01T09:00:00.000Z";
 
 const known: ReadonlySet<string> = new Set(["a", "b"]);
 
-/** Adds a note the way the server does, on a map with structures a and b. */
 const addNote = ({
   note: held,
   proposals,
@@ -399,8 +398,6 @@ describe("applying a batch with its verdicts to a map state", () => {
   });
 
   it("does not apply a changed layout item: the agent's own layout stands", () => {
-    // The agent moved "a" to y 9 with `axonometric layout`, then said
-    // "changed" on the engineer's move to y 6.
     const agents: Layout = {
       ...layout,
       revision: layout.revision + 1,
@@ -773,8 +770,6 @@ describe("accepting while a batch is frozen", () => {
   });
 
   it("checks the rest on top of the frozen change", () => {
-    // The frozen move puts "a" at y 6. An open move of "b" onto that spot
-    // overlaps it, though it doesn't in the accepted layout.
     const onto: LayoutChange = {
       by: "engineer",
       id: "open",

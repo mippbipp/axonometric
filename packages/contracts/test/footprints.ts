@@ -2,7 +2,6 @@ import { assert } from "@effect/vitest";
 
 import type { Layout, Placement } from "../src/index.ts";
 
-/** The placement of `id`, failing the test when it has none. */
 export const placementOf = (layout: Layout, id: string): Placement => {
   const placement = layout.structures[id];
 
@@ -11,7 +10,6 @@ export const placementOf = (layout: Layout, id: string): Placement => {
   return placement;
 };
 
-/** `box` widened by `by` grid units on every side. */
 export const grow = (box: Placement, by: number): Placement => ({
   d: box.d + 2 * by,
   w: box.w + 2 * by,

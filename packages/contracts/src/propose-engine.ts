@@ -3,19 +3,7 @@ import { Array as Arr, Option, Result } from "effect";
 import type { ChangeId, Proposals } from "./proposals.ts";
 import { frozenRefusal, reviewEntries } from "./review.ts";
 
-/**
- * What the one propose engine needs to know about a kind of proposal: where
- * its open list is, what makes two changes the same, and what its map
- * refuses. Structures, hops and flows each give one; the engine does the
- * rest, so the three share their id checks, their handling of a retry, their
- * edits of a proposal that is only an add, and their dropping of a proposal
- * the map already satisfies.
- */
 export interface ProposalKind<C> {
-  /**
-   * The open list once `change`, to a thing that is only proposed, is folded
-   * into the add that proposes it, or nothing when the change isn't to one.
-   */
   readonly edited: (
     open: ReadonlyArray<{ readonly change: C; readonly id: ChangeId }>,
     change: C
@@ -23,31 +11,22 @@ export interface ProposalKind<C> {
     ReadonlyArray<{ readonly change: C; readonly id: ChangeId }>
   >;
   readonly isAdd: (change: C) => boolean;
-  /** Whether the map already has what a change other than an add proposes. */
   readonly isCurrent: (change: C) => boolean;
-  /** What the kind's things are called, for a message. */
   readonly noun: string;
-  /** The open proposals of the kind. */
   readonly open: (
     proposals: Proposals
   ) => ReadonlyArray<{ readonly change: C; readonly id: ChangeId }>;
-  /** Why the map can't take `change`, or nothing. */
   readonly refusal: (change: C) => Option.Option<string>;
   readonly sameChange: (a: C, b: C) => boolean;
-  /** Whether two changes act on the same thing in the same way. */
   readonly sameSubject: (a: C, b: C) => boolean;
-  /** What a change acts on: the provisional id for an add. */
   readonly targetOf: (change: C) => string;
-  /** The provisional ids of the adds waiting in a batch with no commit. */
   readonly waitingAdds: (proposals: Proposals) => ReadonlyArray<string>;
-  /** `proposals` with the kind's open list set, and the file revision up by one. */
   readonly withOpen: (
     proposals: Proposals,
     open: ReadonlyArray<{ readonly change: C; readonly id: ChangeId }>
   ) => Proposals;
 }
 
-/** Why `id` can't be used for `change`: a frozen item has it, or another proposal does. */
 export const idRefusal = <C>({
   change,
   id,
@@ -76,7 +55,6 @@ export const idRefusal = <C>({
   );
 };
 
-/** Why `change` can't name the thing it does: it is added twice, or waits in a batch. */
 const targetRefusal = <C>({
   change,
   id,
@@ -113,17 +91,6 @@ const targetRefusal = <C>({
     : Option.none();
 };
 
-/**
- * Sets the open proposal `id` of `kind` to `change`.
- *
- * - The same `id` and `change` sent again succeeds and changes nothing, so a
- *   retry never makes a duplicate.
- * - `id` held by an open proposal of the same thing and action replaces its
- *   change. A change to a thing that is only proposed edits that proposal.
- * - A change that leaves what the map has takes the open proposal away.
- * - Fails, and changes nothing, when `id` is in a batch, the thing waits in a
- *   batch, or the map can't take the change.
- */
 export const proposeInto = <C>({
   change,
   id,
@@ -142,7 +109,6 @@ export const proposeInto = <C>({
     () => targetRefusal({ change, id, kind, proposals })
   );
 
-  // A retry of a write that landed: the thing it names is on the map now.
   const sent = Arr.findFirst(open, (held) => held.id === id);
 
   if (

@@ -18,10 +18,6 @@ import type { KindSpec, Pointer } from "./review-kinds.ts";
 import { decorate } from "./review-quote.ts";
 import { refusalOf } from "./text-schemas.ts";
 
-// The kind for a proposed change to the hops: draw one, delete one, relabel
-// one. It is one entry of the kind table; `review-kinds.ts` lists it. Which
-// flows a hop is in belongs to the flow items.
-
 type HopItem = Extract<BatchItem, { kind: "hop" }>;
 
 /** The name of the mark for hops proposed for deletion, in `Touches.marks`. */
@@ -34,11 +30,9 @@ export const removedHopMark = "removed-hop";
  */
 export const proposedHopMark = "proposed-hop";
 
-/** Said once, in the prompt and in `review`, when a batch holds a hop item. */
 const hopNotice =
   "A hop item changes data.mjs, which only you edit. A new hop comes with a provisional id: add it to data.mjs under that id, or under another and give the verdict changed with --as <id>. Add it to the plays of the chapter that should show it, and to the flows the engineer put it in (see the flow items), or the page shows it in none. Deleting a hop also means taking it out of every flow and chapter that lists it; review names them.";
 
-/** What the hop kind adds under a provisional id, and how it says so. */
 const provisional = provisionalOf<HopItem>({
   adds: ({ change }) =>
     change.action === "add" ? Option.some(change.hop.id) : Option.none(),
@@ -46,10 +40,6 @@ const provisional = provisionalOf<HopItem>({
   noun: "hop",
 });
 
-/**
- * The id a taken hop item ends up with: the provisional id, or the one the
- * agent gave with `--as`.
- */
 const finalIdOf = (item: HopItem, verdict: Verdict): string =>
   Option.getOrElse(provisional.finalIdOf(item, verdict), () =>
     hopOf(item.change)
@@ -57,19 +47,6 @@ const finalIdOf = (item: HopItem, verdict: Verdict): string =>
 
 export const hopKind: KindSpec<HopItem> = {
   ...plain<HopItem>(),
-  describe: ({ change }, called) =>
-    Option.some(
-      describeHop(change, { hop: called.hop, structure: called.structure })
-    ),
-  listKey: "hops",
-  text: ({ change }) => hopActionOf(change).text(),
-  textLimit: maxHopLabelLength,
-  textRefusal: ({ change }, text) =>
-    Option.isNone(hopActionOf(change).text())
-      ? Option.none()
-      : refusalOf(HopLabel, text),
-  // Whether the hop or the structures it joins exist depends on what other
-  // proposals add, so `checkConnectionProposals` words these.
   accepted: (item, verdict) => {
     const base = { change: item.change, id: item.id, kind: "hop" } as const;
     const final = finalIdOf(item, verdict);
@@ -123,11 +100,16 @@ export const hopKind: KindSpec<HopItem> = {
       : Option.none();
   },
   dangling: () => Option.none(),
+  describe: ({ change }, called) =>
+    Option.some(
+      describeHop(change, { hop: called.hop, structure: called.structure })
+    ),
   discarded: (proposals, { change }) =>
     change.action === "add"
       ? withoutOpenHop(proposals, change.hop.id)
       : proposals,
   facts: ({ change }, _layout, data) => factsOfHop(change, data),
+  listKey: "hops",
   name: ({ change }) => hopLabel(change),
   notice: hopNotice,
   open: (proposals) =>
@@ -175,6 +157,12 @@ export const hopKind: KindSpec<HopItem> = {
     summarizeHop(change, id, { hop: called.hop, structure: called.structure }),
   targets: ({ change }): ReadonlyArray<Pointer> =>
     hopActionOf(change).targets(),
+  text: ({ change }) => hopActionOf(change).text(),
+  textLimit: maxHopLabelLength,
+  textRefusal: ({ change }, text) =>
+    Option.isNone(hopActionOf(change).text())
+      ? Option.none()
+      : refusalOf(HopLabel, text),
   touches: ({ change }) => {
     const { proposed, removed } = hopActionOf(change).marks();
 

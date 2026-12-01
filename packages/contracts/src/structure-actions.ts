@@ -10,7 +10,6 @@ import type { NewStructure, StructureChange } from "./structure-change.ts";
 
 type Action = StructureChange["action"];
 
-/** The change for one action. */
 type Of<A extends Action> = Extract<StructureChange, { action: A }>;
 
 /** What a structure the engineer proposes says until the agent writes it. */
@@ -23,24 +22,14 @@ const alphabet: ReadonlyArray<string> = Arr.map(Arr.range(65, 90), (code) =>
   String.fromCodePoint(code)
 );
 
-/** The Latin capitals in `text`, in order, as single letters. */
 const capitalsIn = (text: string): ReadonlyArray<string> =>
   Arr.filter(Arr.fromIterable(Str.toUpperCase(text)), (char) =>
     Arr.contains(alphabet, char)
   );
 
-/** The capitals `text` itself writes as capitals, such as the B and C of "Build Cache". */
 const writtenCapitals = (text: string): ReadonlyArray<string> =>
   Arr.filter(Arr.fromIterable(text), (char) => Arr.contains(alphabet, char));
 
-/**
- * A short code for a new structure: one to three capital letters that no
- * structure in `taken` has. It tries the capitals the name is written with,
- * then its first one, two and three letters, then each letter of the alphabet
- * and each pair, and takes the first that is free. A name with no Latin
- * letters starts from the alphabet. The agent sets the real code when it
- * folds the structure into data.mjs.
- */
 const codeOfName: {
   (taken: ReadonlySet<string>): (name: string) => string;
   (name: string, taken: ReadonlySet<string>): string;
@@ -91,13 +80,11 @@ const changeStructure = (
   ),
 });
 
-/** The names a description uses. */
 export interface DescribeNames {
   readonly group: (id: string) => string;
   readonly structure: (id: string) => string;
 }
 
-/** What `review` prints for one structure of the change. */
 type FactFields = Readonly<Record<string, string | number | boolean>>;
 
 /**
@@ -147,7 +134,6 @@ const positionOf = (layout: Layout, id: string): FactFields => {
     : { d: placement.d, w: placement.w, x: placement.x, y: placement.y };
 };
 
-/** The one field of `current` that a change sets, as `review` prints it. */
 const fieldBefore = (
   current: Option.Option<Structure>,
   key: "name" | "shape" | "group" | "status"
@@ -159,7 +145,6 @@ const fieldBefore = (
 
 const placementWords = ({ x, y }: Placement) => `${x}, ${y}`;
 
-/** The table: one entry for every action of a structure change. */
 const structureActions = {
   add: {
     describe: ({ at, structure }, names) =>
@@ -298,7 +283,6 @@ export const actionOf = (change: StructureChange): Entry => ({
   toData: (data) => toDataBy(change, data),
 });
 
-/** The table's entry for one change, bound to it. */
 export interface Entry {
   readonly describe: (names: DescribeNames) => string;
   readonly facts: (

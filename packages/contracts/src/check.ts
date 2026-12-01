@@ -22,7 +22,6 @@ interface Keyed {
   readonly path: Path;
 }
 
-/** An error for every item whose key an earlier item already uses. */
 const repeats = (
   items: ReadonlyArray<Keyed>,
   message: (key: string) => string
@@ -88,7 +87,6 @@ const uniqueIds = (data: MapData) => [
   ),
 ];
 
-/** Errors for every id in `ids` that isn't in `known`. */
 const unknownIds = (
   { ids, path }: { readonly ids: ReadonlyArray<string>; readonly path: Path },
   known: ReadonlySet<string>,
@@ -149,11 +147,6 @@ const references = (data: MapData) => {
   ];
 };
 
-/**
- * Chapters reveal structures cumulatively. A chapter may only play hops
- * between structures revealed by then, and once the last chapter is reached
- * every structure has been revealed.
- */
 const walkthrough = (data: MapData): ReadonlyArray<MapProblem> => {
   if (data.chapters.length === 0) {
     return [];
@@ -225,10 +218,6 @@ interface RelativeLink {
   readonly path: Path;
 }
 
-/**
- * Every link in the overview that names a file rather than a full URL, such
- * as `https://...`.
- */
 const relativeLinks = (data: MapData): ReadonlyArray<RelativeLink> => {
   const fields: ReadonlyArray<LinkField> = [
     ...Arr.map(data.overview.decisions ?? [], (decision, index) => ({
@@ -281,16 +270,10 @@ const emptyGroups = (data: MapData) => {
   );
 };
 
-/** The most new structures a chapter other than the last reveals. */
 const maxReveals = 3;
 
-/** The most hops a chapter other than the last plays. */
 const maxPlays = 5;
 
-/**
- * A chapter other than the last is a small stop: a few new structures and a
- * small flow. The last chapter reveals what's left and replays the flows.
- */
 const chapterSize = (data: MapData): ReadonlyArray<MapProblem> =>
   Arr.flatMap(data.chapters.slice(0, -1), (chapter, index) => [
     ...(chapter.reveals.length > maxReveals
@@ -311,11 +294,9 @@ const chapterSize = (data: MapData): ReadonlyArray<MapProblem> =>
       : []),
   ]);
 
-/** The letters and digits of `text`, lowercased, with spaces and punctuation gone. */
 const lettersOf = (text: string) =>
   Str.replaceAll(/[^\p{L}\p{N}]/gu, "")(Str.toLowerCase(text));
 
-/** Whether the letters of `short` appear in `long` in order, not necessarily next to each other. */
 const isSubsequence = (short: string, long: string) =>
   Option.isSome(
     Arr.reduce(Arr.fromIterable(short), Option.some(0), (from, letter) =>
@@ -328,12 +309,6 @@ const isSubsequence = (short: string, long: string) =>
     )
   );
 
-/**
- * Whether `tag` could be a shortened `name`: each word of the tag is a
- * prefix, an abbreviation or an initialism of the name, so its letters
- * appear in the name's letters in order. "DB" for "Database" and "PR" for
- * "Pull request" pass, and "flake-updater" for "Updater" does not.
- */
 const shortensName = (tag: string, name: string) => {
   const letters = lettersOf(name);
 
@@ -345,7 +320,6 @@ const shortensName = (tag: string, name: string) => {
   return Arr.every(words, (word) => isSubsequence(word, letters));
 };
 
-/** A tag only shortens the name, so it is shorter and made from the name. */
 const tagShortensName = (data: MapData): ReadonlyArray<MapProblem> =>
   Arr.flatMap(data.structures, (structure, index) => {
     const { name, tag } = structure;

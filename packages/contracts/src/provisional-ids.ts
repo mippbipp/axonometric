@@ -24,7 +24,6 @@ export interface Rename {
 /** The final ids of committed provisional ones, told apart by entity. */
 export type Renames = Readonly<Record<Entity, ReadonlyMap<string, string>>>;
 
-/** Renames of nothing. */
 export const noRenames: Renames = {
   flow: new Map(),
   group: new Map(),
@@ -32,7 +31,6 @@ export const noRenames: Renames = {
   structure: new Map(),
 };
 
-/** `list` as `Renames`. Ids the agent kept as they were are not renames. */
 export const renamesOf = (list: ReadonlyArray<Rename>): Renames => {
   const mapOf = (entity: Entity): ReadonlyMap<string, string> =>
     new Map(
@@ -51,7 +49,6 @@ export const renamesOf = (list: ReadonlyArray<Rename>): Renames => {
   };
 };
 
-/** Whether `renames` holds any rename at all. */
 export const hasRenames = (renames: Renames): boolean =>
   Arr.some(entities, (entity) => renames[entity].size > 0);
 
@@ -68,7 +65,6 @@ export const followed: {
 /** The ids of each entity the accepted map had, for `--as` to avoid. */
 export type KnownIds = Readonly<Record<Entity, ReadonlySet<string>>>;
 
-/** Known ids of nothing. */
 export const noKnownIds: KnownIds = {
   flow: new Set(),
   group: new Set(),
@@ -76,7 +72,6 @@ export const noKnownIds: KnownIds = {
   structure: new Set(),
 };
 
-/** The key of a `Batch` list of the ids an entity had when the batch was frozen. */
 export const batchKeyOf = {
   flow: "flows",
   group: "groups",
@@ -84,7 +79,6 @@ export const batchKeyOf = {
   structure: "structures",
 } as const satisfies Record<Entity, string>;
 
-/** The ids frozen into a batch, by entity. */
 export type FrozenIds = Partial<
   Record<(typeof batchKeyOf)[Entity], ReadonlyArray<string>>
 >;
@@ -100,16 +94,12 @@ export interface VerdictContext {
   readonly taken: ReadonlyMap<string, Rename>;
 }
 
-/** What a kind of item adds under a provisional id, and how it says so. */
 export interface Provisional<I extends BatchItem> {
-  /** The provisional id the item adds, or nothing when it adds none. */
   readonly adds: (item: I) => Option.Option<string>;
   readonly entity: Entity;
-  /** What the entity is called in a message, such as "hop". */
   readonly noun: string;
 }
 
-/** The final id a verdict gives a provisional id: `--as`, else the id itself. */
 const finalOf = (provisional: string, verdict: Verdict): string =>
   verdict.verdict === "changed" && verdict.as !== undefined
     ? verdict.as

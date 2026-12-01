@@ -20,10 +20,6 @@ import {
 } from "./proposals.ts";
 import type { Author, ChangeId, Reason, Target } from "./proposals.ts";
 
-// The rules for agent changes beside the engineer's. No target, a structure
-// or a hop, is held by both an agent change and an engineer change, open or
-// frozen in a batch. The CLI, the page and the server all keep to it here.
-
 const sameChange = Schema.toEquivalence(LayoutChange);
 
 const samePlacement = Schema.toEquivalence(Placement);
@@ -42,7 +38,6 @@ const actsOn = (change: LayoutChange, target: Target) =>
 
 const byAgent = (change: LayoutChange) => change.by === "agent";
 
-/** Why the agent can't act on `target`: the first change in `engineer` that acts on it. */
 const heldRefusal = (
   target: Target,
   engineer: ReadonlyArray<LayoutChange>
@@ -118,9 +113,7 @@ export const authorChangeRefusal = ({
       )
   );
 
-/** What the agent proposes for one target. */
 export type AgentProposal =
-  /** Puts a structure at `next`. */
   | {
       readonly _tag: "Place";
       readonly next: Placement;
@@ -139,10 +132,6 @@ const targetOfProposal = (proposal: AgentProposal): Target =>
     Reroute: ({ hop }): Target => ({ id: hop, kind: "hop" }),
   });
 
-/**
- * `changes` without the agent's parts on `targets`. An agent move of several
- * structures loses only the members on them, and goes once it has none.
- */
 const withoutAgentOn = (
   changes: ReadonlyArray<LayoutChange>,
   targets: ReadonlyArray<Target>
@@ -214,8 +203,6 @@ export const proposeAgentChange = ({
   const author: Author = { by: "agent", reason };
   const others = withoutAgentOn(changes, [target]);
 
-  // A proposal the map already shows changes nothing, unless it gives the
-  // agent's change on the target a new reason.
   const sameReason = Arr.every(
     changes,
     (change) =>
@@ -259,7 +246,6 @@ export const proposeAgentChange = ({
   });
 };
 
-/** `changes` with `target` laid back, as the engineer's, where `shown` has it. */
 const layShown = ({
   base,
   changes,

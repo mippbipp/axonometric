@@ -71,7 +71,6 @@ const accept = (
   ids: "all" | Array<string>
 ) => acceptLayoutChanges({ hops, ids, layout, pending });
 
-/** The acceptance, or a failed assertion carrying the refusal. */
 const accepted = (
   pending: ReadonlyArray<LayoutChange>,
   ids: "all" | Array<string>
@@ -85,7 +84,6 @@ const accepted = (
   return result.success;
 };
 
-/** The refusal, or a failed assertion when the acceptance went ahead. */
 const refusal = (
   pending: ReadonlyArray<LayoutChange>,
   ids: "all" | Array<string>
@@ -169,7 +167,6 @@ describe("accepting layout changes", () => {
   });
 
   it("refuses a set that would overlap once applied", () => {
-    // m1 moves a away from where m2 puts c's neighbour b.
     const pending = [move("m1", "a", [0, 6]), move("m2", "b", [0, 0])];
 
     assert.include(refusal(pending, ["m2"]), "overlap");
@@ -398,7 +395,6 @@ const reroute = (
   target: { id: hop, kind: "hop" },
 });
 
-/** A route from a's +x face to b's -x face. */
 const route = [
   { x: 2, y: 1 },
   { x: 3, y: 1 },

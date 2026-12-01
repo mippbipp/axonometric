@@ -10,7 +10,6 @@ import {
 } from "./fields.ts";
 import { sourceSegments } from "./sources.ts";
 
-/** A text field that may be left out, but isn't empty when it's there. */
 const optionalText = (fix: string) =>
   Schema.optionalKey(
     Schema.String.annotate({ message: `expected a string. ${fix}` }).check(
@@ -20,7 +19,6 @@ const optionalText = (fix: string) =>
     )
   );
 
-/** A list field that may be left out. */
 const optionalList = <S extends Schema.Constraint>(
   item: S,
   fix: string
@@ -29,14 +27,9 @@ const optionalList = <S extends Schema.Constraint>(
     Schema.Array(item).annotate({ message: `expected an array. ${fix}` })
   );
 
-/** A list of ids, such as the hops a flow plays. */
 const idList = (fix: string) =>
   Schema.Array(requiredText(fix)).pipe(requiredList(fix));
 
-/**
- * A field that data.mjs must not have. Decoding fails with `message`
- * whenever the key is present.
- */
 const forbidden = (message: string) =>
   Schema.optionalKey(Schema.Never.annotate({ message }));
 
@@ -45,7 +38,6 @@ const inLayout = (field: string) =>
     `${field} doesn't belong in data.mjs. Positions and sizes live in layout.json; remove ${field} here and set the structure's x, y, w and d there.`
   );
 
-/** The shapes a structure can be drawn as. */
 export const shapes = [
   "box",
   "tall",
@@ -99,7 +91,6 @@ export const statusLabels = {
   off: "Switched off",
 } as const satisfies Record<Status, string>;
 
-/** One step of a structure's inside view. */
 export const Step = Schema.Struct({
   name: requiredText("Give every step a short name."),
   detail: requiredText("Say what happens in this step."),
@@ -288,7 +279,6 @@ export const Flow = Schema.Struct({
 
 export type Flow = typeof Flow.Type;
 
-/** One stop in the walkthrough. */
 export const Chapter = Schema.Struct({
   id: requiredText("Give every chapter an id."),
   title: requiredText("Give every chapter a title."),

@@ -36,9 +36,6 @@ import type {
 } from "../src/index.ts";
 import { promptLine, promptLines, unwrap } from "./review-helpers.ts";
 
-// Seam 3: the pure functions behind group and chapter proposals, with plain
-// data.
-
 const at = "2026-11-01T09:00:00.000Z";
 
 const structure = (
@@ -183,25 +180,20 @@ const breakage = (
 
 const change = (kind: ChapterChange): ChapterChange => kind;
 
-/** The ids of a list of open proposals. */
 const idsOf = (held: ReadonlyArray<{ readonly id: string }> | undefined) =>
   Arr.map(
     Option.fromNullishOr(held).pipe(Option.getOrElse(() => [])),
     ({ id }) => id
   );
 
-/** The open list `held`, or none when the file has no such list. */
 const listOf = <A>(held: ReadonlyArray<A> | undefined): ReadonlyArray<A> =>
   Option.getOrElse(Option.fromNullishOr(held), () => []);
 
-/** The text of the `at`th line of `lines`, or nothing. */
 const lineAt = (held: ReadonlyArray<string>, position: number) =>
   Option.getOrElse(Option.fromNullishOr(held[position]), () => "");
 
-/** Whether `line` starts with `start`. */
 const startsWith = (line: string, start: string) => Str.startsWith(start)(line);
 
-/** The change a chapter item holds, for a test that builds the proposal from it. */
 const changeOf = (item: BatchItem): ChapterChange =>
   Match.value(item).pipe(
     Match.when({ kind: "chapter" }, ({ change: held }) => held),
@@ -210,7 +202,6 @@ const changeOf = (item: BatchItem): ChapterChange =>
     )
   );
 
-/** What a taken item says it did, for the assertions about final ids. */
 const doneBy = (entry: AcceptedItem): ReadonlyArray<string> =>
   Match.value(entry).pipe(
     Match.when({ kind: "structure" }, ({ change: held }) =>
@@ -223,7 +214,6 @@ const doneBy = (entry: AcceptedItem): ReadonlyArray<string> =>
     Match.orElse(() => [])
   );
 
-/** Group `a` is moved into the group `storage`. */
 const toStorage = (map: MapData): MapData => ({
   ...map,
   groups: [...map.groups, { id: "storage", title: "Data" }],
@@ -247,7 +237,6 @@ const frozenWith = (...items: ReadonlyArray<readonly [string, BatchItem]>) => {
     .proposals;
 };
 
-/** Proposes group change `change` the way the page does, with no members. */
 const proposeEmptyGroup = ({
   change: proposed,
   id,
@@ -699,7 +688,6 @@ describe("proposing a chapter change", () => {
 
 describe("review's breakage for a chapter that plays an unrevealed hop", () => {
   it("names the hop and the structures the chapter hasn't revealed", () => {
-    // h-bc ends at c, which the first chapter hasn't revealed.
     const play = chapterItem(
       "c1",
       change({ action: "play", chapter: "ch1", hop: "h-bc" })
@@ -718,7 +706,6 @@ describe("review's breakage for a chapter that plays an unrevealed hop", () => {
   });
 
   it("counts structures an earlier chapter revealed", () => {
-    // The second chapter plays h-ab, and the first revealed a and b.
     const play = chapterItem(
       "c1",
       change({ action: "play", chapter: "ch2", hop: "h-ab" })
@@ -893,9 +880,6 @@ describe("a group or chapter item through freeze, verdict and commit", () => {
       })
     );
 
-    // The batch records each item as the agent took it: the structure moves
-    // into the group under its final id, and the group says it was added as
-    // that id.
     assert.deepStrictEqual(Arr.flatMap(committing.accepted, doneBy), [
       "moved into storage",
       "added as storage",
@@ -1076,7 +1060,6 @@ describe("the prompt and review list diagram and chapter changes apart", () => {
 
 const decodeWrite = Schema.decodeUnknownResult(GroupWrite);
 
-/** Whether a group write that renames g1 to `title` is refused. */
 const titleRefused = (title: string) =>
   Result.isFailure(
     decodeWrite({
@@ -1086,7 +1069,6 @@ const titleRefused = (title: string) =>
     })
   );
 
-/** Whether a group write with `members` is refused. */
 const writeRefused = (members: ReadonlyArray<unknown>) =>
   Result.isFailure(
     decodeWrite({
@@ -1097,7 +1079,6 @@ const writeRefused = (members: ReadonlyArray<unknown>) =>
     })
   );
 
-/** `count` members, each a different structure. */
 const membersOf = (count: number) =>
   Arr.map(Arr.range(1, count), (n) => ({ id: `s-${n}`, structure: `a${n}` }));
 

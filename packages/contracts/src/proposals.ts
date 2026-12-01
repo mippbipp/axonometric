@@ -94,12 +94,6 @@ export type ChangeId = typeof ChangeId.Type;
 
 const byMessage = 'expected "engineer" or "agent".';
 
-/**
- * Who made a layout change: the engineer, in the page, or the agent, through
- * the CLI. A file written before changes recorded this has none, and reads as
- * the engineer's. It always encodes, so every change written from now on
- * carries it.
- */
 export const ChangedBy = Schema.Literals(["engineer", "agent"])
   .annotate({ message: byMessage })
   .pipe(Schema.withDecodingDefaultKey(Effect.succeed("engineer" as const)));
@@ -121,7 +115,6 @@ export const Reason = Schema.String.annotate({
 
 export type Reason = typeof Reason.Type;
 
-/** One structure's new position, in a move. */
 export const StructureMove = Schema.Struct({
   target: StructureTarget,
   position: GridPoint,
@@ -230,24 +223,14 @@ export const targetIdsOf = (change: LayoutChange): ReadonlyArray<string> => [
   ...hopsOf(change),
 ];
 
-/**
- * What a change acts on, keyed by what it is: `structure:engineer` and
- * `hop:engineer` are different targets, so a structure and a hop that share
- * an id never collide.
- */
 export const targetKeysOf = (change: LayoutChange): ReadonlyArray<string> => [
   ...Arr.map(structuresOf(change), (id) => `structure:${id}`),
   ...Arr.map(hopsOf(change), (id) => `hop:${id}`),
 ];
 
-/** The id inside a key from `targetKeysOf`, for a message. */
 export const idOfTargetKey = (key: string): string =>
   Str.slice(Str.indexOf(":")(key).pipe(Option.getOrElse(() => -1)) + 1)(key);
 
-/**
- * The first target that a change in `candidates` shares with a change in
- * `held`, or nothing. Structures and hops are told apart by kind.
- */
 export const sharedTarget: {
   (
     held: ReadonlyArray<LayoutChange>
@@ -351,7 +334,6 @@ export const NoteTarget = Schema.Union([
 
 export type NoteTarget = typeof NoteTarget.Type;
 
-/** A note pinned to a target, for the agent to read. */
 export const Note = Schema.Struct({
   id: ChangeId,
   target: NoteTarget,
@@ -427,11 +409,9 @@ export const TextField = Schema.String.annotate({ message: fieldFix }).pipe(
 
 export type TextField = TextFieldType;
 
-/** What a text suggestion holds besides its id. */
 export const suggestionFields = {
   target: StructureTarget,
   field: TextField,
-  /** The text as the engineer saw it. `review` says when data.mjs differs now. */
   before: SuggestionText,
   after: SuggestionText,
 };
@@ -463,9 +443,7 @@ export const AnswerDate = Schema.String.annotate({
   message: dateMessage,
 }).check(Schema.makeFilter(isCalendarDay, { message: dateMessage }));
 
-/** What an answer holds besides its id. */
 export const answerFields = {
-  /** The structure the question is on. */
   target: StructureTarget,
   question: QuestionRef,
   text: NoteText,
@@ -487,7 +465,6 @@ export const Answer = Schema.Struct({
 
 export type Answer = typeof Answer.Type;
 
-/** What a raised question holds besides its id. */
 export const raisedFields = {
   target: StructureTarget,
   text: NoteText,
@@ -544,16 +521,8 @@ export const Verdict = Schema.Union([
 
 export type Verdict = typeof Verdict.Type;
 
-/** The three things a verdict can say. */
 export const verdictKinds = ["accepted", "changed", "rejected"] as const;
 
-/**
- * What each kind of item holds besides its `id` and `kind`. This is the one
- * table the batch's items, a revision's accepted items and its rejected items
- * are built from, and their error messages are written from, so a new kind
- * adds one entry here and one `batchItem`, `acceptedItem` and `rejectedItem`
- * member below.
- */
 export const itemFields = {
   layout: { change: LayoutChange },
   note: { target: NoteTarget, text: NoteText },
@@ -567,24 +536,19 @@ export const itemFields = {
   chapter: { change: ChapterChange },
 };
 
-/** The kind of every item the review loop carries. */
 export type ItemKind = keyof typeof itemFields;
 
-/** The kinds, in the order the messages list them. */
 export const itemKinds = Rec.keys(itemFields);
 
-/** The names of the fields an item of `kind` holds besides its id and kind. */
 const fieldNamesOf = (kind: ItemKind): ReadonlyArray<string> => {
   const fields: Readonly<Record<string, Schema.Constraint>> = itemFields[kind];
 
   return Rec.keys(fields);
 };
 
-/** "A note item" or "An answer item", for a message about an item of `kind`. */
 const itemName = (kind: ItemKind, what = "item"): string =>
   `${/^[aeiou]/u.test(kind) ? "An" : "A"} ${kind} ${what}`;
 
-/** `a, b and c`, or with `or`, for a message that lists parts. */
 const listOf = (parts: ReadonlyArray<string>, word: "and" | "or"): string =>
   parts.length < 2
     ? Arr.join(parts, "")
@@ -592,11 +556,6 @@ const listOf = (parts: ReadonlyArray<string>, word: "and" | "or"): string =>
 
 // oxlint-disable effecttsgo/missing-pipeable-signature -- these build messages for schema annotations, and are never piped.
 
-/**
- * The object messages of an item of `kind`, written from the kind's fields.
- * `what` is "item", "accepted item" or "rejected item", and `more` names the
- * fields a revision adds.
- */
 export const itemMessages = (
   kind: ItemKind,
   what = "item",
@@ -606,11 +565,6 @@ export const itemMessages = (
     `${itemName(kind, what)} has only ${listOf(["id", "kind", ...fieldNamesOf(kind), ...more], "and")}.`
   );
 
-/**
- * The message for a union of items: `expected a batch item: { ... }, { ... }
- * or { ... }.`, one form per kind from the table. `more` names the fields a
- * revision's item adds.
- */
 export const itemUnionMessage = (
   noun: string,
   more: ReadonlyArray<string> = []
@@ -854,7 +808,6 @@ export const newChangeId = (): ChangeId => {
   );
 };
 
-/** One thing a change sets on the layout. */
 type Setting =
   | {
       readonly id: string;
@@ -900,7 +853,6 @@ export const applyLayoutChanges: {
     }
   };
 
-  // Each kind says what it sets; the setting happens here, in list order.
   const settings = Arr.flatMap(changes, (change) =>
     Match.value(change).pipe(
       Match.discriminatorsExhaustive("kind")({
@@ -936,7 +888,6 @@ export const applyLayoutChanges: {
     : { ...shown, routes: Rec.fromEntries(routes) };
 });
 
-/** Where the accepted layout, with `changes`, puts structure `id`. */
 const placementIn = (
   accepted: Layout,
   changes: ReadonlyArray<LayoutChange>,
@@ -959,7 +910,6 @@ const stampOf = (author: Author) =>
     ? { by: author.by, reason: author.reason }
     : { by: author.by };
 
-/** What `placeStructure` takes. */
 export interface Placing {
   readonly accepted: Layout;
   /** Who places it: the engineer unless given. */
@@ -1077,7 +1027,6 @@ const samePoints = (
         );
       });
 
-/** What `placeRoute` takes. */
 export interface PlacingRoute {
   readonly accepted: Layout;
   /** Who reroutes it: the engineer unless given. */
@@ -1131,7 +1080,6 @@ export const placeRoute = ({
   ];
 };
 
-/** The reroutes that shift overrides whose two ends all move by `moves` together. */
 const shiftedRoutes = ({
   layout,
   hops,
@@ -1145,7 +1093,6 @@ const shiftedRoutes = ({
   readonly id: (hop: string) => ChangeId;
   readonly layout: Layout;
   readonly moves: ReadonlyArray<StructureMove>;
-  /** The reason of the move the reroutes travel with, which they share. */
   readonly reason: Reason | undefined;
 }): ReadonlyArray<LayoutChange> => {
   const deltas = new Map(
@@ -1315,18 +1262,12 @@ export const clashOf = ({
 const describePlacement = ({ x, y, w, d }: Placement) =>
   `x ${x}, y ${y}, w ${w}, d ${d}`;
 
-/** The structures that a list of changes acts on. */
 const structuresIn = (changes: ReadonlyArray<LayoutChange>) =>
   Arr.dedupe(Arr.flatMap(changes, structuresOf));
 
-/** The hops that a list of changes acts on. */
 const hopsIn = (changes: ReadonlyArray<LayoutChange>) =>
   Arr.dedupe(Arr.flatMap(changes, hopsOf));
 
-/**
- * The ends of route overrides in `layout` that aren't on their hops'
- * footprints, such as `h-save first`.
- */
 const offEndKeys = (hops: ReadonlyArray<HopEnds>, layout: Layout) =>
   new Set(
     Arr.map(offEndFindings(hops, layout), ({ hop, end }) => `${hop.id} ${end}`)
@@ -1464,11 +1405,6 @@ export const layoutRefusal = ({
 
 const sameMove = Schema.toEquivalence(StructureMove);
 
-/**
- * Whether `change` is what `held` already was, or a move `held` became once
- * some of its structures were taken out, as when the engineer takes over
- * some members of an agent's group move.
- */
 const keptFrom = (held: LayoutChange, change: LayoutChange) =>
   sameChange(held, change) ||
   (held.kind === "move" &&
@@ -1519,14 +1455,12 @@ export const agentChangeRefusal = ({
       `Change ${id} is marked as the agent's. Only the CLI can make the agent's changes, so the page's changes are the engineer's.`
   );
 
-/** One thing a change names, and where its id sits in the change. */
 interface NamedTarget {
   readonly id: string;
   readonly path: ReadonlyArray<string | number>;
   readonly what: "structure" | "hop";
 }
 
-/** Each thing a change names, with where its id sits in the change. */
 const targetPaths = (change: LayoutChange): ReadonlyArray<NamedTarget> =>
   Match.value(change).pipe(
     Match.discriminatorsExhaustive("kind")({
@@ -1570,7 +1504,6 @@ export const checkProposals: {
     layout: Layout,
     proposals: Proposals
   ): ReadonlyArray<MapProblem> => {
-    // A structure the engineer proposed is known to the changes that follow.
     const proposed = addedIds([
       ...openStructureChanges(proposals),
       ...frozenStructureChanges(proposals),

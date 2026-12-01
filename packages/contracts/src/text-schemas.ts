@@ -33,7 +33,6 @@ export const oneLineText = ({
   );
 };
 
-/** The id of something data.mjs or a proposal names: 1 to 200 characters, on one line. */
 export const idText = (what: string) => {
   const fix = `expected the id of a ${what}: 1 to 200 characters, with no line breaks.`;
 
@@ -46,10 +45,6 @@ export const idText = (what: string) => {
 
 const formatter = SchemaIssue.makeFormatterStandardSchemaV1();
 
-/**
- * Why `text` doesn't fit `schema`, in the schema's own words, or nothing when
- * it does. A kind uses it to refuse an edit before it is written.
- */
 export const refusalOf: {
   (text: string): (schema: Schema.Decoder<string>) => Option.Option<string>;
   (schema: Schema.Decoder<string>, text: string): Option.Option<string>;

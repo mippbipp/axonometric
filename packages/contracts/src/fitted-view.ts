@@ -15,20 +15,10 @@ import {
 } from "./scene-cache.ts";
 import type { Scene, SceneSource, SceneStructure } from "./scene.ts";
 
-// What Zoom to fit shows is worked out here from the map state, the chapter,
-// the view and the canvas size, and the page's viewport only applies the
-// camera. The scene places text at the size it's drawn, so a page computes a scene
-// for the zoom it shows. Zoom changes every frame of a pinch, so the zoom
-// text is sized for moves in steps: the zoom rounded down to a step, so
-// text never draws smaller than its minimum.
-
-/** How far apart, as a ratio, the zooms text is sized for are. */
 const textZoomStep = 1.1;
 
-/** The zoom at and above which text draws at its own size. */
 const fullSize = 1;
 
-/** The smallest zoom text is ever sized for. */
 const smallestTextZoom = 0.05;
 
 /**
@@ -50,7 +40,6 @@ export const textZoomOf = (zoom: number) => {
   return fullSize / textZoomStep ** steps;
 };
 
-/** The zooms text is sized for, from 1 down to the one for `from`. */
 const textZoomsFrom = (from: number) => {
   const zooms: Array<number> = [];
 
@@ -61,7 +50,6 @@ const textZoomsFrom = (from: number) => {
   return zooms;
 };
 
-/** The name tag clashes in `source`'s bare scene at `zoom`, as keys. */
 const tagClashesAt = (source: SceneSource, zoom: number) =>
   new Set(cachedTagClashesOf({ ...source, zoom }));
 
@@ -91,7 +79,6 @@ export const fitFloorOf: {
     return fitScale;
   }
 
-  // Tags only grow as the zoom falls, so once they clash they keep clashing.
   let floor = fullSize;
 
   for (const zoom of textZoomsFrom(fitScale)) {
@@ -132,10 +119,8 @@ export const fitPadding = 48;
  */
 export const maxFitZoom = 1.5;
 
-/** The smallest zoom fitting returns, however large the drawing. */
 const smallestFitZoom = 0.01;
 
-/** How many times a fit re-measures a drawing whose text grows. */
 const fitRounds = 4;
 
 /**
@@ -155,7 +140,6 @@ export const settledScale = (zoomAt: (zoom: number) => number) => {
   return scale;
 };
 
-/** Something drawn, with the structures it belongs to and the points it reaches. */
 export interface Drawn {
   /** The structures it belongs to: one for a structure, two for a hop. */
   readonly ids: ReadonlyArray<string>;
@@ -187,14 +171,12 @@ export const structureExtentOf = (
     ground.right,
     { sx: tag.left, sy: ground.front.sy + tagDrop },
     { sx: tag.right, sy: ground.front.sy + tagDrop },
-    // A grown tag may move off the front corner and reach further.
     { sx: tag.left, sy: tag.top },
     { sx: tag.right, sy: tag.bottom },
   ];
 };
 // oxlint-enable effecttsgo/missing-pipeable-signature
 
-/** Everything a scene draws, with the structures each belongs to. */
 export const drawnIn = (scene: Scene): ReadonlyArray<Drawn> => [
   ...Arr.map(scene.structures, (item) => ({
     ids: [item.structure.id],
@@ -217,7 +199,6 @@ export const drawnIn = (scene: Scene): ReadonlyArray<Drawn> => [
   })),
 ];
 
-/** The smallest rect holding everything the scene draws. */
 export const sceneExtentOf = (scene: Scene): ScreenRect =>
   boundsOfPoints(Arr.flatMap(drawnIn(scene), ({ points }) => points));
 
@@ -228,9 +209,7 @@ export const sceneExtentOf = (scene: Scene): ScreenRect =>
 export const fitKeyOf = (fitTo: Iterable<string>): string =>
   Arr.join(Arr.sort(Arr.dedupe([...fitTo]), Order.String), "\n");
 
-/** What Zoom to fit is computed from. */
 export interface FittedViewSource {
-  /** The chapter shown: what it reveals, and the hops it plays. */
   readonly chapter: Pick<ChapterStop, "plays" | "revealed">;
   /**
    * More points that count in the fit at each scene it tries, such as an
@@ -249,7 +228,6 @@ export interface FittedViewSource {
   readonly view: View;
 }
 
-/** What Zoom to fit shows. */
 export interface FittedView {
   readonly camera: Camera;
   /** The scene, with its text sized for the camera's zoom. */
@@ -258,7 +236,6 @@ export interface FittedView {
   readonly textZoom: number;
 }
 
-/** The zoom that fits `box` in `size`, capped at `maxFitZoom`. */
 const zoomToFit = (box: ScreenRect, size: CanvasSize) =>
   Math.max(
     Math.min(
@@ -325,8 +302,6 @@ export const fittedViewOf = ({
 
   const box = boxAt(zoom);
 
-  // Centring the box keeps a capped or floored drawing in the middle of the
-  // canvas.
   return {
     camera: {
       x: size.width / 2 - ((box.left + box.right) / 2) * zoom,

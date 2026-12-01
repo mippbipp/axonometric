@@ -95,7 +95,6 @@ describe("excalidraw export", () => {
           Arr.map(elements, (element) => [element.id, element])
         );
 
-        // gate sits at x 4, y 0 with a 2 by 1.5 footprint, at 60 px a unit.
         assert.deepInclude(byId.get("structure:gate"), {
           frameId: "group:pipeline",
           height: 90,
@@ -165,7 +164,6 @@ describe("excalidraw export", () => {
         for (const text of texts) {
           const container = byId.get(text.containerId);
 
-          // A name with no space to break at is cut, so compare without spaces.
           assert.strictEqual(
             Str.replaceAll(/\s/gu, "")(text.text),
             Str.replaceAll(/\s/gu, "")(text.originalText)

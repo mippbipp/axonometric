@@ -3,34 +3,24 @@ import { dual } from "effect/Function";
 
 import type { ScreenPoint, ScreenRect } from "./iso.ts";
 
-/** A straight piece of a line on screen. */
 export interface Segment {
   readonly end: ScreenPoint;
   readonly start: ScreenPoint;
 }
 
-/** A share of a segment, from 0 at its start to 1 at its end. */
 export interface Interval {
   readonly from: number;
   readonly to: number;
 }
 
-/** Overlaps thinner than this, in screen units, don't count. */
 const tolerance = 1e-6;
 
-/** Keeps a division by a length that may be zero finite. */
 export const tiny = 1e-9;
 
-/** A rect with no size, at the origin: where a missing rect stands in. */
 export const emptyRect: ScreenRect = { bottom: 0, left: 0, right: 0, top: 0 };
 
-/** How far apart the sideways spots for a name tag are, in screen units. */
 const slideStep = 6;
 
-/**
- * How far a name tag may slide sideways, up to `reach` either way, the
- * smallest slide first.
- */
 export const slideOffsets = (reach: number): ReadonlyArray<number> => {
   const steps = Math.floor(reach / slideStep);
 
@@ -48,11 +38,6 @@ export const rectPolygon = (rect: ScreenRect): ReadonlyArray<ScreenPoint> => [
   { sx: rect.left, sy: rect.bottom },
 ];
 
-// The functions below loop by hand instead of building arrays: text
-// placement calls them for every candidate spot, and with plain loops
-// `sceneOf` went from 930 ms to 130 ms on the pipeline map.
-
-/** The smallest rect holding every point. */
 export const boundsOfPoints = (
   points: ReadonlyArray<ScreenPoint>
 ): ScreenRect => {
@@ -71,7 +56,6 @@ export const boundsOfPoints = (
   return { bottom, left, right, top };
 };
 
-/** A rect grown by `by` on every side. */
 export const growRect: {
   (by: number): (rect: ScreenRect) => ScreenRect;
   (rect: ScreenRect, by: number): ScreenRect;
@@ -84,7 +68,6 @@ export const growRect: {
 
 const origin: ScreenPoint = { sx: 0, sy: 0 };
 
-/** The least and greatest of `polygon`'s points along the axis (ax, ay). */
 const extentAlong = (
   polygon: ReadonlyArray<ScreenPoint>,
   { ax, ay }: { readonly ax: number; readonly ay: number }
@@ -102,10 +85,6 @@ const extentAlong = (
   return { max, min };
 };
 
-/**
- * Whether some edge normal of `edges` separates `a` from `b`: their
- * projections onto it are apart, or only touch.
- */
 const separatedByEdgeOf = (
   edges: ReadonlyArray<ScreenPoint>,
   a: ReadonlyArray<ScreenPoint>,
@@ -127,10 +106,6 @@ const separatedByEdgeOf = (
   return false;
 };
 
-/**
- * Whether two convex polygons share area, by the separating axis test.
- * Polygons that only touch along an edge or at a corner don't.
- */
 export const convexOverlap: {
   (b: ReadonlyArray<ScreenPoint>): (a: ReadonlyArray<ScreenPoint>) => boolean;
   (a: ReadonlyArray<ScreenPoint>, b: ReadonlyArray<ScreenPoint>): boolean;
@@ -140,10 +115,6 @@ export const convexOverlap: {
     !separatedByEdgeOf(a, a, b) && !separatedByEdgeOf(b, a, b)
 );
 
-/**
- * The share of a segment inside a convex polygon, by Cyrus-Beck clipping, or
- * `undefined` when none of it is.
- */
 export const clipToConvex: {
   (
     polygon: ReadonlyArray<ScreenPoint>
@@ -155,7 +126,6 @@ export const clipToConvex: {
     segment: Segment,
     polygon: ReadonlyArray<ScreenPoint>
   ): Interval | undefined => {
-    // A plain loop over the edges: it runs for every candidate spot.
     let cx = 0;
     let cy = 0;
 
@@ -170,8 +140,6 @@ export const clipToConvex: {
     let from = 0;
     let to = 1;
 
-    // Each edge limits the segment: how far inside the edge its start sits,
-    // and how that changes along it, measured towards the inside.
     for (let index = 0; index < polygon.length; index += 1) {
       const start = polygon[index] ?? origin;
       const end = polygon[(index + 1) % polygon.length] ?? start;
@@ -213,10 +181,6 @@ export const segmentsOf = (
     return end === undefined ? [] : [{ end, index, start }];
   });
 
-/**
- * Whether a segment runs through a convex polygon for more than a sliver,
- * rather than just touching it.
- */
 export const segmentCrosses: {
   (polygon: ReadonlyArray<ScreenPoint>): (segment: Segment) => boolean;
   (segment: Segment, polygon: ReadonlyArray<ScreenPoint>): boolean;
@@ -229,7 +193,6 @@ export const segmentCrosses: {
   );
 });
 
-/** The point a share `t` of the way from `from` to `to`. */
 export const lerp = ({
   from,
   t,
@@ -243,7 +206,6 @@ export const lerp = ({
   sy: from.sy + (to.sy - from.sy) * t,
 });
 
-/** How far a point sits from a rect, 0 inside it. */
 const distanceToRect = (rect: ScreenRect, { sx, sy }: ScreenPoint) =>
   Math.hypot(
     Math.max(rect.left - sx, 0, sx - rect.right),
@@ -262,7 +224,6 @@ export const gapBetween: {
     return 0;
   }
 
-  // Two convex shapes that don't overlap are nearest at a corner of one.
   const ring = [...polygon, ...Arr.take(polygon, 1)];
 
   return Math.min(
@@ -271,12 +232,10 @@ export const gapBetween: {
   );
 });
 
-/** How far a point sits from a polyline. */
 export const distanceToPolyline: {
   (point: ScreenPoint): (points: ReadonlyArray<ScreenPoint>) => number;
   (points: ReadonlyArray<ScreenPoint>, point: ScreenPoint): number;
 } = dual(2, (points: ReadonlyArray<ScreenPoint>, point: ScreenPoint) => {
-  // A plain loop: label placement measures every candidate spot with it.
   let best = Number.POSITIVE_INFINITY;
 
   for (let index = 0; index + 1 < points.length; index += 1) {

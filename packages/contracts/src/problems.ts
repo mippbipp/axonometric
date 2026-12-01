@@ -60,7 +60,6 @@ export const formatPath = (path: ReadonlyArray<PropertyKey>) =>
     ""
   );
 
-/** Where a problem is and what's wrong. An empty path means the whole file. */
 interface ProblemAt {
   readonly file: MapFile;
   readonly hint?: string;

@@ -12,7 +12,6 @@ import {
 } from "./proposals.ts";
 import type { LayoutChange } from "./proposals.ts";
 
-/** What accepting some pending layout changes makes. */
 export interface Acceptance {
   /** The changes taken, in the order they were pending. */
   readonly accepted: ReadonlyArray<LayoutChange>;
@@ -40,10 +39,6 @@ export interface DroppedChange {
   readonly structures: ReadonlyArray<string>;
 }
 
-/**
- * What a change sets on a structure or hop, for telling which changes
- * collide: a move sets a position, a resize a size and a reroute a route.
- */
 const settingOf = (kind: LayoutChange["kind"], id: string) =>
   Match.value(kind).pipe(
     Match.when("move", () => `position of ${id}`),
@@ -55,19 +50,12 @@ const settingOf = (kind: LayoutChange["kind"], id: string) =>
 const settings = (change: LayoutChange) =>
   Arr.map(targetIdsOf(change), (id) => settingOf(change.kind, id));
 
-/** What is left of a pending change, and what was taken out of it. */
 interface Overridden {
   readonly hops: ReadonlyArray<string>;
   readonly left: Option.Option<LayoutChange>;
   readonly structures: ReadonlyArray<string>;
 }
 
-/**
- * Takes `change` out of the structures and hops whose setting is in
- * `overridden`: nothing for a resize or a reroute, which set one thing each,
- * and the moves of those structures for a move. Returns what is left of it,
- * if anything, and what was taken out.
- */
 const withoutOverridden = (
   change: LayoutChange,
   overridden: ReadonlySet<string>
@@ -198,7 +186,6 @@ export const acceptLayoutChanges = ({
   });
 };
 
-/** What a message calls a change, by kind. A reset reroute has its own. */
 const verbOf = (change: LayoutChange) =>
   Match.value(change).pipe(
     Match.discriminatorsExhaustive("kind")({
@@ -209,10 +196,8 @@ const verbOf = (change: LayoutChange) =>
     })
   );
 
-/** Past this many structures, a kind of change names three and counts the rest. */
 const namedInFull = 4;
 
-/** Joins names as prose: "A", "A and B", or "A, B and C". */
 const listNames = (names: ReadonlyArray<string>) => {
   const last = names.at(-1);
 
@@ -229,7 +214,6 @@ const namesOf = (names: ReadonlyArray<string>) =>
 const lowerFirst = (text: string) =>
   `${Str.toLowerCase(Str.slice(0, 1)(text))}${Str.slice(1)(text)}`;
 
-/** What `acceptanceMessage` can also say. */
 export interface MessageOptions {
   /** Earlier pending changes that the accepted ones replace. */
   readonly dropped?: ReadonlyArray<DroppedChange>;

@@ -12,12 +12,6 @@ import type { NoteMarkerSpot, Scene, ScreenPoint } from "../src/index.ts";
 import { chaptersOf, fixture } from "./fixture-maps.ts";
 import { lineDistance, rectCorners } from "./screen-geometry.ts";
 
-// The sizes the page draws, written out here rather than taken from the
-// placer, so a change there can't move the check with it. A ring is 5 units
-// across its radius with a stroke 2 wide. A box's outline is stroked 1.2
-// wide, a hop's line 1.4, and the edges of tags, chips, labels and zone
-// titles 1. At full size a ring keeps 1.5 units between the edges of the
-// strokes, and at any zoom at least 3 screen pixels.
 const ringRadius = 5;
 
 const ringStroke = 2;
@@ -32,7 +26,6 @@ const fullSizeGap = 1.5;
 
 const screenGap = 3;
 
-/** The gap a ring keeps in a scene drawn for `zoom`, by the rule above. */
 const gapFor = (zoom: number) => Math.max(fullSizeGap, screenGap / zoom);
 
 const square = ({ sx, sy }: NoteMarkerSpot) =>
@@ -43,7 +36,6 @@ const square = ({ sx, sy }: NoteMarkerSpot) =>
     top: sy - ringRadius,
   });
 
-/** The lowest and highest of `polygon` projected onto the axis `ax, ay`. */
 const projected = (
   polygon: ReadonlyArray<ScreenPoint>,
   ax: number,
@@ -54,10 +46,6 @@ const projected = (
   return { high: Math.max(...along), low: Math.min(...along) };
 };
 
-/**
- * Whether two convex polygons share area: no edge normal of either one
- * separates them. Polygons that only touch don't.
- */
 const overlap = (
   a: ReadonlyArray<ScreenPoint>,
   b: ReadonlyArray<ScreenPoint>
@@ -75,14 +63,12 @@ const overlap = (
     })
   );
 
-/** Something a ring must stay clear of, with how wide its edge is drawn. */
 interface Solid {
   readonly name: string;
   readonly polygon: ReadonlyArray<ScreenPoint>;
   readonly stroke: number;
 }
 
-/** Everything a marker must stay clear of. */
 const solids = (scene: Scene): ReadonlyArray<Solid> => [
   ...Arr.map(scene.structures, ({ outline, structure }) => ({
     name: `box ${structure.id}`,
@@ -123,10 +109,6 @@ const solids = (scene: Scene): ReadonlyArray<Solid> => [
   ),
 ];
 
-/**
- * How far apart a ring's stroke and another stroke show: from the ring's
- * centre, less its radius and half of each stroke's width.
- */
 const visibleGapBetween = (distance: number, strokes: ReadonlyArray<number>) =>
   distance -
   ringRadius -
@@ -137,7 +119,6 @@ const edgeDistance = (
   spot: NoteMarkerSpot
 ) => lineDistance([...polygon, ...Arr.take(polygon, 1)], spot);
 
-/** Spots over the whole ground the maps use, empty or not. */
 const gridSpots = (() => {
   const found: Array<{ x: number; y: number }> = [];
 
@@ -299,8 +280,6 @@ describe("note markers", () => {
         Arr.findFirst(scene.hops, ({ hop }) => hop.id === "h-save")
       );
 
-      // The ring's centre needs 5 + 1 + 0.7 + 3 = 9.7 units from the line's
-      // centre at full size. Within 18 it still reads as beside the line.
       assert.isDefined(spot);
       assert.isBelow(
         lineDistance(route.points, spot ?? { sx: 1e9, sy: 1e9 }),
@@ -372,7 +351,6 @@ describe("note markers", () => {
 });
 
 describe("note markers at a zoomed-out view", () => {
-  /** The zooms a view settles at, from full size down to a crowded map's fit. */
   const zooms = [1, 0.5, 0.3, 0.2] as const;
 
   for (const view of views) {
@@ -402,8 +380,6 @@ describe("note markers at a zoomed-out view", () => {
 
             for (const [id, spot] of placed.hops) {
               for (const { hop, points } of scene.hops) {
-                // The view never shows the scene smaller than its zoom, so
-                // the pixels measured at `zoom` are the fewest there can be.
                 const pixels =
                   visibleGapBetween(lineDistance(points, spot), [
                     ringStroke,

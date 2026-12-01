@@ -92,7 +92,6 @@ const routeOf = (
   return route;
 };
 
-/** Whether a leg runs through the inside of a footprint. */
 const legCrosses = ({ end, start }: Leg, box: Placement) => {
   const left = Math.min(start.x, end.x);
   const right = Math.max(start.x, end.x);
@@ -110,7 +109,6 @@ const legCrosses = ({ end, start }: Leg, box: Placement) => {
         bottom > box.y;
 };
 
-/** A between two connected structures, with M in the way. */
 const blocked = mapOf({ a: at(0, 0), b: at(8, 0), m: at(4, 0) }, [
   hop("a", "b"),
 ]);
@@ -199,7 +197,6 @@ describe("routing", () => {
 
   it.effect("leaves and enters by the edges facing the other end", () =>
     Effect.sync(() => {
-      // b is down-right of a on the grid, c down-left, d straight ahead.
       const placements = {
         a: at(0, 0),
         b: at(6, 5),
@@ -254,7 +251,6 @@ describe("routing", () => {
         assert.isDefined(first);
         assert.isDefined(last);
 
-        // Half as long again as the distance between the ends, plus a unit.
         const distance =
           Math.abs(last.x - first.x) + Math.abs(last.y - first.y);
 
@@ -275,8 +271,6 @@ describe("routing", () => {
 
   it.effect("keeps out of other groups' zones when it can", () =>
     Effect.sync(() => {
-      // z sits between a and b in its own group, so its zone, one unit past
-      // its footprint, blocks the straight route.
       const base = mapOf({ a: at(0, 0), b: at(8, 0), z: at(4, 0) }, [
         hop("a", "b"),
       ]);
@@ -368,7 +362,6 @@ describe("routing", () => {
     "runs under as few structures as it can when there's no clear route",
     () =>
       Effect.sync(() => {
-        // t is walled in on every side, half a unit away.
         const { data, layout } = mapOf(
           {
             e: sized(4.5, 1.5, { d: 3, w: 2 }),
@@ -394,7 +387,6 @@ describe("route checks", () => {
     "warns about a clash in Plan view even when the Iso view has the same one",
     () =>
       Effect.sync(() => {
-        // The override turns on m's corner at (4, 0), which both views draw.
         const { data, layout } = mapOf(
           { a: at(0, 0), b: at(8, 0), m: at(4, 0) },
           [hop("a", "b", "h")],

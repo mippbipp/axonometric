@@ -4,9 +4,6 @@ import { Array as Arr, Order } from "effect";
 import { chapterSpotlightOf, defaultFlowChoice } from "../src/index.ts";
 import type { FlowChoice, SpotlightTarget } from "../src/index.ts";
 
-// Seam 3: the spotlight, from the map's hops, what's revealed, the chapter's
-// play and the hovered and pinned items.
-
 const hop = (id: string, from: string, to: string) => ({
   from,
   id,
@@ -14,8 +11,6 @@ const hop = (id: string, from: string, to: string) => ({
   to,
 });
 
-// a → b → c → d, a second hop from a to b, and a hop to e, which isn't
-// revealed.
 const data = {
   flows: [],
   hops: [
@@ -36,7 +31,6 @@ interface Choice {
   } | null;
   readonly hovered: SpotlightTarget | null;
   readonly pinned: SpotlightTarget | null;
-  /** The hops the chapter plays, or `"all"` for all flows. */
   readonly play: ReadonlyArray<string> | "all";
 }
 

@@ -28,7 +28,6 @@ const move = (
   moves: [{ position: { x, y }, target: { id: structure, kind: "structure" } }],
 });
 
-/** A move of `structure` to `at`, as the agent's, with `reason` when given. */
 const agentMove = (
   id: string,
   structure: string,
@@ -76,7 +75,6 @@ const idsIn = (changes: ReadonlyArray<LayoutChange>) =>
     " "
   );
 
-/** Each row as its change's id, or a group as `reason: ids`. */
 const rowsOf = (changes: ReadonlyArray<LayoutChange>) =>
   Arr.map(
     pendingRows(changes),

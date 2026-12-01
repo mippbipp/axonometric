@@ -3,14 +3,12 @@ import { Option } from "effect";
 import type { BatchItem, Verdict } from "./proposals.ts";
 import type { KindSpec, Touches } from "./review-kinds.ts";
 
-/** An item that draws nothing differently. */
 export const touchesNothing: Touches = {
   hops: [],
   marks: [],
   structures: [],
 };
 
-/** `--as` names a structure's final id, so it only fits an item that adds one. */
 export const asRefusal = (verdict: Verdict): Option.Option<string> =>
   verdict.verdict === "changed" && verdict.as !== undefined
     ? Option.some(
@@ -18,13 +16,6 @@ export const asRefusal = (verdict: Verdict): Option.Option<string> =>
       )
     : Option.none();
 
-/**
- * The members of `KindSpec` that a kind with no effect on the map's data,
- * no `--as` and no new structure of its own leaves as they are, and the
- * `diagram` section, which every kind but a chapter change is listed in. A
- * kind spreads `plain<Item>()` and overrides the members it uses, so a member
- * added to `KindSpec` for one kind does not touch the others.
- */
 export const plain = <I extends BatchItem>(): Pick<
   KindSpec<I>,
   | "appliesToData"

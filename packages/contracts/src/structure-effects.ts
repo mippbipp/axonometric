@@ -125,7 +125,6 @@ export const referencesTo: {
   }
 );
 
-/** What `structureBreakage` needs to know about the map. */
 export interface StructureLanding {
   /** The map's data, which a deletion is checked against. */
   readonly data: Pick<
@@ -259,13 +258,10 @@ export const droppedIntoGroup = ({
     : Option.map(Arr.head(inside), ({ group }) => group.id);
 };
 
-/** The id `defaultSpotFor` gives the structure it tries at each spot. */
 const probeId = "__spot-probe__";
 
-/** How far from the group's zone, in grid units, `defaultSpotFor` looks. */
 export const defaultSpotRadius = 12;
 
-/** The most spots `defaultSpotFor` runs the full checks on. */
 const checkedSpots = 300;
 
 /** Where a new structure goes when the engineer hasn't picked a spot. */
@@ -278,7 +274,6 @@ export interface DefaultSpot {
   readonly spot: Placement;
 }
 
-/** The gap between two ground rectangles, 0 when they touch or overlap. */
 const gapBetween = (a: Placement, b: Placement): number =>
   Math.hypot(
     Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), 0),
@@ -302,9 +297,6 @@ export const defaultSpotTurns = function* ({
   readonly name: string;
   readonly shape: Structure["shape"];
 }): Turns<DefaultSpot> {
-  // The structure the page would draw for this add, code and all: the name
-  // tag holds the code, so a probe with another code is checked at another
-  // width.
   const probe: Structure = structureOfNew(
     { group, id: probeId, name, shape, status: "planned" },
     new Set(Arr.map(data.structures, ({ code }) => code))

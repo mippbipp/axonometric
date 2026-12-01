@@ -4,7 +4,6 @@ import type { View } from "./plan.ts";
 import { chapterSpotlightOf, playSpotlightOf } from "./spotlight.ts";
 import type { FlowChoice, Spotlight, SpotlightTarget } from "./spotlight.ts";
 
-/** What an exported SVG is of, and how it looks. */
 export interface SvgRequest {
   /** The colour behind the drawing: the palette's paper, or white. */
   readonly background: "paper" | "white";
@@ -46,7 +45,6 @@ export const svgRequestOf = ({
   readonly background: SvgRequest["background"];
   /** The chapter's index, from 0. */
   readonly chapter: number;
-  /** What the last chapter's flow picker has chosen to play. */
   readonly choice: FlowChoice;
   readonly hovered: SpotlightTarget | null;
   readonly pinned: SpotlightTarget | null;

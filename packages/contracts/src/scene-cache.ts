@@ -9,7 +9,6 @@ import type { HopRoute } from "./routing.ts";
 import { sceneClashes, sceneOf, tagScene } from "./scene.ts";
 import type { Scene, SceneClash, SceneSource } from "./scene.ts";
 
-/** A map that forgets the entry used longest ago once it holds `size`. */
 const remembered = <V>(size: number) => {
   const entries = new Map<string, V>();
 
@@ -39,22 +38,14 @@ const remembered = <V>(size: number) => {
   };
 };
 
-/** What a scene is drawn from that the cache keys by content. */
 type Drawn = Layout | MapData | Readonly<Record<string, HopRoute>>;
 
-/** Each object's JSON, worked out once per object. */
 const jsonOf = new WeakMap<Drawn, string>();
 
-/** A short number for each JSON text seen lately, so keys stay small. */
 const contentIds = remembered<number>(128);
 
 const nextId = { value: 0 };
 
-/**
- * A key that is the same for two objects with the same content. The page
- * builds a new map object for every update, often with nothing in it changed,
- * so the caches below go by what the objects hold.
- */
 const contentKeyOf = (value: Drawn): string => {
   const known = jsonOf.get(value);
   // oxlint-disable-next-line effecttsgo/global-json -- a cache key, never decoded
@@ -71,7 +62,6 @@ const contentKeyOf = (value: Drawn): string => {
   return String(id);
 };
 
-/** The sorted ids of a set, encoded whole, since an id can hold any text. */
 const setKeyOf = (ids: ReadonlySet<string>) =>
   // oxlint-disable-next-line effecttsgo/global-json -- a cache key, never decoded
   JSON.stringify(Arr.sort([...ids], Order.String));
@@ -128,7 +118,6 @@ const sceneCache = remembered<Scene>(64);
 
 const clashCache = remembered<ReadonlyArray<string>>(64);
 
-/** The key `cachedSceneOf` keeps `source`'s scene under. */
 const sceneKeyOf = (
   source: SceneSource & { readonly routes: Readonly<Record<string, HopRoute>> }
 ) =>
@@ -141,14 +130,9 @@ const sceneKeyOf = (
     source.view ?? "iso",
     source.zoom ?? 1,
     source.labelFirst ?? [],
-    // No set labels every hop. An empty set labels none.
     source.labelled === undefined ? null : setKeyOf(source.labelled),
   ]);
 
-/**
- * A scene or a scene's name tag clashes, with what it was drawn from besides
- * the map and its routes.
- */
 export type DrawnScene = {
   readonly labelFirst: ReadonlyArray<string> | undefined;
   readonly labelled: ReadonlyArray<string> | undefined;
@@ -159,13 +143,11 @@ export type DrawnScene = {
   | { readonly clashes: ReadonlyArray<string>; readonly kind: "tag clashes" }
 );
 
-/** What a `scenesDrawnBy` call returns. */
 export interface ScenesDrawn<A> {
   readonly drawn: ReadonlyArray<DrawnScene>;
   readonly value: A;
 }
 
-/** Every scene asked for while a `scenesDrawnBy` call runs. */
 const recording: Array<Array<DrawnScene>> = [];
 
 const recordDrawn = (
@@ -272,12 +254,10 @@ export const cachedSceneOf = (given: SceneSource): Scene => {
   return made;
 };
 
-/** Whether a clash puts a name tag over another tag or over a box. */
 const tagClash = ({ parts: [first, second] }: SceneClash) =>
   (first.kind === "tag" && (second.kind === "tag" || second.kind === "box")) ||
   (first.kind === "box" && second.kind === "tag");
 
-/** The name tag clashes in a bare scene (see `tagScene`), as `between` keys. */
 const tagClashesOf = (source: SceneSource): ReadonlyArray<string> => {
   const clashes = Arr.filter(sceneClashes(tagScene(source)), tagClash);
 

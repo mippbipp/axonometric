@@ -7,17 +7,9 @@ import type { MapData, Status } from "./map-data.ts";
 import { palette } from "./palette.ts";
 import { sceneOf } from "./scene.ts";
 
-// An Excalidraw file of the whole map, drawn from Plan view's scene: a
-// rectangle per structure with its name bound inside, an arrow per hop bound
-// to both rectangles with its label bound to it, and a frame per group. The
-// format is Excalidraw's plain JSON, version 2. Ids come from the map's ids,
-// and every other value from the map, so the same map always writes the same
-// file.
-
 /** Where an arrow's end is bound, in Excalidraw's binding format. */
 export interface ExcalidrawBinding {
   readonly elementId: string;
-  /** Where the end touches the element, as a share of its width and height. */
   readonly fixedPoint: readonly [number, number];
   /** For Excalidraw before fixed-point bindings: aim at the middle. */
   readonly focus: number;
@@ -25,7 +17,6 @@ export interface ExcalidrawBinding {
   readonly mode: "orbit";
 }
 
-/** What another element bound to this one is. */
 export interface ExcalidrawBound {
   readonly id: string;
   readonly type: "arrow" | "text";
@@ -102,7 +93,6 @@ export type ExcalidrawElement =
   | ExcalidrawArrow
   | ExcalidrawFrame;
 
-/** A `.excalidraw` file. */
 export interface ExcalidrawFile {
   readonly appState: {
     readonly gridSize: null;
@@ -115,7 +105,6 @@ export interface ExcalidrawFile {
   readonly version: 2;
 }
 
-/** What `excalidrawOf` draws: a map and its layout. */
 export interface ExcalidrawSource {
   /** The canvas colour. Defaults to the map's paper colour. */
   readonly background?: string | undefined;
@@ -125,40 +114,31 @@ export interface ExcalidrawSource {
 
 const { face, ink, paper } = palette.light;
 
-/** Excalidraw's `ROUNDNESS.PROPORTIONAL_RADIUS`: corners rounded by size. */
 const proportionalRadius = 3;
 
 /** Cascadia, Excalidraw's monospace font, closest to the map's. */
 const monospace = 3;
 
-/** The largest a structure's name is set, and the smallest it shrinks to. */
 const nameSize = 16;
 
 const smallestNameSize = 10;
 
 const labelSize = 14;
 
-/** The width a hop's label wraps to, in screen units. */
 const labelWidth = 140;
 
 const lineHeight = 1.25;
 
-/** An estimate of how wide monospace text is, as a share of its size. */
 const charWidth = 0.6;
 
-/** Room kept between a structure's name and its rectangle's edge. */
 const namePadding = 8;
 
-/** Opacity out of 100, for a structure that is switched off. */
 const offOpacity = 50;
 
-/** Opacity out of 100, for everything else. */
 const fullOpacity = 100;
 
-/** The stamp every element carries, so the file doesn't depend on the day. */
 const fixedTime = 1;
 
-/** FNV-1a's offset basis and prime, for 32-bit hashes. */
 const fnvOffset = 2_166_136_261;
 
 const fnvPrime = 16_777_619;
@@ -172,7 +152,6 @@ export const excalidrawIds = {
   structure: (id: string) => `structure:${id}`,
 };
 
-/** A stable 31-bit seed from an id: FNV-1a. */
 const seedOf = (id: string) => {
   let hash = fnvOffset;
 
@@ -229,19 +208,13 @@ const base = (
   y: rect.top,
 });
 
-/** The width of `text` set in monospace at `size`. */
 const widthOf = (text: string, size: number) => text.length * size * charWidth;
 
-/** Breaks a word longer than `chars` into pieces that fit. */
 const pieces = (word: string, chars: number): ReadonlyArray<string> =>
   word.length <= chars
     ? [word]
     : [Str.slice(0, chars)(word), ...pieces(Str.slice(chars)(word), chars)];
 
-/**
- * Breaks `text` into lines at spaces, none wider than `width` when set at
- * `size`. A word wider than a line is cut.
- */
 const wrap = ({
   size,
   text,
@@ -266,13 +239,11 @@ const wrap = ({
   );
 };
 
-/** Text wrapped and sized to fit a box, as Excalidraw would lay it out. */
 interface Fitted {
   readonly lines: ReadonlyArray<string>;
   readonly size: number;
 }
 
-/** The largest size, from `size` down, whose wrapped lines fit the box. */
 const fitted = ({
   box,
   size,
@@ -364,7 +335,6 @@ const middleOf = (rect: ScreenRect): ScreenPoint => ({
   sy: (rect.top + rect.bottom) / 2,
 });
 
-/** The point halfway along a route, by length. */
 const halfway = (points: ReadonlyArray<ScreenPoint>): ScreenPoint => {
   const legs = Arr.map(segmentsOf(points), (leg) => ({
     ...leg,
@@ -384,7 +354,6 @@ const halfway = (points: ReadonlyArray<ScreenPoint>): ScreenPoint => {
   return points[0] ?? { sx: 0, sy: 0 };
 };
 
-/** Whether `inner` lies inside `outer`. */
 const within = (inner: ScreenRect, outer: ScreenRect) =>
   inner.left >= outer.left &&
   inner.top >= outer.top &&

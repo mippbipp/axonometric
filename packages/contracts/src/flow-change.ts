@@ -13,7 +13,6 @@ export const maxFlowNameLength = 80;
 /** A flow's name: one line, trimmed, not longer than the limit. */
 export const FlowName = oneLineText({ what: "name", max: maxFlowNameLength });
 
-/** What the engineer sets when creating a flow. */
 export const NewFlow = Schema.Struct({
   id: ProvisionalId,
   name: FlowName,
@@ -59,7 +58,6 @@ export type FlowChange = typeof FlowChange.Type;
 
 const equivalent = Schema.toEquivalence(FlowChange);
 
-/** Whether two changes are the same change. */
 export const sameFlowChange: {
   (b: FlowChange): (a: FlowChange) => boolean;
   (a: FlowChange, b: FlowChange): boolean;

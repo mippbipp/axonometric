@@ -18,12 +18,10 @@ const eachOnce = (what: string) =>
     { message: `expected each ${what} id once.` }
   );
 
-/** A list of at least one hop id, none repeated. */
 export const SomeHopRefs = Schema.NonEmptyArray(HopRef)
   .annotate({ message: "expected a list of at least one hop id." })
   .check(eachOnce("hop"));
 
-/** A list of at least one flow id, none repeated. */
 export const SomeFlowRefs = Schema.NonEmptyArray(FlowRef)
   .annotate({ message: "expected a list of at least one flow id." })
   .check(eachOnce("flow"));
@@ -34,7 +32,6 @@ export const maxHopLabelLength = 80;
 /** A hop's label: one line, trimmed, not longer than the limit. */
 export const HopLabel = oneLineText({ what: "label", max: maxHopLabelLength });
 
-/** What the engineer sets when drawing a hop. */
 export const NewHop = Schema.Struct({
   id: ProvisionalId,
   from: StructureId,
@@ -74,7 +71,6 @@ export type HopChange = typeof HopChange.Type;
 
 const equivalent = Schema.toEquivalence(HopChange);
 
-/** Whether two changes are the same change. */
 export const sameHopChange: {
   (b: HopChange): (a: HopChange) => boolean;
   (a: HopChange, b: HopChange): boolean;

@@ -42,7 +42,6 @@ export type ProvisionalId = typeof ProvisionalId.Type;
 /** The most characters a structure's name holds. */
 export const maxStructureNameLength = 80;
 
-/** A structure's name: one line, trimmed, not longer than the limit. */
 export const StructureName = oneLineText({
   what: "name",
   max: maxStructureNameLength,
@@ -75,7 +74,6 @@ export const ProposedPlacement = Placement.check(
   )
 );
 
-/** What the engineer sets when proposing a structure. */
 export const NewStructure = Schema.Struct({
   id: ProvisionalId,
   name: StructureName,
@@ -138,7 +136,6 @@ export const StructureChange = Schema.Union([
 
 export type StructureChange = typeof StructureChange.Type;
 
-/** Whether two changes are the same change. */
 const equivalent = Schema.toEquivalence(StructureChange);
 
 export const sameStructureChange: {
@@ -152,7 +149,6 @@ export const sameStructureChange: {
 export const structureOf = (change: StructureChange): string =>
   change.action === "add" ? change.structure.id : change.structure;
 
-/** Whether two changes act on the same structure in the same way. */
 export const sameSubject: {
   (b: StructureChange): (a: StructureChange) => boolean;
   (a: StructureChange, b: StructureChange): boolean;
@@ -162,11 +158,6 @@ export const sameSubject: {
     a.action === b.action && structureOf(a) === structureOf(b)
 );
 
-/**
- * A provisional id for a structure called `name`: its words as a slug, then
- * `suffix`, such as `build-cache-4f2a`. The agent can use it as the
- * structure's id as it stands.
- */
 export const provisionalIdOf: {
   (suffix: string): (name: string) => string;
   (name: string, suffix: string): string;

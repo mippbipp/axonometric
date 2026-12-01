@@ -6,15 +6,8 @@ import type { Structure } from "./map-data.ts";
 /** The texts of a structure that are not part of a step. */
 export const plainFields = ["oneLiner", "whatItDoes", "howItsBuilt"] as const;
 
-/** The part of a step a field names. */
 export type StepPart = "name" | "detail";
 
-/**
- * Which text of a structure a suggestion changes: its one-liner, what it
- * does, how it's built, or the name or detail of the step at an index, as the
- * path into the structure, such as `steps.1.detail`. `parseTextField` is the
- * one way to make one from a string.
- */
 export type TextField =
   | (typeof plainFields)[number]
   | `steps.${number}.${StepPart}`;
@@ -53,7 +46,6 @@ export const parseTextField = (field: string): Option.Option<FieldPath> => {
     : Option.none();
 };
 
-/** Whether `field` is a text field of a structure. */
 export const isTextField = (field: string): field is TextField =>
   Option.isSome(parseTextField(field));
 

@@ -11,10 +11,8 @@ import type { GroundProjection } from "./plan.ts";
 import { sceneFactsOf } from "./scene-facts.ts";
 import type { Scene } from "./scene.ts";
 
-/** How much room the cross keeps from text, in screen units. */
 const clearance = 6;
 
-/** `rect` grown by `by` on every side. */
 export const grown: {
   (by: number): (rect: ScreenRect) => ScreenRect;
   (rect: ScreenRect, by: number): ScreenRect;
@@ -25,7 +23,6 @@ export const grown: {
   top: rect.top - by,
 }));
 
-/** The share of the segment between `from` and `to`, 0 at its start and 1 at its end. */
 interface Share {
   readonly from: number;
   readonly to: number;
@@ -33,7 +30,6 @@ interface Share {
 
 const byStart = Order.mapInput(Order.Number, (share: Share) => share.from);
 
-/** The shares from 0 to 1 that `cuts` leave, in order. */
 const gapsOutside = (cuts: ReadonlyArray<Share>): ReadonlyArray<Share> => {
   let reach = 0;
   const gaps: Array<Share> = [];
@@ -49,12 +45,6 @@ const gapsOutside = (cuts: ReadonlyArray<Share>): ReadonlyArray<Share> => {
   return reach < 1 ? [...gaps, { from: reach, to: 1 }] : gaps;
 };
 
-/**
- * The shortest piece of the cross worth drawing, in screen units. A shorter
- * one is a speck left by a text box that nearly reaches a corner. A longer
- * stub stays, so the cross still reaches its corners and the text reads as a
- * gap in the line.
- */
 export const minStrikePiece = 5;
 
 /**
@@ -163,29 +153,21 @@ export const structureStrikeOf = ({
     }
   );
 
-/**
- * How far a hop's strike reaches from its centre, in drawing units: the full
- * size first, then smaller ones for a short route whose label leaves no room.
- */
 const hopReaches: ReadonlyArray<number> = [7, 5, 3.5];
 
-/** The air a hop's strike keeps from text, in drawing units. */
 const hopAir = 2;
 
-/** Where along a route a hop's strike tries to sit, as a share of its length. */
 const hopShares: ReadonlyArray<number> = Arr.flatMap(
   Arr.range(0, 9),
   (step) => [0.5 + step * 0.05, 0.5 - (step + 1) * 0.05]
 );
 
-/** A point on a route, and the direction the route runs there. */
 interface Along {
   readonly at: ScreenPoint;
   readonly dx: number;
   readonly dy: number;
 }
 
-/** The point at `share` of the way along `route`, and the direction there. */
 const alongRoute = (
   route: ReadonlyArray<ScreenPoint>,
   share: number
@@ -258,10 +240,7 @@ const hopClear = ({
         box.left < rect.right &&
         box.bottom > rect.top &&
         box.top < rect.bottom
-    ) &&
-    // A route ends on a structure's edge, so the cross must stand off every
-    // outline, its own ends' included, or it reads as part of the box.
-    !Arr.some(outlines, (outline) => gapBetween(box, outline) === 0)
+    ) && !Arr.some(outlines, (outline) => gapBetween(box, outline) === 0)
   );
 };
 
@@ -298,8 +277,6 @@ export const hopStrikeOf = ({
       ({ at, reach }) => hopClear({ at, outlines, reach, texts })
     ),
     ({ at, dx, dy, reach }) => {
-      // The diagonals are the route's direction turned a quarter either way
-      // from the cross-wise line, so the cross sits square on the route.
       const px = -dy;
       const py = dx;
       const r = reach * Math.SQRT1_2;

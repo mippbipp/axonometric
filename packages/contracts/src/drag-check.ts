@@ -53,7 +53,6 @@ export interface DragCheck {
   readonly warmUp: () => Iterable<void>;
 }
 
-/** The chapters as `check` draws them, the one on screen first. */
 const inCheckOrder = (
   views: ReadonlyArray<ChapterView>,
   onScreen: string
