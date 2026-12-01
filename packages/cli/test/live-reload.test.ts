@@ -20,6 +20,7 @@ import {
   assertTextIncludes,
   attributeOf,
   boxesOf,
+  click,
   count,
   openContext,
   textOf,
@@ -449,6 +450,49 @@ describe("live reload", () => {
       60_000
     );
   }
+
+  it.live(
+    "asks before a reload into another release drops an answer not yet sent",
+    () =>
+      Effect.gen(function* () {
+        const { serve, url } = yield* serveReviewMap({}, []);
+        const { loads, open, page } = yield* watchedPage;
+        const asked: Array<string> = [];
+
+        page.on("dialog", (dialog) => {
+          asked.push(dialog.type());
+          void dialog.dismiss();
+        });
+
+        yield* open(url, 1);
+        yield* click(page, '[data-chapter-rail] button[data-chapter="c-save"]');
+        yield* click(page, '[data-structure="server"]');
+        yield* click(page, '[role="tab"][data-tab="questions"]');
+        yield* click(page, '[data-question="Q-S1"] [data-answer-open="Q-S1"]');
+        yield* Effect.promise(() =>
+          page
+            .locator('[data-question="Q-S1"] [data-note-text]')
+            .fill("Half an answer")
+        );
+
+        const dialog = page.waitForEvent("dialog", waitTimeout);
+
+        yield* serve.stop;
+        yield* streamAs(url, ['{"_tag":"Connected","version":"9.9.9"}']);
+        yield* Effect.promise(() => dialog);
+
+        yield* waitFor(page, "[data-server-stopped]");
+
+        const kept = yield* Effect.promise(() =>
+          page.locator('[data-question="Q-S1"] [data-note-text]').inputValue()
+        );
+
+        assert.deepStrictEqual(asked, ["beforeunload"]);
+        assert.lengthOf(loads, 1, "loads of the page: only the first");
+        assert.strictEqual(kept, "Half an answer");
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    60_000
+  );
 
   it.live.skipIf(noGit)(
     "links a source added while serving to GitHub, in the panel and SYSTEM.md",

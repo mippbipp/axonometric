@@ -2,7 +2,7 @@ import { maxNoteLength } from "@axonometric/contracts";
 import { Button } from "@axonometric/ui/components/button";
 import { Textarea } from "@axonometric/ui/components/textarea";
 import { useShortcut } from "@axonometric/ui/lib/shortcuts";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { uiControlClass } from "./control-class.ts";
 import { LabelledField } from "./labelled-field.tsx";
@@ -13,7 +13,8 @@ const always = () => true;
  * A note's text box with a send button. `onSubmit` calls `done` with why the
  * note was refused, or nothing when it went through. The form clears itself on
  * success. The box keeps focus and the text while a send fails, so nothing
- * typed is lost.
+ * typed is lost, and the browser asks before leaving or reloading the page
+ * while the box holds text not yet sent.
  */
 export function NoteForm({
   canSend = always,
@@ -53,6 +54,21 @@ export function NoteForm({
   const [failure, setFailure] = useState<string | undefined>();
   const [sending, setSending] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
+  const unsent = text.trim() !== "" && text !== initial;
+
+  useEffect(() => {
+    const ask = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+
+    if (unsent) {
+      globalThis.addEventListener("beforeunload", ask);
+    }
+
+    return () => {
+      globalThis.removeEventListener("beforeunload", ask);
+    };
+  }, [unsent]);
 
   const send = () => {
     setSending(true);

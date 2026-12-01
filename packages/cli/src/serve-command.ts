@@ -1,6 +1,7 @@
 /* oxlint-disable perfectionist/sort-objects -- schema and table field order sets encoded JSON key order, message order and listing order, so it stays as written */
 import {
   describeCause,
+  Release,
   serverPaths,
   ServerState,
   ServerStatus,
@@ -8,7 +9,7 @@ import {
 import { NodeHttpClient } from "@effect/platform-node";
 import { Console, DateTime, Duration, Effect, Option, Schema } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import { HttpClient, HttpClientRequest } from "effect/http";
 
 import { homePaths } from "./home-paths.ts";
 import { defaultHost, serve } from "./serve.ts";
@@ -108,6 +109,16 @@ export class ServerNotAnswering extends Schema.TaggedError<
 
 const statusTimeout = Duration.seconds(5);
 
+/**
+ * The release a status reply names, read before the rest of the reply, since
+ * another release's reply may have a shape this CLI can't decode.
+ */
+const decodeReplyRelease = Schema.decodeUnknownOption(
+  Schema.Struct({ version: Release })
+);
+
+const decodeStatus = Schema.decodeUnknownEffect(ServerStatus);
+
 /** What a running server says about its pages and decisions. */
 const askStatus = Effect.fnUntraced(function* (
   server: ServerState,
@@ -125,11 +136,12 @@ const askStatus = Effect.fnUntraced(function* (
     )
   );
 
-  const reply = yield* client.execute(request).pipe(
-    Effect.flatMap(HttpClientResponse.schemaBodyJson(ServerStatus)),
-    Effect.mapError((cause) =>
-      ServerNotAnswering.make({ pid, reason: describeCause(cause), url })
-    ),
+  const notAnswering = (cause: unknown) =>
+    ServerNotAnswering.make({ pid, reason: describeCause(cause), url });
+
+  const body = yield* client.execute(request).pipe(
+    Effect.flatMap((response) => response.json),
+    Effect.mapError(notAnswering),
     Effect.timeoutOrElse({
       duration: statusTimeout,
       orElse: () =>
@@ -143,9 +155,12 @@ const askStatus = Effect.fnUntraced(function* (
     })
   );
 
-  yield* sameRelease(server, Option.some(reply.version));
+  yield* sameRelease(
+    server,
+    Option.map(decodeReplyRelease(body), ({ version }) => version)
+  );
 
-  return reply;
+  return yield* decodeStatus(body).pipe(Effect.mapError(notAnswering));
 }, Effect.scoped);
 
 const parseSince = Effect.fnUntraced(function* (

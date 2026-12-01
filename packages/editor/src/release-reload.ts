@@ -15,16 +15,16 @@ const tabStorage = (): Option.Option<Storage> =>
 
 /**
  * Reloads the page to run the server's page for `release`, unless this tab
- * already reloaded for it, and says whether it reloads. A tab whose storage
+ * already reloaded for it. A tab whose storage
  * is blocked can't tell, so it doesn't reload. A server that names no
  * release counts as one release, `unnamed`.
  */
-export const reloadFor = (release: Option.Option<string>): boolean => {
+export const reloadFor = (release: Option.Option<string>): void => {
   const storage = tabStorage();
   const named = Option.getOrElse(release, () => "unnamed");
 
   if (Option.isNone(storage)) {
-    return false;
+    return;
   }
 
   const reloaded = Option.getOrElse(
@@ -33,7 +33,7 @@ export const reloadFor = (release: Option.Option<string>): boolean => {
   );
 
   if (reloaded.includes(named)) {
-    return false;
+    return;
   }
 
   const recorded = encodeReloaded([...reloaded, named]);
@@ -42,10 +42,8 @@ export const reloadFor = (release: Option.Option<string>): boolean => {
   );
 
   if (Option.isNone(stored)) {
-    return false;
+    return;
   }
 
   location.reload();
-
-  return true;
 };

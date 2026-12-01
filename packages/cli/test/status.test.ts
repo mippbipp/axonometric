@@ -362,13 +362,44 @@ describe("status --json", () => {
         assert.include(result.stderr, url);
         assert.include(result.stderr, "was started by axonometric 0.0.9");
         assert.strictEqual(result.stdout, "");
-        const value_1 = yield* Ref.get(asked);
-        assert.strictEqual(value_1, 1, "requests answered");
+        const answered = yield* Ref.get(asked);
+
+        assert.strictEqual(answered, 1, "requests answered");
       }).pipe(
         Effect.scoped,
         Effect.provide([NodeServices.layer, NodeHttpServer.layerTest])
       )
   );
+
+  for (const { label, reply, says } of [
+    {
+      label: "no release, as a server from before releases were recorded",
+      reply: { pages: 2 },
+      says: "was started by an older axonometric",
+    },
+    {
+      label: "another release and a shape this CLI doesn't read",
+      reply: { pages: "two", version: "0.0.9" },
+      says: "was started by axonometric 0.0.9",
+    },
+  ]) {
+    it.live(`refuses a reply with ${label}, saying to restart`, () =>
+      Effect.gen(function* () {
+        const { home } = yield* stubServer(
+          Effect.succeed(HttpServerResponse.jsonUnsafe(reply))
+        );
+
+        const result = yield* runCli(home, ["status", home, "--json"]);
+
+        assert.notStrictEqual(result.exitCode, 0);
+        assert.include(result.stderr, says);
+        assert.include(result.stderr, "run axonometric serve again");
+      }).pipe(
+        Effect.scoped,
+        Effect.provide([NodeServices.layer, NodeHttpServer.layerTest])
+      )
+    );
+  }
 
   it.live(
     "says the server didn't answer when it takes the connection and never replies",

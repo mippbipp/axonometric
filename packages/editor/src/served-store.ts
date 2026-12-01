@@ -679,10 +679,10 @@ export const connectServed = ({
 
         if (!Option.contains(release, served.version)) {
           source.close();
-
-          if (!reloadFor(release)) {
-            publish({ stopped: true });
-          }
+          // Stopped either way: the engineer can cancel the reload to keep
+          // text they haven't sent.
+          publish({ stopped: true });
+          reloadFor(release);
 
           return;
         }
