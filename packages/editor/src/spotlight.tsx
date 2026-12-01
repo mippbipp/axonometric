@@ -26,15 +26,6 @@ const hopTarget = (id: string | null | undefined): SpotlightTarget | null =>
 const structureTarget = (id: string | null): SpotlightTarget | null =>
   id === null ? null : { id, kind: "structure" };
 
-/**
- * Works out the spotlight once, for the map and the Export menu to read. It
- * follows what the pointer or keyboard focus is on (a hop, or the tooltip's
- * structure), then what is pinned (the selected packet's hop, or the
- * selection), then the chapter or picked flow. Selecting a structure closes
- * the packet panel, so the two pins never disagree about which was last.
- *
- * Put it inside the walkthrough, playback, selection and tooltip providers.
- */
 export function SpotlightProvider({
   children,
 }: {
@@ -93,8 +84,6 @@ export function SpotlightProvider({
   const [agent, setAgent] = useState<Spotlight | null>(null);
   const choiceKey = flowChoiceKey(flowChoice);
 
-  // Cleared while rendering, not in an effect, so the stale spotlight is
-  // never drawn.
   const watched = [hovered, pinned, drawing, stop.id, choiceKey] as const;
   const [before, setBefore] = useState(watched);
 

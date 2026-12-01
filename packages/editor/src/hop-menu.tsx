@@ -23,17 +23,6 @@ import { useHopFlowToggle } from "./use-hop-flow-toggle.ts";
 const idOfSegment = (target: Element) =>
   target.closest<SVGElement>("[data-route-segment]")?.dataset.hopId;
 
-/**
- * The context menu on a hop: a right-click on one of its segments opens a
- * menu to relabel it, delete it, or pick the flows it is in, one or more. It
- * works in both views and every chapter, because a hop's segment carries its
- * id and the menu listens for the right-click on the whole page.
- *
- * The menu opens at the pointer, or at the focused segment for Shift+F10 and
- * the context-menu key, which the browser reports as the same event. The hop
- * is selected too, so its panel shows the same actions and the result of the
- * proposal.
- */
 export function HopMenu() {
   const connections = useConnections();
   const { selectHop } = useSelection();
@@ -91,7 +80,6 @@ export function HopMenu() {
   );
 }
 
-/** The entries for one hop, rendered while the menu is open on it. */
 function HopMenuItems({
   handOffFocus,
   hop,
@@ -118,8 +106,6 @@ function HopMenuItems({
         data-menu="relabel"
         disabled={deleted}
         onSelect={() => {
-          // The panel is open for the selected hop; its label field takes
-          // the focus, so the menu doesn't give it back to the trigger.
           handOffFocus();
           requestAnimationFrame(() => {
             document

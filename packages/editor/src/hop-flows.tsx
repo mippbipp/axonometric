@@ -9,12 +9,6 @@ import { useHopProposals } from "./hop-proposals.ts";
 import { useHopFlowToggle } from "./use-hop-flow-toggle.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/**
- * The flows a hop is in, as checkboxes: one or more. Ticking a flow adds the
- * hop at the end of its list; clearing one takes it out. Each change
- * proposes the flow's whole ordered list of hops, so the order of the other
- * hops is kept.
- */
 export function HopFlows({ hop }: { readonly hop: string }) {
   const connections = useConnections();
   const proposals = useHopProposals(hop);
@@ -33,7 +27,6 @@ export function HopFlows({ hop }: { readonly hop: string }) {
 
   const inFlows = flowsOfHop(connections.proposed.state.data, hop);
 
-  // A hop proposed for deletion keeps the flows it has until the agent decides.
   const canEdit = connections.canPropose && proposals?.deleted !== true;
   const accepted = new Set(Arr.map(state.data.flows, ({ id }) => id));
 

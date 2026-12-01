@@ -10,25 +10,12 @@ import { use, useMemo } from "react";
 import { EditorSceneContext } from "./editor-view.ts";
 import { useHopDraft } from "./hop-draft-context.ts";
 
-/**
- * The dashed line of a hop being drawn: while a drag from an edge handle is
- * over a structure, and while the label form is open. Once a target is known
- * it follows the route the hop will have, from the router every hop goes
- * through, in its own lane, so the engineer sees where it will run. Over
- * empty space, where the hop has no target to route to, it is a straight
- * line from the handle to the pointer.
- *
- * It sits in the slot under the structures and their text, so it never draws
- * over a name tag or a box. This is an editing layer: a file's drawing never
- * includes it.
- */
 export function HopDraftLine({
   revealed,
   state,
   view,
 }: {
   readonly revealed: ReadonlySet<string>;
-  /** The map as shown, proposals included. */
   readonly state: MapState;
   readonly view: View;
 }) {

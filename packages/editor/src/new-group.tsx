@@ -23,12 +23,6 @@ import { useItemPreview } from "./use-propose-item.ts";
 import { useSending } from "./use-sending.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/**
- * The form that creates a group, in the side panel. With structures in the
- * multi-selection it proposes the group and moves each of them into it, as
- * one write. With none it proposes an empty group, which the agent adds to
- * data.mjs and which gets a zone once a structure is in it.
- */
 export function NewGroupForm({ onDone }: { readonly onDone: () => void }) {
   const ops = useGroupOps();
   const { multiSelection } = useSelection();
@@ -48,16 +42,11 @@ export function NewGroupForm({ onDone }: { readonly onDone: () => void }) {
 
   const trimmed = title.trim();
 
-  // The id the group will be sent under, made once per title, so the warnings
-  // while the form is open read as they do after it is sent.
   const groupId = useMemo(
     () => (trimmed === "" ? "" : newProvisionalGroupId(trimmed)),
     [trimmed]
   );
 
-  // While the form is open the panel shows what the group would add to
-  // `check`'s report, judged on the chapter being viewed: a zone round the
-  // members, and the new group's own.
   const preview = useMemo((): ReadonlyArray<BatchItem> => {
     const moves = Arr.map(members, ({ id }) =>
       structureItem({ action: "group", group: groupId, structure: id })

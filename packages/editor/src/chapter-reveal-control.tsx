@@ -7,11 +7,6 @@ import { uiControlClass } from "./control-class.ts";
 import { useChapterOps } from "./proposal-ops-context.ts";
 import { useChapterPropose } from "./use-chapter-propose.ts";
 
-/**
- * A structure's panel section for this chapter: the toggle that proposes
- * showing it here, or hiding it from here. It changes the chapter, and the
- * diagram not at all.
- */
 export function ChapterReveal({
   structure,
 }: {

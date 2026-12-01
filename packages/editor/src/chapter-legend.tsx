@@ -3,11 +3,9 @@ import { Array as Arr } from "effect";
 import { useAcceptedPlays, useChapterMarks } from "./chapter-marks-context.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/** One look a chapter proposal draws on the map, and what it means. */
 interface Key {
   readonly dash: string | undefined;
   readonly mark: "reveal" | "hide" | "play" | "unplay" | "order";
-  /** The swatch's stroke class, dash and width, as the map draws the outline. */
   readonly stroke: string;
   readonly width: number;
   readonly words: string;
@@ -44,14 +42,6 @@ const keys: ReadonlyArray<Key> = [
   },
 ];
 
-/**
- * A short key for the pending looks the map draws for this chapter's
- * proposals, in the chapter details. It lists a look only while a proposal
- * draws it in this chapter, and it is gone when none does. Each swatch is
- * the outline itself, drawn with the same stroke and dash the map uses, so the
- * key and the map cannot disagree. A reorder has no mark on the map: the
- * hops it moves are marked in the list below.
- */
 export function ChapterLegend() {
   const { stop } = useWalkthrough();
   const revealing = useChapterMarks(stop.id, "reveal");

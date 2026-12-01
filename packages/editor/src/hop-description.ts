@@ -33,13 +33,6 @@ const endOf = ({
   return `${name(end)}, "${hop.label}"${mark}`;
 };
 
-/**
- * What a screen reader hears about structure `id`'s hops: those to and from
- * it whose other end is revealed, as in `Hops to Server, "asks for a map";
- * Proposals, "looks at". Hops from Page, "pins a note".` `proposed` and
- * `removed` are the hops the open proposals draw and delete. `undefined`
- * when it has none.
- */
 export const hopsDescriptionOf = ({
   hops,
   id,
@@ -77,7 +70,6 @@ export const hopsDescriptionOf = ({
   return sentences.length > 0 ? sentences.join(" ") : undefined;
 };
 
-/** `hopsDescriptionOf` structure `id` on the map as shown. */
 export const useHopsDescription = (id: string): string | undefined => {
   const { revealed, state } = useWalkthrough();
   const byId = useStructuresById();

@@ -6,13 +6,6 @@ import { use } from "react";
 import { useProposedHopsIgnoringEdit } from "./connections-context.ts";
 import { EditorSceneContext } from "./editor-view.ts";
 
-/**
- * A hop proposed for deletion, struck: a small cross across its route, in the
- * refused colour, where no text is. The hop itself is drawn dashed (see
- * `index.css`). It draws no text of its own.
- *
- * This is an editing layer: a file's drawing never includes it.
- */
 export function RemovedHopMarks() {
   const scene = use(EditorSceneContext);
   const proposed = useProposedHopsIgnoringEdit();
@@ -42,7 +35,6 @@ export function RemovedHopMarks() {
   );
 }
 
-/** The cross across one hop. */
 function Strike({
   id,
   lines,

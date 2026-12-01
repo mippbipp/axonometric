@@ -23,11 +23,6 @@ const contains = (placement: Placement, point: GridPoint) =>
   point.y >= placement.y &&
   point.y <= placement.y + placement.d;
 
-/**
- * Moves `from`, the centre of `placement`, along the axis-aligned segment
- * towards `towards` until it reaches the footprint's edge. Leaves it at the
- * centre when `towards` is inside the footprint too.
- */
 const toEdge = (
   from: GridPoint,
   towards: GridPoint,
@@ -52,20 +47,11 @@ const toEdge = (
 
 const samePoint = (a: GridPoint, b: GridPoint) => a.x === b.x && a.y === b.y;
 
-/** The two footprints a link in the inside view runs between. */
 export interface HopEnds {
   readonly from: Placement;
   readonly to: Placement;
 }
 
-/**
- * Routes a link between two steps of the inside view along the ground with
- * at most one bend, from the edge of one
- * footprint to the edge of the other. Of the two bends it takes the one whose
- * last leg reaches the target's front edge (its +x or +y side), where the
- * target's box can't hide the arrowhead. When neither or both do, it bends x
- * first.
- */
 export const routeHop = ({ from, to }: HopEnds): ReadonlyArray<GridPoint> => {
   const start = centre(from);
   const end = centre(to);
@@ -82,10 +68,6 @@ export const routeHop = ({ from, to }: HopEnds): ReadonlyArray<GridPoint> => {
   return [toEdge(start, bend, from), bend, toEdge(end, bend, to)];
 };
 
-/**
- * The point a share `t` of the way along a polyline, by length. `t` runs from
- * 0 at the first point to 1 at the last.
- */
 export const pointAlong = ({
   points,
   t,

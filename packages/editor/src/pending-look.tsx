@@ -9,10 +9,6 @@ import {
 } from "./editing-context.ts";
 import { groundOutline, toPoints } from "./projection.ts";
 
-/**
- * A faint dashed outline on the ground where the accepted layout puts each
- * structure with a pending change, drawn under the structures.
- */
 export function AcceptedOutlines({
   structures,
   view,

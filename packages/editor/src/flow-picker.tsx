@@ -10,11 +10,6 @@ import { flowChoiceKey, flowOptionsOf } from "./chapters.ts";
 import { uiSegmentClass } from "./control-class.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/**
- * The last chapter's flow picker: one button per flow, and one for every
- * flow at once. It shows nothing in other chapters or when the map has no
- * flows.
- */
 export function FlowPicker({ className }: { readonly className?: string }) {
   const { chooseFlow, flowChoice, isLast, state, stop } = useWalkthrough();
   const labelId = useId();

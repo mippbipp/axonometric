@@ -9,13 +9,6 @@ import { LabelledField } from "./labelled-field.tsx";
 
 const always = () => true;
 
-/**
- * A note's text box with a send button. `onSubmit` calls `done` with why the
- * note was refused, or nothing when it went through. The form clears itself on
- * success. The box keeps focus and the text while a send fails, so nothing
- * typed is lost, and the browser asks before leaving or reloading the page
- * while the box holds text not yet sent.
- */
 export function NoteForm({
   canSend = always,
   hideLabel = false,
@@ -28,24 +21,16 @@ export function NoteForm({
   rows = 3,
   submit,
 }: {
-  /** Whether `text`, trimmed, may be sent. The button waits for it. */
   readonly canSend?: (text: string) => boolean;
-  /**
-   * Whether the label is left off the screen, because the section's own
-   * heading already says it. The box keeps the label as its accessible name.
-   */
   readonly hideLabel?: boolean;
   readonly initial?: string;
-  /** What the box is for. It names the field to a screen reader. */
   readonly label: string;
-  /** The most characters the box takes. */
   readonly limit?: number;
   readonly onCancel?: () => void;
   readonly onSubmit: (
     text: string,
     done: (failure: string | undefined) => void
   ) => void;
-  /** What the empty box says. */
   readonly placeholder?: string;
   readonly rows?: number;
   readonly submit: string;
@@ -82,7 +67,6 @@ export function NoteForm({
     });
   };
 
-  // Ctrl+Enter and ⌘+Enter both send, on every platform, from this box only.
   const inBox = { when: () => document.activeElement === box.current };
 
   useShortcut("ctrl+enter", send, inBox);

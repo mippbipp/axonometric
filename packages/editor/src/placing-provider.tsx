@@ -8,7 +8,6 @@ import { useWalkthrough } from "./walkthrough-context.ts";
 
 const blank: Draft = { group: "", name: "", shape: "box", status: "planned" };
 
-/** Holds the add form's draft and where its structure goes. */
 export function PlacingProvider({
   children,
 }: {

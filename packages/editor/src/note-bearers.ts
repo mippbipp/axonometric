@@ -18,12 +18,6 @@ import { useMemo } from "react";
 
 import { entriesOfKind, useReview } from "./review-context.ts";
 
-/**
- * What carries a note on the page now: the structures, hops and empty spots
- * that have one the engineer hasn't dismissed. `null` on a page that can't
- * review. The object is the same until the notes change, which is what
- * `placedMarkers` caches by.
- */
 export const useNoteBearers = (): NoteBearers | null => {
   const entries = useReview()?.entries;
 
@@ -66,11 +60,6 @@ export const useNoteBearers = (): NoteBearers | null => {
 
 const placements = new WeakMap<Scene, WeakMap<NoteBearers, PlacedMarkers>>();
 
-/**
- * `placeNoteMarkers` for `scene`, cached by the scene and the bearers. The
- * page asks for the same placement on every render and for every zoom the fit
- * tries, and a placement tests many candidate spots.
- */
 export const placedMarkers = (
   scene: Scene,
   bearers: NoteBearers
@@ -93,15 +82,8 @@ export const placedMarkers = (
   return made;
 };
 
-/** How far a ring reaches from its centre, stroke included. */
 const reach = noteMarkerRadius + noteMarkerStroke / 2;
 
-/**
- * The corners of every empty-spot ring in `scene`, for the zoom to fit: a
- * spot can be a thousand units out, so a fit that ignored it would leave its
- * ring off screen. Structure and hop rings sit beside what the fit already
- * holds. Only the page asks; an export's extent leaves markers out.
- */
 export const spotRingCorners = (
   scene: Scene,
   bearers: NoteBearers | null

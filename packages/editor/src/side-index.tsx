@@ -10,7 +10,6 @@ import { useMemo } from "react";
 import { useSelection } from "./selection-context.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/** The 1-based number of the chapter that first reveals each structure. */
 const useRevealedIn = () => {
   const { stops } = useWalkthrough();
 
@@ -93,15 +92,6 @@ function LaterItem({
   );
 }
 
-/**
- * Every structure by group, each with its code and name. Revealed ones
- * select their structure; later ones are dimmed, marked with the chapter that
- * reveals them, and jump to it. The list is one Tab stop, held by the selected
- * structure. ↑ and ↓ move focus through every item, revealed or later, and
- * Enter or Space on the focused one selects it; they don't move the
- * selection. It hides on windows narrower than 1280px, so the map keeps
- * its room.
- */
 export function SideIndex({ className }: { readonly className?: string }) {
   const { newlyRevealed, revealed, state } = useWalkthrough();
   const { selected } = useSelection();

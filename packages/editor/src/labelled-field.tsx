@@ -7,14 +7,6 @@ import {
 import { cn } from "@axonometric/ui/lib/utils";
 import type { ReactNode } from "react";
 
-/**
- * The Field around one text box or text area: its label, an optional hint,
- * and the reason the last send was refused. ui-sdk ties the label, the hint
- * and the refusal to the control inside, so a screen reader says all three,
- * and the control is `aria-invalid` while a refusal shows. `disabled`
- * disables the control. `failureProps` carries the page's `data-*` hook onto
- * the refusal.
- */
 export function LabelledField({
   children,
   className,
@@ -32,7 +24,6 @@ export function LabelledField({
   readonly disabled?: boolean;
   readonly failure?: string;
   readonly failureProps?: Readonly<Record<`data-${string}`, string>>;
-  /** Keeps the label for screen readers alone. */
   readonly hideLabel?: boolean;
   readonly label: ReactNode;
   readonly labelClassName?: string;

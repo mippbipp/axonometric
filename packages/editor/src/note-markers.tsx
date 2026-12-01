@@ -17,10 +17,8 @@ import { useSelection } from "./selection-context.ts";
 import { useStructuresById } from "./structures.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/** What the notes on one target add up to, for its ring. */
 interface Tally {
   readonly count: number;
-  /** Whether the agent rejected one of them. */
   readonly rejected: boolean;
   readonly target: NoteTarget;
 }
@@ -37,7 +35,6 @@ const sameTarget = (a: NoteTarget, b: NoteTarget): boolean =>
 const colourOf = (rejected: boolean) =>
   rejected ? "stroke-refused" : "stroke-pending";
 
-/** How a ring is named: `Note on "Save server"`, or `2 notes on hop "POST /proposals"`. */
 const nameOfRing = ({
   count,
   what,
@@ -46,7 +43,6 @@ const nameOfRing = ({
   readonly what: string;
 }): string => `${count === 1 ? "Note" : `${count} notes`} ${what}`;
 
-/** A ring the engineer can reach with the keyboard and press to open its target. */
 function Ring({
   at,
   id,
@@ -93,21 +89,6 @@ function Ring({
   );
 }
 
-/**
- * Marks each structure, hop and empty spot that has a note, without text. A
- * small ring sits in the first place clear of boxes, name tags, chips, zone
- * titles, hop labels and hop lines, with the same visible gap from each
- * (`placeNoteMarkers` says where). A structure with no clear place has its
- * own footprint outlined instead; a hop or spot with none has no marker, and
- * its panel and the Pending tab still list the notes. Rejected notes draw in
- * the refused colour, the rest in the pending colour. The numbers and verdict
- * wording live in the side panel and the Pending tab.
- *
- * Each ring is one of the map's canvas items, named for what it marks: Enter,
- * Space or a press opens the structure's, hop's or spot's panel.
- *
- * This is an editing layer: a file's drawing never includes it.
- */
 export function NoteMarkers({ scene }: { readonly scene: Scene }) {
   const review = useReview();
   const bearers = useNoteBearers();

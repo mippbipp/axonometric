@@ -14,12 +14,6 @@ import { useItemPreview } from "./use-propose-item.ts";
 import { useSending } from "./use-sending.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/**
- * The pinned group's panel: its title, a form to rename it, and the
- * structures in it. A rename is a proposal the agent reviews, so the zone
- * shows in the pending look until then. Only a page that can write has the
- * form.
- */
 export function GroupPanel({ group }: { readonly group: Group }) {
   const ops = useGroupOps();
   const { state } = useWalkthrough();
@@ -35,8 +29,6 @@ export function GroupPanel({ group }: { readonly group: Group }) {
 
   const title = typed ?? group.title;
 
-  // While the title is edited the panel shows what the rename would add to
-  // `check`'s report, judged on the chapter being viewed.
   const wanted = typed?.trim();
 
   const preview = useMemo(

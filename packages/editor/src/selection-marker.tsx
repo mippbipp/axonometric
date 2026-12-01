@@ -6,11 +6,6 @@ import { groundOutline, toPoints } from "./projection.ts";
 import { useSelection } from "./selection-context.ts";
 import { outlineOf } from "./selection-outline.ts";
 
-/**
- * A solid outline on the ground around the selected structure's footprint,
- * and a solid one in the multi-selection colour around each structure in the
- * multi-selection, drawn under the structures.
- */
 export function SelectionMarker({
   placements,
   view,

@@ -5,10 +5,6 @@ import { Array as Arr } from "effect";
 import { useDropOutlines } from "./outlines-context.ts";
 import { groundOutline, toPoints } from "./projection.ts";
 
-/**
- * Where a drop would put one footprint, dashed in the pending colour, or
- * filled red with the reason in its title while the drop is refused.
- */
 export function DropOutline({
   at,
   id,
@@ -17,7 +13,6 @@ export function DropOutline({
 }: {
   readonly at: Placement;
   readonly id: string;
-  /** Why the drop would be refused, or `undefined` when it wouldn't. */
   readonly refusal: string | undefined;
   readonly view: View;
 }) {
@@ -41,7 +36,6 @@ export function DropOutline({
   );
 }
 
-/** A dashed outline where a structure was before a drag, as a reminder. */
 export function DragOrigin({
   at,
   id,
@@ -63,12 +57,6 @@ export function DragOrigin({
   );
 }
 
-/**
- * The outlines of a drag in progress: a dashed one where each moving
- * structure was, and one where it would land, red while the drop is refused.
- * It sits in the drawing's ground layer, under the zones, so it never lies
- * over a zone title, a name tag or a label.
- */
 export function DragOutlines({ view }: { readonly view: View }) {
   const outlines = useDropOutlines()?.outlines;
 

@@ -4,7 +4,6 @@ import { WithTooltip } from "@axonometric/ui/components/tooltip";
 import { uiControlClass } from "./control-class.ts";
 import { reducedMotionNote, usePlayback } from "./playback.ts";
 
-/** Play or pause, and step one hop. */
 export function PlaybackControls() {
   const { pause, play, playing, reducedMotion, runs, step } = usePlayback();
   const nothingToPlay = runs.length === 0;

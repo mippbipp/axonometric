@@ -31,17 +31,6 @@ import { useWalkthrough } from "./walkthrough-context.ts";
 const idOfStructure = (target: Element) =>
   target.closest<SVGElement>("[data-structure]")?.dataset.structure;
 
-/**
- * The context menu on a structure: a right-click on it opens a menu to
- * propose deleting it or changing its name, shape, group or status. It works
- * in both views and every chapter, because the map's structure targets carry
- * their id and the menu listens for the right-click on the whole page.
- *
- * The menu opens at the pointer, or at the focused structure for Shift+F10 and
- * the context-menu key, which the browser reports as the same event. The
- * structure is selected too, so its panel shows the same actions and the
- * result of the proposal.
- */
 export function StructureMenu() {
   const proposing = useProposed();
   const byId = useStructuresById();
@@ -95,7 +84,6 @@ export function StructureMenu() {
   );
 }
 
-/** The entries for one structure, rendered while the menu is open on it. */
 function StructureMenuItems({
   handOffFocus,
   proposing,
@@ -122,8 +110,6 @@ function StructureMenuItems({
         data-menu="rename"
         disabled={deleted}
         onSelect={() => {
-          // The panel is open for the selected structure; its name field
-          // takes the focus, so the menu doesn't give it back to the trigger.
           handOffFocus();
           requestAnimationFrame(() => {
             document
@@ -231,8 +217,6 @@ function StructureMenuItems({
       <MenuItem
         data-menu="new-group"
         onSelect={() => {
-          // The structure joins the multi-selection, so the form's
-          // "moves … into it" line names it.
           if (!multiSelection.has(structure.id)) {
             setMultiSelection([...multiSelection, structure.id]);
           }

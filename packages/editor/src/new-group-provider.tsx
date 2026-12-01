@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { NewGroupContext } from "./new-group-context.ts";
 import type { NewGroupForm } from "./new-group-context.ts";
 
-/** Holds whether the form that creates a group is open. */
 export function NewGroupProvider({
   children,
 }: {

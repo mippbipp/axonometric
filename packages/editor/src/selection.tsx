@@ -11,9 +11,7 @@ import { hasSteps, useStructuresById } from "./structures.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
 interface Stored {
-  /** The chapter the selection was made in. Another chapter clears it. */
   readonly chapter: string;
-  /** The group whose panel is open, from a click on its zone's title. */
   readonly group: string | null;
   readonly hop: string | null;
   readonly inside: string | null;
@@ -23,11 +21,9 @@ interface Stored {
 
 const nobody: ReadonlySet<string> = new Set();
 
-/** What was stored, or nothing when it was stored in another chapter. */
 const inChapter = (before: Stored, chapter: string): Stored =>
   before.chapter === chapter ? before : nothingIn(chapter);
 
-/** Nothing selected, in `chapter`. */
 const nothingIn = (chapter: string): Stored => ({
   chapter,
   group: null,
@@ -37,11 +33,6 @@ const nothingIn = (chapter: string): Stored => ({
   selected: null,
 });
 
-/**
- * Holds the selected structure, the multi-selection and the open inside
- * view. Put it inside a `PlaybackProvider`: selecting a structure, or clearing the selection,
- * closes the packet panel.
- */
 export function SelectionProvider({
   children,
 }: {
@@ -53,8 +44,6 @@ export function SelectionProvider({
   const renames = useRenames();
   const chapter = stop.id;
 
-  // The agent may accept a structure the engineer proposed under another id.
-  // The selection follows it, so the panel stays open on the same structure.
   const followed = (id: string | null) =>
     id === null || byId.has(id) ? id : followedId(renames, "structure", id);
 
@@ -77,9 +66,6 @@ export function SelectionProvider({
   const selected = current === null ? null : storedSelected;
   const inside = followed(current?.inside ?? null);
 
-  // A hop stays selected only while both its ends are revealed. The agent may
-  // accept a hop the engineer drew under another id, and the selection
-  // follows it.
   const storedHop =
     stored.chapter === chapter && stored.hop !== null
       ? followedHop(stored.hop)
@@ -95,7 +81,6 @@ export function SelectionProvider({
       ? storedHop
       : null;
 
-  // A group stays selected only while the map still has it.
   const storedGroup = stored.chapter === chapter ? stored.group : null;
 
   const selectedGroup =

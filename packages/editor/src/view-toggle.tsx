@@ -16,14 +16,12 @@ const names = {
   plan: "Plan",
 } as const satisfies Record<View, string>;
 
-/** Two joined options, Iso and Plan, the current one chosen. */
 export function ViewToggle({
   choose,
   disabledBecause,
   view,
 }: {
   readonly choose: (view: View) => void;
-  /** Why the views can't switch now, such as an open page, or `undefined`. */
   readonly disabledBecause?: string | undefined;
   readonly view: View;
 }) {

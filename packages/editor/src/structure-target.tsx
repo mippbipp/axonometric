@@ -59,7 +59,6 @@ export function StructureTarget({
   const isRemoved =
     proposed !== undefined && marksOf(proposed, removedMark).has(id);
 
-  // A chapter proposal tints the structure in its own chapter only.
   const chapterPending = useChapterPendingStructures().has(id);
 
   const layoutPending = pendingStructures(editingIgnoringEdit).has(id);
@@ -67,8 +66,6 @@ export function StructureTarget({
   const isPending =
     layoutPending || proposed?.structures.has(id) === true || chapterPending;
 
-  // Both authors on one structure should not happen (the engineer's edit
-  // takes over), so the agent's mark wins only as a tie-break.
   const pendingBy = layoutPending
     ? agentStructures(editingIgnoringEdit).has(id)
       ? "agent"
@@ -79,9 +76,6 @@ export function StructureTarget({
   const kinds = marks?.structures.get(id);
   const marked = spokenMarks({ id, marks });
 
-  // ui-sdk opens the tooltip. The structure also says where the pointer is,
-  // or where the focused box is, so the tooltip is placed clear of the others.
-  // The spotlight and edge handles follow the same hovered structure.
   const showAtPointer = (event: PointerEvent) => {
     show({ id, x: event.clientX, y: event.clientY });
   };

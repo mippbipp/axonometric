@@ -31,7 +31,6 @@ const verdictLabels = {
   rejected: "Rejected",
 } as const;
 
-/** The agent's verdict on an item, with its reason. */
 export function VerdictBadge({
   batch,
   verdict,
@@ -62,16 +61,12 @@ export function VerdictBadge({
   );
 }
 
-/** What an item is, in a few words. */
 const useItemDescription = () => {
   const editing = useEditingIgnoringEdit();
   const proposed = useProposedMapIgnoringEdit();
   const { state } = useWalkthrough();
   const exported = useExportState();
 
-  // A new group is on the proposed map under its title, and a rename names
-  // the group as the accepted map has it now, so both are told apart. A
-  // structure that is only proposed is named from the proposed map.
   const called = namesOf({
     accepted: (exported ?? state).data,
     shown: proposed?.state.data ?? state.data,
@@ -96,25 +91,17 @@ const useItemDescription = () => {
   };
 };
 
-/** What an item does, such as "group" for a structure's group change, or nothing. */
 const actionOf = (item: BatchItem): string | undefined =>
   item.kind === "structure" || item.kind === "group" || item.kind === "chapter"
     ? item.change.action
     : undefined;
 
-/** The failure text of an outcome, or `undefined` when it worked. */
 const failureOf = <A,>(outcome: Result.Result<A, string>) =>
   Option.getOrUndefined(Result.getFailure(outcome));
 
-/**
- * Whether the open item can be discarded here. An answer is part of reading,
- * so it can be with Edit off; the other kinds, and layout changes, which the
- * list above discards, need Edit.
- */
 const canDiscard = (item: BatchItem, editOn: boolean): boolean =>
   item.kind !== "layout" && (editOn || item.kind === "answer");
 
-/** One item with its status and the buttons that fit it. */
 function ReviewRow({ entry }: { readonly entry: ReviewEntry }) {
   const review = useReview();
   const editOn = useEditOn();
@@ -249,13 +236,6 @@ function ReviewRow({ entry }: { readonly entry: ReviewEntry }) {
   );
 }
 
-/**
- * The proposals for the agent, in the Pending tab: the open notes,
- * suggestions, answers and questions, the items waiting in a batch, and the
- * reviewed ones with the agent's verdict and reason. Diagram changes and
- * chapter changes are listed in sections of their own, as the prompt and
- * `review` list them.
- */
 export function ReviewList() {
   const review = useReview();
 
@@ -286,7 +266,6 @@ export function ReviewList() {
   );
 }
 
-/** One section of the review list: a heading and its rows. */
 function ReviewSection({
   entries,
   section,

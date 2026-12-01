@@ -30,7 +30,6 @@ const keepFromMap = (event: KeyboardEvent<HTMLElement>) => {
   }
 };
 
-/** Holds whether the "How it's built" page is open. */
 export function OverviewPageProvider({
   children,
 }: {
@@ -40,7 +39,6 @@ export function OverviewPageProvider({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const pageId = useId();
 
-  // ui-sdk returns focus to the button when the page closes.
   const close = useCallback(() => {
     setOpen(false);
   }, []);
@@ -61,7 +59,6 @@ export function OverviewPageProvider({
   return <OverviewPageContext value={value}>{children}</OverviewPageContext>;
 }
 
-/** The header button that opens and closes the "How it's built" page. */
 export function OverviewButton() {
   const { buttonRef, open, pageId, toggle } = useOverviewPage();
 
@@ -111,10 +108,6 @@ function TextSection({
   );
 }
 
-/**
- * A unique key for each item, from its text. The schema allows repeats, so
- * a repeat gets its count after it, such as "Server 2".
- */
 const keysOf = <A,>(
   items: ReadonlyArray<A>,
   textOf: (item: A) => string
@@ -205,10 +198,6 @@ function DeepDives({
   );
 }
 
-/**
- * Everything in the overview that's set, in SYSTEM.md's order. Fields that
- * aren't set leave nothing behind, not even a heading.
- */
 function OverviewContents({ overview }: { readonly overview: Overview }) {
   const stats = overview.stats ?? [];
   const decisions = overview.decisions ?? [];
@@ -258,17 +247,6 @@ function OverviewContents({ overview }: { readonly overview: Overview }) {
   );
 }
 
-/**
- * The "How it's built" page, drawn over the map while it's open. The map
- * stays mounted underneath, so its chapter, selection and zoom survive.
- * Put it in the same box as the panels it covers.
- *
- * A ui-sdk `Dialog` rendered `inline`, so it sits in the box that CSS places
- * it in instead of the top layer. It's modal: the map and panels it covers
- * are inert, Tab stays inside, and Escape closes it. Its header button is a
- * persistent element, so it stays live and can close the page. Opening moves
- * focus in, and closing returns it to that button.
- */
 export function OverviewPage() {
   const { buttonRef, close, open, pageId } = useOverviewPage();
   const { state } = useWalkthrough();

@@ -10,15 +10,8 @@ import type {
 
 import { spotRingCorners } from "./note-bearers.ts";
 
-/**
- * What the page's editing layer adds to Zoom to fit: the notes the markers
- * show, whose spot rings count, and the footprint the add form shows. Plain
- * data, so the page and the scene worker fit alike.
- */
 export interface FitExtras {
-  /** The new structure's footprint while the add form is open. */
   readonly candidate: Placement | null;
-  /** What carries a note, or `null` on a page that can't review. */
   readonly notes: {
     readonly hops: ReadonlyArray<string>;
     readonly spots: ReadonlyArray<GridPoint>;
@@ -28,7 +21,6 @@ export interface FitExtras {
 
 export const noFitExtras: FitExtras = { candidate: null, notes: null };
 
-/** `bearers` and `candidate` as `FitExtras`. */
 export const fitExtrasOf = (
   bearers: NoteBearers | null,
   candidate: Placement | undefined
@@ -44,7 +36,6 @@ export const fitExtrasOf = (
         },
 });
 
-/** One bearers object per `FitExtras`, since `placedMarkers` caches by it. */
 const bearersOf = new WeakMap<FitExtras, NoteBearers | null>();
 
 const bearersFor = (extras: FitExtras): NoteBearers | null => {
@@ -68,11 +59,6 @@ const bearersFor = (extras: FitExtras): NoteBearers | null => {
   return made;
 };
 
-/**
- * The extra points `fittedViewOf` counts in `scene` for `extras`: the corners
- * of each empty spot's ring, since a spot can lie far from everything else,
- * and the add form's footprint, so it is never off the canvas.
- */
 export const fitExtraPoints = (
   scene: Scene,
   extras: FitExtras

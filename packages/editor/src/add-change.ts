@@ -2,11 +2,6 @@ import type { Placement, StructureChange } from "@axonometric/contracts";
 
 import type { Draft } from "./place-context.ts";
 
-/**
- * The structure change a draft makes at `spot`, or nothing while the name is
- * blank or there is no spot. `id` is the provisional id to give it, which
- * the form makes once, when it is sent.
- */
 export const addChangeOf = ({
   draft,
   id,
@@ -33,7 +28,6 @@ export const addChangeOf = ({
       };
 };
 
-/** The id the form's preview uses: it only has to be unique, and is never saved. */
 export const previewId = (): string => "draft-structure";
 
 export { newProvisionalId as sentId } from "@axonometric/contracts";

@@ -7,7 +7,6 @@ import type { QuestionGroup } from "./revealed-questions.ts";
 import { useRevealedQuestions } from "./revealed-questions.ts";
 import { useSelection } from "./selection-context.ts";
 
-/** Who answered a resolved question, and when. */
 function Answer({ question }: { readonly question: ResolvedQuestion }) {
   return (
     <span className="mt-1 block border-l-2 pl-2">
@@ -20,7 +19,6 @@ function Answer({ question }: { readonly question: ResolvedQuestion }) {
   );
 }
 
-/** A question's ID and text, and its answer when it's resolved. */
 export function QuestionBody({ question }: { readonly question: Question }) {
   return (
     <>
@@ -35,10 +33,6 @@ export function QuestionBody({ question }: { readonly question: Question }) {
 const headingButtonClass =
   "focus-visible:outline-ink block h-auto w-full min-w-0 cursor-pointer border-0 bg-transparent p-0 text-left font-normal whitespace-normal text-inherit transition-none hover:bg-transparent hover:text-inherit hover:underline active:translate-y-0 focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid";
 
-/**
- * One question: its ID and text as a button that selects its structure, then
- * its answer when it's resolved, or the form that answers it when it's open.
- */
 function QuestionItem({
   onPick,
   question,
@@ -46,7 +40,6 @@ function QuestionItem({
 }: {
   readonly onPick: () => void;
   readonly question: Question;
-  /** The id of the structure the question is on. */
   readonly structure: string;
 }) {
   return (
@@ -115,10 +108,6 @@ function QuestionList<Q extends Question>({
   );
 }
 
-/**
- * Every question revealed so far, open ones first, grouped by structure.
- * Clicking one selects its structure and calls `onPicked`.
- */
 export function QuestionsTab({ onPicked }: { readonly onPicked: () => void }) {
   const { open, resolved } = useRevealedQuestions();
   const { select } = useSelection();

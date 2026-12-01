@@ -9,12 +9,6 @@ import { EditorViewContext } from "./editor-view.ts";
 import { LayoutEditor } from "./layout-editor.tsx";
 import { StructureTarget } from "./structure-target.tsx";
 
-/**
- * The group a structure's parts are drawn in on the page: a target that
- * hovers, focuses, selects and goes inside. Its stroke and dashes come from
- * the structure's look, as in a file, and `index.css` overrides them for a
- * pending change or a selection.
- */
 export function PageFrame({
   children,
   faded,
@@ -37,11 +31,6 @@ export function PageFrame({
   );
 }
 
-/**
- * The editing layers around the structures: box selection beside them, and
- * the layout editor, which drags and resizes them, around them. A file draws
- * neither.
- */
 export function PageLayers({ children }: { readonly children: ReactNode }) {
   const editor = use(EditorViewContext);
 

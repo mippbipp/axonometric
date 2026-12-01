@@ -6,16 +6,6 @@ import { useMemo } from "react";
 import { OutlineLines } from "./outline-paths.tsx";
 import { useProposedMapIgnoringEdit } from "./proposed-context.ts";
 
-/**
- * A zone of a group the engineer has proposed or renamed, in the pending look:
- * the plate's outline in the pending colour, dashed, as separate lines that
- * stop short of the scene's text. It follows the plate, so it is right in both
- * views, and it draws no text: the zone's title is the one the scene already
- * placed, and the outline has a gap round it and round every tag, chip and
- * label.
- *
- * This is an editing layer: a file's drawing never includes it.
- */
 export function PendingZones({ scene }: { readonly scene: Scene }) {
   const proposed = useProposedMapIgnoringEdit();
   const text = useMemo(() => textBoxesOf(scene), [scene]);

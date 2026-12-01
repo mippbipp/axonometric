@@ -20,15 +20,6 @@ import { changeFor, shapeChoices, statusChoices } from "./structure-actions.ts";
 import { usePropose } from "./use-propose.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/**
- * A structure's panel section for proposing changes: rename, and a choice of
- * shape, group and status, and delete. Each is a proposal the agent reviews,
- * so the page shows the structure in the pending look until then. Only a page
- * that can write has it.
- *
- * What the controls show is the structure as proposed, so a structure with a
- * pending rename shows the new name in the box.
- */
 export function ChangeStructure({
   structure,
 }: {
@@ -48,8 +39,6 @@ export function ChangeStructure({
 
   const deleted = marked(proposing.proposed, removedMark).has(structure.id);
 
-  // The open proposal that deletes it. Once it is in a batch there is none,
-  // and the panel only says the structure waits on the agent.
   const openDeletion = Option.getOrUndefined(
     Option.map(
       Arr.findFirst(
@@ -63,7 +52,6 @@ export function ChangeStructure({
 
   const typed = name ?? structure.name;
 
-  // A refusal belongs to the name box when the rename was the last thing sent.
   const send = (change: Parameters<typeof sendChange>[0], from = "other") => {
     setLastSent(from === "name" ? "name" : "other");
     sendChange(change);

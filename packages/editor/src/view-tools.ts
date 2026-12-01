@@ -67,7 +67,6 @@ export const SpotlightInput = Schema.Struct({
   }),
 });
 
-/** A tool's `inputSchema`, from the schema that decodes its input. */
 export const inputSchemaOf = (schema: Schema.Constraint): object =>
   Schema.toJsonSchemaDocument(schema).schema;
 

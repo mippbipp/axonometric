@@ -43,7 +43,6 @@ function StepList({
   suggestable = false,
 }: {
   readonly structure: Structure;
-  /** Whether each step can be edited in place, both its name and its detail. */
   readonly suggestable?: boolean;
 }) {
   return (
@@ -75,10 +74,6 @@ function StepList({
   );
 }
 
-/**
- * The files behind a structure. `build` worked out each one's web address
- * from the repo's remote; a source without one shows as a plain path.
- */
 function SourceList({ sources }: { readonly sources: ReadonlyArray<Source> }) {
   const { state } = useWalkthrough();
   const links = state.sourceLinks ?? {};
@@ -106,7 +101,6 @@ function SourceList({ sources }: { readonly sources: ReadonlyArray<Source> }) {
   );
 }
 
-/** The pinned structure: what it is, how it's built and its questions. */
 export function StructurePanel({
   structure,
 }: {
@@ -220,7 +214,6 @@ export function StructurePanel({
   );
 }
 
-/** The open inside view's structure and every step in order. */
 export function InsidePanel({ structure }: { readonly structure: Structure }) {
   return (
     <section className="flex flex-col gap-3" data-inside-panel={structure.id}>

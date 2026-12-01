@@ -19,11 +19,9 @@ import { LabelledField } from "./labelled-field.tsx";
 import { SortableList } from "./sortable-list.tsx";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/** The text of an outcome's failure, or `undefined` when it worked. */
 const failureOf = <A,>(outcome: Result.Result<A, string>) =>
   Option.getOrUndefined(Result.getFailure(outcome));
 
-/** One flow: its name, and its hops in order. */
 function FlowEditor({ flow }: { readonly flow: Flow }) {
   const connections = useConnections();
   const { state } = useWalkthrough();
@@ -129,7 +127,6 @@ function FlowEditor({ flow }: { readonly flow: Flow }) {
   );
 }
 
-/** The form that creates a flow from a name and the hops it starts with. */
 function NewFlowForm() {
   const connections = useConnections();
   const [name, setName] = useState("");
@@ -140,7 +137,6 @@ function NewFlowForm() {
     return null;
   }
 
-  // A hop proposed for deletion can't start a flow; the server refuses it too.
   const removed = marked(connections.proposed, removedHopMark);
 
   const hops = Arr.filter(
@@ -148,7 +144,6 @@ function NewFlowForm() {
     ({ id: hop }) => !removed.has(hop)
   );
 
-  // What was ticked, less a hop proposed for deletion since.
   const listed = Arr.filter(picked, (hop) => !removed.has(hop));
 
   return (
@@ -247,12 +242,6 @@ function NewFlowForm() {
   );
 }
 
-/**
- * The Flows tab: every flow of the proposed map. Each has a name to rename
- * and its hops in order, to reorder by dragging a grip or with the move
- * buttons. The flows themselves reorder the same way, and a form creates a
- * new one. Every change is a proposal for the agent, and shows at once.
- */
 export function FlowsTab() {
   const connections = useConnections();
   const [failure, setFailure] = useState<string | undefined>();

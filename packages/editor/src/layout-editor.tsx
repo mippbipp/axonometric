@@ -38,7 +38,6 @@ import { useStructuresById } from "./structures.ts";
 import { useDrop } from "./use-drop.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/** The smallest footprint side, in grid units. */
 const minSide = 0.5;
 
 const corners: ReadonlyArray<GroundCorner> = ["nw", "ne", "se", "sw"];
@@ -54,7 +53,6 @@ const isEast = (corner: GroundCorner) => corner === "ne" || corner === "se";
 
 const isSouth = (corner: GroundCorner) => corner === "se" || corner === "sw";
 
-/** Where a corner sits on a footprint, on the ground. */
 const cornerPoint = (
   placement: Placement,
   corner: GroundCorner
@@ -71,23 +69,15 @@ const placementOf = ({ height, width, x, y }: GroundBox): Placement => ({
 });
 
 interface Drag {
-  /** The structure under the pointer. */
   readonly id: string;
-  /**
-   * Every structure that moves with it: the multi-selection when the press
-   * is on one of its structures, else just `id`.
-   */
   readonly ids: ReadonlyArray<string>;
   readonly moves: ReadonlyArray<StructureMove>;
   readonly next: Placement;
-  /** Why dropping here would be refused, or nothing when it wouldn't. */
   readonly refusal: string | undefined;
-  /** Whether a corner handle is resizing the footprint, not moving it. */
   readonly resizing: boolean;
   readonly start: Placement;
 }
 
-/** The moves as the one move change a drop would make, or none. */
 const movesChange = (
   moves: ReadonlyArray<StructureMove>
 ): ReadonlyArray<LayoutChange> =>
@@ -95,7 +85,6 @@ const movesChange = (
     ? [{ by: "engineer", id: "preview", kind: "move", moves }]
     : [];
 
-/** The layout changes a drag would make, for the warnings beside the map. */
 const previewChanges = (drag: Drag): ReadonlyArray<LayoutChange> =>
   drag.resizing
     ? [
@@ -110,33 +99,12 @@ const previewChanges = (drag: Drag): ReadonlyArray<LayoutChange> =>
       ]
     : movesChange(drag.moves);
 
-/**
- * Moves and resizes structures, while the page can edit. It wraps a view's
- * drawing, inside the viewport's transformed group, and works the same in
- * both views.
- *
- * - A press on a structure that moves 3 px drags it along the ground,
- *   snapped to half units, with the multi-selection when the structure is in
- *   it. A press that doesn't move is left to the structure's click and
- *   double-click. Escape puts the drag back.
- * - Alt and an arrow key nudge the multi-selection, or else the focused
- *   structure, by half a unit along the ground, and Shift too by two. Each
- *   press is one change and one undo step. A held key's repeats are
- *   ignored, so holding an arrow doesn't write a change per repeat; drag to
- *   go far.
- * - The selected structure gets a handle on each corner of its footprint,
- *   on the ground in both views. Dragging one, or an arrow key on it,
- *   resizes the footprint, and the opposite corner stays put.
- * - While a drop would make footprints overlap, the footprint is outlined
- *   in red, and dropping there snaps the structure back.
- */
 export function LayoutEditor({
   children,
   placements,
   view,
 }: {
   readonly children: ReactNode;
-  /** Where each structure is shown now. */
   readonly placements: Readonly<Partial<Record<string, Placement>>>;
   readonly view: View;
 }) {
@@ -180,9 +148,6 @@ export function LayoutEditor({
 
   useShiftDrawing({ root, shift });
 
-  // Whatever is dragged or resized, the panel beside the map says what the
-  // drop would leave: its reason when refused, else every warning `check`
-  // would report.
   useEffect(() => {
     if (drag === undefined) {
       preview?.clear();
@@ -193,7 +158,6 @@ export function LayoutEditor({
     preview?.show({ changes: previewChanges(drag), refusal: drag.refusal });
   }, [drag, preview]);
 
-  // The outlines are drawn in a layer under the zones and the text.
   useEffect(() => {
     setOutlines?.(
       drag === undefined
@@ -286,7 +250,6 @@ export function LayoutEditor({
       return [];
     }
 
-    // Pressing a structure of the multi-selection moves the whole set.
     return multiSelection.has(id)
       ? [id, ...[...multiSelection].filter((other) => other !== id)]
       : [id];
@@ -321,9 +284,6 @@ export function LayoutEditor({
       }}
       onMove={(to, { input }) =>
         saveMove({
-          // The drawing can lag the latest map while a worker draws new
-          // data (see `useDrawnMap`), so a move keeps the footprint the
-          // latest map gives the structure, and changes its position alone.
           dropOne: (id, next) => {
             const now = state.layout.structures[id];
 
@@ -355,7 +315,6 @@ export function LayoutEditor({
   );
 }
 
-/** How big a resize handle is, in drawing units. */
 const handleSize = 12;
 
 function ResizeHandles({

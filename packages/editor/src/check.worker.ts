@@ -1,12 +1,3 @@
-/// <reference lib="webworker" />
-// The page's slow checks and drawings, off its main thread. Each check routes
-// and draws every chapter, which takes seconds on a big map. The page starts
-// one worker for the drag warnings, one for the add form and one for drawing
-// a map it hasn't drawn, and each hears only its own kind of message: a map
-// once, then drag steps or drafts on it, or maps to draw. A newer step, draft
-// or map stops the one before, and the add form stops its draft when it
-// closes.
-
 import { Result, Schema } from "effect";
 
 import { draftChecker, DraftRequest } from "./draft-check.ts";
@@ -21,7 +12,6 @@ const post = (found: unknown) => {
   postMessage(found);
 };
 
-/** Each checker starts on its first message, so a worker runs only its own. */
 interface Checkers {
   drafts?: ReturnType<typeof draftChecker>;
   drags?: ReturnType<typeof dragChecker>;

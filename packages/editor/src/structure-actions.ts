@@ -7,7 +7,6 @@ import type {
 } from "@axonometric/contracts";
 import { Array as Arr } from "effect";
 
-/** One thing the engineer can propose to a structure. */
 export type StructureAction =
   | "delete"
   | "rename"
@@ -15,11 +14,6 @@ export type StructureAction =
   | "group"
   | "status";
 
-/**
- * The change for each action. A structure that is only proposed stays a
- * proposal: the server edits its proposal, so renaming it, or deleting it,
- * leaves no second proposal behind.
- */
 export const changeFor = {
   delete: (structure: Structure): StructureChange => ({
     action: "delete",
@@ -47,10 +41,8 @@ export const changeFor = {
   }),
 } as const;
 
-/** The shapes to pick from, with the words the form shows. */
 export const shapeChoices: ReadonlyArray<{ label: string; value: Shape }> =
   Arr.map(shapes, (value) => ({ label: value, value }));
 
-/** The statuses to pick from, with the fixed label of each. */
 export const statusChoices: ReadonlyArray<{ label: string; value: Status }> =
   Arr.map(statuses, (value) => ({ label: statusLabels[value], value }));

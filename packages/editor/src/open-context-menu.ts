@@ -1,7 +1,6 @@
 import type { MenuController } from "@axonometric/ui/components/menu";
 import { useEffect, useEffectEvent } from "react";
 
-/** Whether a `contextmenu` event came from a key, not a pointer or a touch. */
 const fromKey = (event: MouseEvent) => {
   const pointerType = "pointerType" in event ? event.pointerType : undefined;
 
@@ -38,7 +37,6 @@ export const useContextMenu = ({
   onOpen,
 }: {
   readonly enabled: boolean;
-  /** The id of the thing `target` is part of, when it is a target for this menu. */
   readonly idOf: (target: Element) => string | undefined;
   readonly menu: MenuController;
   readonly onOpen: (id: string) => void;

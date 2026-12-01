@@ -6,10 +6,6 @@ import { uiControlClass } from "./control-class.ts";
 import { useSelection } from "./selection-context.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/**
- * Where the inside view is: the system, then the structure. It takes the
- * chapter rail's place while the inside view is open.
- */
 export function Breadcrumb({
   className,
   structure,

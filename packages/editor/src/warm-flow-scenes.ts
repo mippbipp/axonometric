@@ -7,11 +7,6 @@ import { use, useEffect, useMemo } from "react";
 import { flowChoiceKey, flowOptionsOf } from "./chapters.ts";
 import { WalkthroughContext } from "./walkthrough-context.ts";
 
-/**
- * The hops the map labels: the play spotlight's, and any a proposal draws or
- * deletes, so no label sits on them. Everything that places a scene for the
- * page builds its labelled set here, because the scene cache is keyed by it.
- */
 // oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- called with both arguments in hand, never piped.
 export const labelledHopsOf = (
   play: Pick<Spotlight, "hops"> | null,
@@ -41,11 +36,6 @@ const whenIdle: Idle = (work) => {
   };
 };
 
-/**
- * The labelled sets of every other flow choice, while the last chapter's
- * flow picker is showing, so they can be placed before a pick. Empty
- * otherwise.
- */
 export const useOtherFlowLabels = ({
   data,
   hopStates,
@@ -75,12 +65,6 @@ export const useOtherFlowLabels = ({
   }, [picking, flowChoice, stop, data, hopStates]);
 };
 
-/**
- * Places the scene of each labelled set in `others` in idle time, one scene
- * per callback, so a flow pick finds its labels already placed. It waits
- * while `ready` is false, and stops when the inputs change or the page
- * closes.
- */
 export const useWarmFlowScenes = ({
   labelFirst,
   others,

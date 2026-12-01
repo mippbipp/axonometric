@@ -6,14 +6,6 @@ import { useState } from "react";
 import { uiControlClass } from "./control-class.ts";
 import type { ReviewDone } from "./served-store.ts";
 
-/**
- * What a panel says about a structure or hop proposed for deletion.
- *
- * - While the proposal is open, it offers "Withdraw deletion", which discards
- *   that proposal.
- * - Once the proposal is in a batch, it says the thing waits on the agent and
- *   offers nothing, since a frozen item can't change until the agent commits.
- */
 export function DeletionNotice({
   canWrite,
   discard,
@@ -21,7 +13,6 @@ export function DeletionNotice({
 }: {
   readonly canWrite: boolean;
   readonly discard: (id: ChangeId, done: ReviewDone<ChangeId>) => void;
-  /** The id of the open proposal that deletes it, or nothing once it is frozen. */
   readonly open: ChangeId | undefined;
 }) {
   const [failure, setFailure] = useState<string | undefined>();

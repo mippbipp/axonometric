@@ -23,13 +23,6 @@ import { ReviewList } from "./review-list.tsx";
 import { useStructuresById } from "./structures.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/**
- * The Pending tab: every pending layout change, with buttons that accept it
- * into layout.json and discard it, which puts the structure back where the
- * accepted layout has it. "Accept all" takes every change. The optional
- * message names the revision that an accept saves. The buttons are hidden
- * while the page can't edit, and while Edit is off.
- */
 export function PendingTab() {
   const editing = useEditingIgnoringEdit();
   const editOn = useEditOn();
@@ -173,12 +166,9 @@ export function PendingTab() {
     );
   };
 
-  // Nothing is pending only when no layout change is, and no proposal is
-  // either: the review list below shows the proposals.
   const nothingAtAll =
     pending.length === 0 && listedEntries(review?.entries ?? []).length === 0;
 
-  // Hops whose shown route is a hand-drawn override, which Reset route clears.
   const overridden = Arr.filter(state.data.hops, ({ id }) =>
     Rec.has(state.layout.routes ?? {}, id)
   );

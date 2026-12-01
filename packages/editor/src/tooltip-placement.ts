@@ -1,4 +1,3 @@
-/** A box on screen, in pixels. */
 export interface Box {
   readonly height: number;
   readonly left: number;
@@ -6,10 +5,8 @@ export interface Box {
   readonly width: number;
 }
 
-/** The gap between the tooltip and the box it describes, in pixels. */
 const gap = 10;
 
-/** The gap the tooltip keeps from the canvas's edges, in pixels. */
 const edge = 4;
 
 const overlap = (a: Box, b: Box) =>
@@ -25,14 +22,6 @@ const overlap = (a: Box, b: Box) =>
 const clamp = (value: number, low: number, high: number) =>
   Math.max(low, Math.min(value, high));
 
-/**
- * Where to put a tooltip of `size` for the structure drawn in `target`,
- * inside `canvas`, covering as little of the other structures and name tags
- * as it can. It tries above the structure, then below, then right and left.
- * Above and below, it tries centred on `pointerX`, then lined up with the
- * structure's left and right edges. Each spot is clamped to the canvas, and
- * the first that covers the least wins.
- */
 export const tooltipPlacement = ({
   canvas,
   others,
@@ -42,11 +31,9 @@ export const tooltipPlacement = ({
   target,
 }: {
   readonly canvas: Box;
-  /** Other structures' boxes. */
   readonly others: ReadonlyArray<Box>;
   readonly pointerX: number;
   readonly size: { readonly height: number; readonly width: number };
-  /** Name tags, which matter half as much as structures. */
   readonly tags: ReadonlyArray<Box>;
   readonly target: Box;
 }): { readonly left: number; readonly top: number } => {
@@ -87,7 +74,6 @@ export const tooltipPlacement = ({
   const cost = (spot: { readonly left: number; readonly top: number }) => {
     const box = { ...spot, ...size };
 
-    // Covering the hovered structure itself is worse than covering another.
     return (
       overlap(box, target) * 2 +
       others.reduce((sum, other) => sum + overlap(box, other), 0) +

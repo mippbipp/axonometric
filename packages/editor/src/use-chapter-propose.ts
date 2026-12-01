@@ -6,12 +6,6 @@ import { useShowProblems } from "./use-propose-item.ts";
 import { useSending } from "./use-sending.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/**
- * Sends chapter proposals and keeps the reason the last one was refused, for
- * the control that sent it to show beside itself. What the change adds to
- * `check`'s report, judged on the chapter being viewed, shows in the warnings
- * panel beside the map as the change is sent, and stays up.
- */
 export const useChapterPropose = () => {
   const ops = useChapterOps();
   const { stop } = useWalkthrough();

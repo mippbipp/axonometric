@@ -40,7 +40,6 @@ interface Drag {
   readonly group: string;
   readonly members: ReadonlyArray<readonly [string, Placement]>;
   readonly moves: ReadonlyArray<StructureMove>;
-  /** Why dropping here would be refused, or nothing when it wouldn't. */
   readonly refusal: string | undefined;
 }
 
@@ -58,25 +57,6 @@ const selectTitleBox = () => {
   });
 };
 
-/**
- * Moves a whole group by dragging its zone's title, or with Alt and an arrow
- * key on the focused title, while the page can edit. It wraps the zones'
- * drawing, inside the viewport's transformed group, and works the same in
- * both views.
- *
- * - Each title is one of the map's canvas items, named for its group. A
- *   click, Enter or Space opens the group's panel, with its rename form, and
- *   a double-click goes on to the title box.
- * - Every structure the layout places in the group moves, as one change and
- *   one undo step, snapped to half units. That includes members the chapter
- *   hasn't revealed, so the group stays together. A nudge moves them half a
- *   unit, and Shift too by two. Escape puts a drag back.
- * - The zone and its members follow the pointer, and the dashed outlines
- *   show where each member would land. They turn red, with the reason in
- *   their title, while a footprint would overlap a structure outside the
- *   group, and dropping there writes nothing.
- * - The warnings the move would add show as the drag goes.
- */
 export function GroupEditor({
   data,
   layout,
@@ -84,10 +64,8 @@ export function GroupEditor({
   zones,
 }: {
   readonly data: Pick<MapData, "structures">;
-  /** The layout as the page shows it now. */
   readonly layout: Layout;
   readonly view: View;
-  /** The zones the view draws, whose titles are the handles. */
   readonly zones: ReadonlyArray<SceneZone>;
 }) {
   const editing = useEditing();
@@ -122,10 +100,8 @@ export function GroupEditor({
     [drag, view, state.data.hops]
   );
 
-  // The members are drawn in the structure layer, beside the zones.
   useShiftDrawing({ root, shift });
 
-  // The outlines are drawn in a layer under the zones.
   useEffect(() => {
     setOutlines?.(
       drag === undefined

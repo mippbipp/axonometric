@@ -10,7 +10,6 @@ import { usePlayback, usePlaybackClock } from "./playback.ts";
 import { pointAlong } from "./projection.ts";
 import type { ScreenPoint } from "./projection.ts";
 
-/** Each drawn hop's line on screen, as the view draws it. */
 type HopLines = ReadonlyMap<string, ReadonlyArray<ScreenPoint>>;
 
 function Packet({
@@ -39,11 +38,6 @@ function Packet({
 
   const { sx, sy } = pointAlong({ points: route, t: at.t });
 
-  // A packet walks its hop's old route while a structure at either end is
-  // dragged, so it would hang in the air. It comes back with the hop. This is
-  // worked out as the packet draws, because it moves from hop to hop for as
-  // long as its run lasts. It has its own attribute: `shiftDrawing` clears
-  // `data-drag-hidden` from the elements it hid, and React owns this one.
   const hidden = Arr.some(
     moving ?? [],
     ({ id }) => id === hop.from || id === hop.to
@@ -64,7 +58,6 @@ function Packet({
       }}
       value={`packet:${run.id}`}
     >
-      {/* A wider, invisible target so the packet is easy to hit. */}
       <circle className="fill-transparent" cx={sx} cy={sy} r={12} />
       {isSelected ? (
         <circle
@@ -88,16 +81,6 @@ function Packet({
   );
 }
 
-/**
- * The packets for the current chapter, one per run, drawn inside a
- * view's SVG. Each packet walks its hop's line as the view's scene draws
- * it, so the Iso view and Plan view share the timing and differ only in the
- * lines. Put it inside a `MapView`.
- *
- * Packets carry no label. The hop's own label, drawn once by the view at the
- * hop, names what the packet carries, and the side panel shows it when the
- * packet is selected.
- */
 export function PacketLayer() {
   const { playing, runs } = usePlayback();
   const scene = use(EditorSceneContext);

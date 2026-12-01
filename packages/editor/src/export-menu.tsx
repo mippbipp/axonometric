@@ -27,21 +27,10 @@ import { download, ExportFailed, pngOf } from "./svg-export.ts";
 import { shownTheme } from "./theme-state.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/** The items that save a file. */
 type Export = "excalidraw" | "png" | "svg";
 
-/**
- * The header's Export button and its menu: the current view and chapter as
- * SVG or PNG, the whole map as an Excalidraw file, and a "White background"
- * checkbox that replaces the paper colour and leaves the menu open. The menu
- * keys are ui-sdk's: the arrow keys, Home and End move through it, and
- * Escape or Tab closes it, with focus back on the button. Files save through
- * a download link, so export works in the read-only file too. A failed
- * export says so in a live region and saves nothing.
- */
 export function ExportMenu({ view }: { readonly view: View }) {
   const { flowChoice, index, state: shown } = useWalkthrough();
-  // Proposals are drawn on the page and left out of what it saves.
   const state = useExportState() ?? shown;
   const targetsNow = useSpotlightActions().current;
   const [onWhite, setOnWhite] = useState(false);
@@ -137,8 +126,6 @@ export function ExportMenu({ view }: { readonly view: View }) {
           className="min-w-56"
           data-export-menu=""
           onKeyDown={(event) => {
-            // The map's own keys, such as → for the next chapter or v for
-            // the other view, stay off while the menu has focus.
             event.stopPropagation();
           }}
         >

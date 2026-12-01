@@ -12,14 +12,6 @@ import { newStructureFootprint } from "./new-structure.ts";
 import { usePlacing } from "./place-context.ts";
 import { snap } from "./snap.ts";
 
-/**
- * Picks the ground for a new structure while its form is open: a click on
- * empty ground sets the spot, snapped to half units, and a dashed footprint
- * follows the pointer. A pick is the whole click, so it doesn't pin or clear
- * anything under it.
- *
- * This is an editing layer: a file's drawing never includes it.
- */
 export function NewStructureSpot({ view }: { readonly view: View }) {
   const placing = usePlacing();
   const root = useRef<SVGGElement>(null);
@@ -46,7 +38,6 @@ export function NewStructureSpot({ view }: { readonly view: View }) {
       setOver(at(event));
     };
 
-    // On the way down, so a pick doesn't also pin the structure under it.
     const onClick = (event: MouseEvent) => {
       const spot = at(event);
 

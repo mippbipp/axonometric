@@ -18,18 +18,11 @@ import { useEditingIgnoringEdit } from "./editing-context.ts";
 import { LabelledField } from "./labelled-field.tsx";
 import { useReview } from "./review-context.ts";
 
-/** What the dialog shows once a batch is frozen. */
 interface Sent {
-  /** Whether the prompt reached the clipboard. */
   readonly copied: boolean;
   readonly frozen: FreezeAnswer;
 }
 
-/**
- * Copies `text` and calls `done` with whether the browser allowed it. A
- * browser without a clipboard API, or one that wants a gesture it didn't see,
- * says no, and the dialog shows the prompt in a box instead.
- */
 const copyToClipboard = (text: string, done: (copied: boolean) => void) => {
   // SAFETY: the DOM types say `clipboard` always exists, but browsers drop it
   // on pages that aren't secure contexts, such as http on a LAN address.
@@ -51,11 +44,6 @@ const copyToClipboard = (text: string, done: (copied: boolean) => void) => {
   );
 };
 
-/**
- * The prompt in a box, selected so Ctrl+C or ⌘C copies it. The dialog shows
- * it whether or not the clipboard worked, so the engineer can read what the
- * agent will be told.
- */
 function PromptBox({
   prompt,
   selectOnOpen,
@@ -93,21 +81,9 @@ function PromptBox({
   );
 }
 
-/**
- * Where focus goes when the dialog closes. The button that opened it is gone
- * once the batch is frozen, so it goes to the Pending tab, which lists the
- * frozen items.
- */
 const pendingTab = () =>
   document.querySelector<HTMLElement>('[role="tab"][data-tab="pending"]');
 
-/**
- * The "Ready for review" button and its dialog. Pressing the button freezes
- * every open change and note into the next batch, copies the prompt, and
- * opens the dialog. When the browser refuses the clipboard, the dialog says
- * so and selects the prompt's text. The dialog and the prompt both say the
- * list is a summary and that the full details are in `proposals.json`.
- */
 export function ReadyForReview() {
   const review = useReview();
   const editing = useEditingIgnoringEdit();
@@ -119,7 +95,6 @@ export function ReadyForReview() {
     return null;
   }
 
-  // The agent's layout changes stay open when the batch freezes.
   const open =
     Arr.filter(editing?.pending ?? [], ({ by }) => by === "engineer").length +
     review.openText;
@@ -138,8 +113,6 @@ export function ReadyForReview() {
 
       const frozen = outcome.success;
 
-      // Tried right after the answer arrives. A browser that wants a click
-      // for the clipboard refuses, and the dialog shows the prompt instead.
       copyToClipboard(frozen.prompt, (copied) => {
         setSent({ copied, frozen });
         setBusy(false);
@@ -155,8 +128,6 @@ export function ReadyForReview() {
     }
   };
 
-  // With nothing waiting there is nothing to send, so no button. It stays
-  // while a press is saving, which empties the count.
   const showButton = open > 0 || busy;
 
   return (

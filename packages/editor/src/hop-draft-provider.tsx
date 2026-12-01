@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { HopDraftContext } from "./hop-draft-context.ts";
 import type { HopDraft, HopDrafting, HopStretch } from "./hop-draft-context.ts";
 
-/** Holds the hop being drawn, and the drag that draws it. */
 export function HopDraftProvider({
   children,
 }: {

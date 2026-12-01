@@ -29,7 +29,6 @@ import {
 } from "./suggestions.ts";
 import type { Entry } from "./suggestions.ts";
 
-/** One part of a step: its field, the text data.mjs has, and the suggestion for it. */
 interface Part {
   readonly field: TextField;
   readonly found: Entry | undefined;
@@ -37,11 +36,6 @@ interface Part {
   readonly text: string;
 }
 
-/**
- * The parts of a step the form changes: those with no suggestion waiting in a
- * batch. What the engineer typed for a part counts when it is not empty and
- * differs from the text and from the open suggestion.
- */
 const changesOf = (
   parts: ReadonlyArray<Part>,
   values: Readonly<Record<string, string>>
@@ -57,12 +51,6 @@ const changesOf = (
     );
   });
 
-/**
- * The form for both texts of one step. The name is a line and the detail a
- * box; each starts from the text, or from the engineer's open suggestion. A
- * part with a suggestion waiting in a batch is shown but locked. Saving sends
- * one suggestion for each part that changed.
- */
 function StepForm({
   index,
   onDone,
@@ -97,7 +85,6 @@ function StepForm({
 
   const changes = changesOf(parts, values);
 
-  /** Sends one part's suggestion, new or edited again, and says how it ended. */
   const sendPart = (
     { field, found, text }: Part,
     after: string,
@@ -145,7 +132,6 @@ function StepForm({
         }
       };
 
-    // The writes queue behind each other in the store, so they all start now.
     Arr.forEach(changes, (part) => {
       sendPart(part, (values[part.field] ?? "").trim(), finish(part.field));
     });
@@ -216,10 +202,6 @@ function StepForm({
   );
 }
 
-/**
- * The suggestion's own buttons, together inside its block: Edit, which opens
- * the step's form, and Discard. Nothing when the suggestion is not open.
- */
 const suggestionButtons = (found: Entry | undefined, onEdit: () => void) => {
   const open = openOf(found);
 
@@ -231,12 +213,6 @@ const suggestionButtons = (found: Entry | undefined, onEdit: () => void) => {
   );
 };
 
-/**
- * One step of a structure's inside view in the panel, with a single Edit that
- * opens both its name and its detail. Each part shows its own suggestion
- * beside the original, as `SuggestableText` does, and an open one has a
- * Discard of its own.
- */
 export function SuggestableStep({
   index,
   step,
@@ -244,7 +220,6 @@ export function SuggestableStep({
 }: {
   readonly index: number;
   readonly step: Step;
-  /** The structure's id. */
   readonly structure: string;
 }) {
   const review = useReview();
@@ -331,8 +306,6 @@ export function SuggestableStep({
         />
       ) : (
         Arr.map(parts, ({ field, found, text }) =>
-          // The heading already shows the name, so it gets a block of its own
-          // only to show a suggestion or a verdict.
           field === parts[0]?.field && found === undefined ? null : (
             <span
               className="flex flex-col gap-1.5"
