@@ -13,8 +13,6 @@ import { svgRequestOfExport } from "../src/export.ts";
 import { pipelineMap } from "./fixtures.ts";
 import { makeHome, mapIn, pageState, runCli } from "./harness.ts";
 
-// The page and `export` share svgRequestOf, so only the inputs each fills in can drift apart. This runs in Node, where a browser export per case was slow.
-
 describe("the SVG export request", () => {
   it.live(
     "is the same from the page and from export for the pipeline map's last chapter, in both views",

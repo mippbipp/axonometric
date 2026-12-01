@@ -17,13 +17,8 @@ import { crosses, drawingReport } from "./drawing-report.ts";
 import type { Drawn, DrawingReport } from "./drawing-report.ts";
 import { openReviewMap, proposalsOrEmpty } from "./harness.ts";
 
-// Seam 2: group and chapter proposals in a page that a real serve serves. The
-// review map's chapters are c-page (engineer, page), c-save (server,
-// proposals) and c-all (the rest), and its hops h-note, h-save, h-store, h-pr.
-
 const served = openReviewMap({});
 
-/** Waits until proposals.json holds `wanted` open chapter proposals. */
 const waitForChapters = (page: Page, home: string, wanted: number) =>
   Effect.gen(function* () {
     for (let tries = 0; tries < 60; tries += 1) {
@@ -51,14 +46,12 @@ const middleOf = Effect.fnUntraced(function* (page: Page, selector: string) {
     : { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 });
 
-/** Unpins and clears the selection, so the side panel shows the chapter. */
 const unpin = Effect.fnUntraced(function* (page: Page) {
   yield* Effect.promise(() => page.keyboard.press("Escape"));
   yield* Effect.promise(() => page.keyboard.press("Escape"));
   yield* waitFor(page, "[data-chapter-editor]");
 });
 
-/** Picks two structures together and creates a group from them. */
 const makeGroup = Effect.fnUntraced(function* (page: Page, title: string) {
   yield* click(page, '[data-structure="server"]');
   yield* Effect.promise(() =>
@@ -107,7 +100,6 @@ describe("creating a group", () => {
           );
         }
 
-        // The side index lists the new group with its members.
         yield* assertTextIncludes(page, "[data-side-index]", "Data layer");
         assert.deepStrictEqual(errors, []);
       }),
@@ -162,7 +154,6 @@ describe("renaming a group", () => {
         yield* click(page, "[data-group-rename]");
         yield* waitFor(page, '[data-pending-zone="loop"]');
 
-        // The Pending tab names the title the map has now, not the new one.
         yield* click(page, '[role="tab"][data-tab="pending"]');
         yield* waitFor(page, '[data-review-kind="group"]');
         yield* assertTextIncludes(
@@ -179,7 +170,6 @@ describe("renaming a group", () => {
           [{ action: "rename", group: "loop", title: "The save loop" }]
         );
 
-        // Renaming it back to the title the map has takes the proposal away.
         yield* Effect.promise(() =>
           page.locator("[data-group-title]").fill("The loop")
         );
@@ -190,7 +180,6 @@ describe("renaming a group", () => {
             .waitFor({ state: "detached", ...waitTimeout })
         );
 
-        // A title another group has is refused in the panel.
         yield* Effect.promise(() =>
           page.locator("[data-group-title]").fill("People")
         );
@@ -202,8 +191,6 @@ describe("renaming a group", () => {
           "already has a group"
         );
 
-        // The refusal is the title box's own error: the box is named by its
-        // label, marked invalid, and described by the refusal.
         const titleBox = page.getByLabel("Title", { exact: true });
         const failureId = yield* attributeOf(
           page,
@@ -222,7 +209,6 @@ describe("renaming a group", () => {
           failureId ?? "no id"
         );
 
-        // Typing again takes the refusal away.
         yield* Effect.promise(() => titleBox.fill("People 2"));
         yield* assertCount(page, "[data-group-failure]", 0);
         const after = yield* Effect.promise(() =>
@@ -250,8 +236,6 @@ describe("a chapter proposal", () => {
 
         assert.strictEqual(held.chapters?.length, 1);
 
-        // c-save shows the ring, and a chapter that also draws the structure
-        // does not.
         yield* assertCount(
           page,
           '[data-chapter-mark="hide"][data-chapter-mark-of="server"]',
@@ -390,7 +374,6 @@ describe("a chapter proposal", () => {
         yield* waitForChapters(page, home, 1);
         yield* waitFor(page, '[data-play="h-store"][data-play-pending="play"]');
 
-        // The panel says which structures the chapter lacks.
         yield* waitFor(page, '[data-play="h-store"] [data-play-lacks]');
       }),
     90_000
@@ -437,7 +420,6 @@ describe("the Pending tab", () => {
           0
         );
 
-        // Each item is listed once, and there's no old structures heading.
         const ids = yield* Effect.promise(() =>
           page.evaluate<ReadonlyArray<string>>(
             `[...document.querySelectorAll("[data-side-panel] [data-review-item]")].map((row) => row.getAttribute("data-review-item"))`
@@ -458,7 +440,6 @@ describe("the Pending tab", () => {
   );
 });
 
-/** Every pending ring piece that crosses a visible name tag, code chip, zone title or hop label. */
 const ringsOverText = (report: DrawingReport): ReadonlyArray<string> => {
   const text: ReadonlyArray<Drawn> = [...report.text, ...report.chips];
 
@@ -494,8 +475,6 @@ describe("the pending rings and lines", () => {
 
           const report = yield* reportOf(page);
 
-          // The rings and zone titles are drawn, so the check has something
-          // to check.
           assert.isAbove(report.rings.length, 4, `${which}: no rings drawn`);
           assert.isAbove(
             Arr.filter(report.text, ({ id }) => Str.startsWith("title:")(id))
@@ -512,7 +491,6 @@ describe("the pending rings and lines", () => {
   );
 });
 
-/** The warnings as one line each, for an assertion's message. */
 const words = (found: ReadonlyArray<{ isNew: boolean; message: string }>) =>
   Arr.join(
     Arr.map(found, ({ isNew, message }) => `${isNew ? "NEW " : ""}${message}`),
@@ -570,7 +548,6 @@ describe("the warnings panel for group and chapter proposals", () => {
           "New from this change"
         );
 
-        // Still there after the group is sent.
         yield* click(page, "[data-new-group-submit]");
         yield* waitFor(page, "[data-pending-zone]");
 
@@ -683,7 +660,6 @@ describe("the chapter details for a proposal", () => {
           "Proposed to hide"
         );
 
-        // Another chapter shows none of it.
         yield* goToChapterPaused(page, "c-page");
         yield* assertCount(page, "[data-chapter-legend]", 0);
       }),

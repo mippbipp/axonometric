@@ -17,20 +17,11 @@ import {
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-/** Why the source checks can't run. */
 export type NoRepo = "git-missing" | "not-a-repo";
 
-/** The git repo that holds a home folder. */
 export interface Repo {
-  /** What git knows about every source in `data`. */
   readonly factsOf: (data: MapData) => Effect.Effect<SourceFacts>;
-  /**
-   * The web address of the file at `path` and `commit`, or at the current
-   * branch without a commit. None when `origin` isn't a host axonometric
-   * knows.
-   */
   readonly linkOf: (source: Source) => Option.Option<string>;
-  /** The repo's root folder. */
   readonly root: string;
 }
 
@@ -40,10 +31,6 @@ const githubRemote = [
   /^ssh:\/\/git@github\.com\/(?<owner>[\w.-]+)\/(?<repo>[\w.-]+?)(?:\.git)?\/?$/u,
 ];
 
-/**
- * The `blob` URL prefix for a GitHub `origin`, such as
- * `https://github.com/o/r/blob`. None for any other remote.
- */
 const githubBlobBase = (remote: string): Option.Option<string> =>
   Arr.findFirst(githubRemote, (pattern) => {
     const match = pattern.exec(Str.trim(remote));
@@ -66,14 +53,9 @@ const command = (cwd: string, args: ReadonlyArray<string>) =>
     stdin: "ignore",
   });
 
-/** Runs git in a repo. Arguments go to git as an array, never via a shell. */
 export class Git extends Context.Service<
   Git,
   {
-    /**
-     * The repo that holds `folder`, or why there isn't one: git isn't
-     * installed, or `folder` isn't in a repo.
-     */
     readonly repoOf: (
       folder: string
     ) => Effect.Effect<Result.Result<Repo, NoRepo>>;
@@ -85,14 +67,12 @@ export class Git extends Context.Service<
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const path = yield* Path.Path;
 
-      /** Whether git exits 0. False when it can't start. */
       const succeeds = (cwd: string, args: ReadonlyArray<string>) =>
         spawner.exitCode(command(cwd, args)).pipe(
           Effect.map((code) => code === 0),
           Effect.orElseSucceed(() => false)
         );
 
-      /** git's output, trimmed, when it exits 0. */
       const output = Effect.fnUntraced(function* (
         cwd: string,
         args: ReadonlyArray<string>

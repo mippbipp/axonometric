@@ -19,10 +19,6 @@ import {
 import { fullMap, pipelineMap, shapesMap } from "./fixtures.ts";
 import { buildAndOpen, makeHome, runCli, mapIn, homeAt } from "./harness.ts";
 
-/**
- * The middle of the structure's drawing in the drawing's own units, so a
- * refit doesn't change it.
- */
 const centreOf = (page: Page, id: string) =>
   inPage<{ x: number; y: number }>(
     page,
@@ -32,10 +28,6 @@ const centreOf = (page: Page, id: string) =>
     })()`
   );
 
-/**
- * The ground point under the middle of the map's canvas, in grid units,
- * read from where two structures' footprints are drawn.
- */
 const groundAtMiddle = (page: Page) =>
   inPage<{ x: number; y: number }>(
     page,
@@ -53,7 +45,6 @@ const groundAtMiddle = (page: Page) =>
     })()`
   );
 
-/** How one part of a drawing is painted. */
 interface Paint {
   readonly dashes: string;
   readonly fill: string;
@@ -61,18 +52,15 @@ interface Paint {
   readonly stroke: string;
 }
 
-/** Whether any part is dashed. */
 const dashed = (look: ReadonlyArray<Paint>) =>
   Arr.some(look, ({ dashes }) => dashes !== "none");
 
-/** How many parts draw a solid outline. */
 const solidOutlines = (look: ReadonlyArray<Paint>) =>
   Arr.filter(
     look,
     ({ dashes, stroke }) => stroke !== "none" && dashes === "none"
   ).length;
 
-/** Whether a part with no outline lays a see-through tint over the box. */
 const tinted = (look: ReadonlyArray<Paint>) =>
   Arr.some(
     look,
@@ -185,7 +173,6 @@ describe("Plan view", () => {
         yield* click(page, "[data-packet]");
         yield* waitFor(page, "[data-packet-panel]");
 
-        // h-save is the chapter's hop with a payload.
         for (let steps = 0; steps < 3; steps += 1) {
           if (
             (yield* Effect.promise(() =>
@@ -231,7 +218,6 @@ describe("Plan view", () => {
         );
         yield* waitFor(page, '[data-inside-view="updater"]');
 
-        // Neither the key nor the toggle switches views while it's open.
         yield* press(page, "v");
 
         const toggle = page.locator('[data-view-toggle] [data-view="iso"]');
@@ -245,7 +231,6 @@ describe("Plan view", () => {
 
         assert.include(blockedBecause, "inside view");
 
-        // The tooltip the pointer opened would take the first Escape.
         yield* Effect.promise(() => page.mouse.move(0, 0));
         yield* waitGone(page, "[role=tooltip][data-open]");
         yield* press(page, "Escape");
@@ -296,8 +281,6 @@ describe("Plan view", () => {
 
           yield* showView(page, "plan");
 
-          // How each part a structure draws around and over its box is
-          // painted, as the browser computes it.
           const lookOf = (id: string) =>
             inPage<ReadonlyArray<Paint>>(
               page,
@@ -318,11 +301,9 @@ describe("Plan view", () => {
           const external = yield* lookOf("upstream");
           const planned = yield* lookOf("pull-request");
 
-          // A new box is tinted, not ringed with dashes.
           assert.isTrue(tinted(fresh), "new isn't tinted");
           assert.isFalse(tinted(settled), "settled is tinted");
           assert.isFalse(dashed(fresh), "new is dashed");
-          // The external ring is a solid second outline.
           assert.isAtLeast(solidOutlines(external), 2);
           assert.strictEqual(solidOutlines(settled), 1);
           assert.isFalse(dashed(external), "external is dashed");
@@ -332,7 +313,6 @@ describe("Plan view", () => {
   );
 });
 
-/** The review map's layout.json with the server moved to `x`. */
 const withServerAt = Effect.fnUntraced(function* (text: string, x: number) {
   const layout = yield* Schema.decodeEffect(LayoutFile)(text);
   const { server } = layout.structures;
@@ -390,8 +370,6 @@ describe("both views", () => {
 
           const after = yield* measure();
 
-          // One grid unit along x moves right and down in the Iso view, and
-          // straight right in Plan view.
           assert.closeTo(after.iso.x - before.iso.x, 36, 0.5);
           assert.closeTo(after.iso.y - before.iso.y, 18, 0.5);
           assert.closeTo(after.plan.x - before.plan.x, 60, 0.5);

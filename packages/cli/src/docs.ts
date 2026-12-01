@@ -5,7 +5,6 @@ import { Argument, Command } from "effect/cli";
 import { docsContent } from "./docs-content.ts";
 import { DocsNotFound } from "./docs-error.ts";
 
-/** The topics, in the order the overview lists them, with what each covers. */
 export const topics = {
   process: "Building a map: the steps, the home folder, and what to report",
   data: "Writing data.mjs: every field, and questions by ID",

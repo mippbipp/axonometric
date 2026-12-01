@@ -45,7 +45,6 @@ import {
 } from "./map-files.ts";
 import { writeAll } from "./write-files.ts";
 
-/** A `layout` request the map can't take. `layout` wrote nothing. */
 export class LayoutRejected extends Schema.TaggedError<
   LayoutRejected,
   { readonly brand: unique symbol }
@@ -66,7 +65,6 @@ const onHalfUnit = (value: number) => Number.isInteger(value * 2);
 const describePlacement = ({ d, w, x, y }: Placement) =>
   `x ${x}, y ${y}, w ${w}, d ${d}`;
 
-/** Every problem with the values given, before the map is read. */
 const invalidValues = (changes: Changes): ReadonlyArray<string> =>
   Arr.flatMap(fields, (field) =>
     Option.match(changes[field], {
@@ -87,7 +85,6 @@ const invalidValues = (changes: Changes): ReadonlyArray<string> =>
     })
   );
 
-/** What changed between two placements, such as `x 4 → 8, y 0 → 0.5`. */
 const describeChanges = (before: Placement, after: Placement) =>
   Arr.join(
     Arr.flatMap(fields, (field) =>
@@ -100,7 +97,6 @@ const describeChanges = (before: Placement, after: Placement) =>
 
 const reject = (reason: string) => Effect.fail(LayoutRejected.make({ reason }));
 
-/** Why the values given can't move or resize a structure, before the map is read. */
 const valuesProblem = (changes: Changes): Option.Option<string> => {
   if (Arr.every(fields, (field) => Option.isNone(changes[field]))) {
     return Option.some(
@@ -115,7 +111,6 @@ const valuesProblem = (changes: Changes): Option.Option<string> => {
     : Option.none();
 };
 
-/** The placement `changes` make of `before`: the fields given replace its own. */
 const placedFrom = (before: Placement, changes: Changes): Placement => ({
   d: Option.getOrElse(changes.d, () => before.d),
   w: Option.getOrElse(changes.w, () => before.w),
@@ -134,7 +129,6 @@ const unknownHop = (id: string, hops: ReadonlyArray<Hop>) =>
 
 const routeExample = `"4,2 4,6 9,6"`;
 
-/** The points of `--route "x,y x,y ..."`, or why the text isn't that. */
 const parseRoute = (
   text: string
 ): Result.Result<ReadonlyArray<GridPoint>, string> => {
@@ -169,7 +163,6 @@ const parseRoute = (
   return Result.succeed(Arr.getSuccesses(points));
 };
 
-/** The route `--route` asks for: grid points, or `null` for auto. */
 const routeOf = (
   text: string
 ): Result.Result<ReadonlyArray<GridPoint> | null, string> =>
@@ -181,7 +174,6 @@ const describeRoute = (points: ReadonlyArray<GridPoint>) =>
     " "
   );
 
-/** Why a route can't be a hop's override, or nothing when it can. */
 const routeProblem = (
   route: ReadonlyArray<GridPoint>,
   hop: { readonly from: string; readonly id: string; readonly to: string },
@@ -423,7 +415,6 @@ const layout = Effect.fn("layout")(function* (
   );
 }, Effect.scoped);
 
-/** What `--propose` asks for, read from the arguments before the map is. */
 type Ask =
   | {
       readonly _tag: "Place";
@@ -436,17 +427,12 @@ type Ask =
       readonly points: ReadonlyArray<GridPoint> | null;
     };
 
-/** A proposal for the map, and what it changes, for the line `layout` prints. */
 interface Asked {
   readonly id: string;
   readonly proposal: AgentProposal;
   readonly what: string;
 }
 
-/**
- * The proposal `ask` makes of the map as the page shows it, `shown`, or why
- * it can't make one. The fields given replace the ones shown.
- */
 const proposalOf = (
   ask: Ask,
   { data, shown }: { readonly data: MapData; readonly shown: Layout }
@@ -503,11 +489,6 @@ const proposalOf = (
       ),
   });
 
-/**
- * Proposes `ask` to the engineer as the agent's pending layout change, for
- * `reason`, in proposals.json under the map's lock. layout.json is never
- * written: the change waits until the engineer accepts it.
- */
 const propose = Effect.fn("propose")(function* (
   home: string,
   ask: Ask,
@@ -552,8 +533,6 @@ const propose = Effect.fn("propose")(function* (
 
   const after = proposed.success;
 
-  // The page refuses the same lists, so the agent can't propose one the
-  // engineer couldn't make.
   const refusal = Option.orElse(frozenWriteRefusal({ after, proposals }), () =>
     layoutRefusal({
       accepted: base,
@@ -602,10 +581,6 @@ const propose = Effect.fn("propose")(function* (
   );
 }, Effect.scoped);
 
-/**
- * The reason `--propose --reason` gives, nothing without `--propose`, or why
- * the pair can't go together.
- */
 const reasonOf = (
   proposing: boolean,
   given: Option.Option<string>

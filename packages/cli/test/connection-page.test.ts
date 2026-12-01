@@ -46,11 +46,6 @@ import {
 } from "./harness.ts";
 import { post } from "./revisions.ts";
 
-// Seam 2: hop and flow proposals in a page that a real serve serves. The
-// review map's chapters reveal engineer and page, then server and proposals,
-// then the rest. Its hops are h-note, h-save, h-store and h-pr, and its one
-// flow is f-note.
-
 const decodeReview = Schema.decodeUnknownEffect(
   Schema.fromJsonString(ReviewReport)
 );
@@ -66,10 +61,6 @@ const waitAttached = (page: Page, selector: string) =>
       .waitFor({ ...waitTimeout, state: "attached" })
   );
 
-/**
- * Waits until proposals.json holds a flow proposal for f-note whose hops
- * pass `wanted`, and returns them. Fails the test after 15 s.
- */
 const waitForFlowProposal = Effect.fnUntraced(function* (
   home: string,
   wanted: (hops: ReadonlyArray<string>) => boolean
@@ -93,13 +84,11 @@ const waitForFlowProposal = Effect.fnUntraced(function* (
   return assert.fail("proposals.json never held the flow change");
 });
 
-/** Opens the Flows tab. */
 const openFlows = Effect.fnUntraced(function* (page: Page) {
   yield* click(page, '[data-tab="flows"]');
   yield* waitFor(page, "[data-flows-tab]");
 });
 
-/** Waits until flow `flow` lists exactly `hops`, in that order. */
 const waitForFlowHops = (
   page: Page,
   flow: string,
@@ -113,7 +102,6 @@ const waitForFlowHops = (
     )
   );
 
-/** Focuses the grip of hop `hop` in the hops list of flow `flow`. */
 const focusGrip = (page: Page, flow: string, hop: string) =>
   Effect.promise(() =>
     page
@@ -121,7 +109,6 @@ const focusGrip = (page: Page, flow: string, hop: string) =>
       .focus()
   );
 
-/** Presses `keys` one after the other. */
 const pressKeys = (page: Page, keys: ReadonlyArray<string>) =>
   Effect.forEach(
     keys,
@@ -129,10 +116,6 @@ const pressKeys = (page: Page, keys: ReadonlyArray<string>) =>
     { concurrency: 1, discard: true }
   );
 
-/**
- * Waits until the line being drawn ends at `at`, in window pixels: the drag
- * has reached the page, not only its first steps.
- */
 const waitForPreviewAt = (
   page: Page,
   at: { readonly x: number; readonly y: number }
@@ -151,13 +134,11 @@ const waitForPreviewAt = (
     )
   );
 
-/** Selects a structure by clicking it, which gives it the edge handles. */
 const select = Effect.fnUntraced(function* (page: Page, id: string) {
   yield* click(page, `[data-structure="${id}"]`);
   yield* waitFor(page, `[data-edge-owner="${id}"]`);
 });
 
-/** Presses on one of a structure's edge handles and drags to `to`, stopping short of the drop. */
 const dragFromHandle = Effect.fnUntraced(function* (
   page: Page,
   drag: {
@@ -181,11 +162,6 @@ const dragFromHandle = Effect.fnUntraced(function* (
   }
 });
 
-/**
- * The point on hop `id` once it has stopped moving: the view refits after a
- * proposal changes the map, so a point is only used when two reads 150 ms
- * apart agree.
- */
 const settledPointOnHop = Effect.fnUntraced(function* (page: Page, id: string) {
   let last = yield* pointOnHop(page, id);
 
@@ -209,7 +185,6 @@ const settledPointOnHop = Effect.fnUntraced(function* (page: Page, id: string) {
   return yield* Effect.die(new Error(`hop ${id} never held still`));
 });
 
-/** Presses a point on hop `id`, which pins it and opens its panel. */
 const selectHop = Effect.fnUntraced(function* (page: Page, id: string) {
   const at = yield* settledPointOnHop(page, id);
 
@@ -217,11 +192,9 @@ const selectHop = Effect.fnUntraced(function* (page: Page, id: string) {
   yield* waitFor(page, `[data-hop-panel="${id}"]`);
 });
 
-/** Draws engineer → server by dragging from the engineer's handle onto the server. */
 const drawHop = Effect.fnUntraced(function* (page: Page, label: string) {
   const target = yield* centreOf(page, '[data-structure="server"]');
 
-  // The drop reads the target the page last drew, so wait for it first.
   yield* dragFromHandle(page, { drop: false, from: "engineer", to: target });
   yield* waitForAttributes(page, "[data-hop-preview]", {
     "data-over": "server",
@@ -258,13 +231,10 @@ describe.each(["iso", "plan"] as const)(
             from: "engineer",
             to: target,
           });
-          // The preview shows from the first step of the drag, before the
-          // pointer reaches the server, so wait for the target.
           yield* waitForAttributes(page, "[data-hop-preview]", {
             "data-over": "server",
           });
 
-          // Once a target is under the pointer the line is routed like the hop.
           yield* waitForAttributes(page, "[data-hop-preview]", {
             "data-routed": "true",
           });
@@ -286,9 +256,7 @@ describe.each(["iso", "plan"] as const)(
 
           assert.strictEqual(drawTargetText, "Save server");
 
-          // The form is in the side panel, never over the drawing.
           yield* assertCount(page, "[data-side-panel] [data-draw-hop]", 1);
-          // Nothing is saved until a label is sent.
           assert.deepStrictEqual(
             (yield* proposalsOrEmpty(home)).hops ?? [],
             []
@@ -357,7 +325,6 @@ describe("a hop proposal outside the chapter's spotlight", () => {
       Effect.gen(function* () {
         const { page } = yield* served;
 
-        // The chapter plays h-note, h-save and h-store, not engineer → server.
         yield* goToChapterPaused(page, "c-save");
         yield* drawHop(page, "asks for a map");
 
@@ -369,7 +336,6 @@ describe("a hop proposal outside the chapter's spotlight", () => {
 
         assert.isDefined(proposed);
 
-        // Nothing pinned or hovered, so the chapter's spotlight shows.
         yield* Effect.promise(() => page.mouse.move(5, 5));
         yield* Effect.promise(() =>
           page.evaluate("document.activeElement?.blur()")
@@ -425,7 +391,6 @@ describe("ending a drag without a target", () => {
             .boundingBox()
         );
 
-        // Empty ground at the right edge of the fitted map.
         yield* dragFromHandle(page, {
           drop: true,
           from: "engineer",
@@ -500,7 +465,6 @@ describe.each(["iso", "plan"] as const)("mid-drag in the %s view", (which) => {
         yield* dragFromHandle(page, { drop: false, from: "engineer", to });
         yield* waitForPreviewAt(page, to);
 
-        // The line follows the pointer over empty ground.
         yield* waitFor(page, '[data-hop-preview][data-routed="false"]');
       }),
     60_000
@@ -512,8 +476,6 @@ describe.each(["iso", "plan"] as const)("mid-drag in the %s view", (which) => {
       Effect.gen(function* () {
         const { page } = yield* served;
 
-        // The "A note" flow plays the first three hops, so Pull request is
-        // faded until the drag is over it.
         yield* goToChapterPaused(page, "c-all");
         yield* click(page, '[data-flow="f-note"]');
 
@@ -533,12 +495,10 @@ describe.each(["iso", "plan"] as const)("mid-drag in the %s view", (which) => {
         });
         yield* faded("pull-request", "false");
         yield* faded("engineer", "false");
-        // Only the two ends are lit while a hop is drawn.
         yield* faded("upstream", "true");
 
         yield* Effect.promise(() => page.keyboard.press("Escape"));
         yield* Effect.promise(() => page.mouse.up());
-        // Off every structure, so only the chapter's spotlight is left.
         yield* Effect.promise(() => page.mouse.move(700, 120));
         yield* faded("pull-request", "true");
       }),
@@ -746,11 +706,6 @@ describe.each(["iso", "plan"] as const)(
 describe("a drawn hop and undo", () => {
   const undoButton = "[data-control='undo']";
 
-  /**
-   * Waits for `hops` named hops on disk and on the map, then checks Undo
-   * stays disabled and Ctrl+Z writes nothing: the file stays at revision
-   * `hops`, one write per hop.
-   */
   const undoLeavesHops = Effect.fnUntraced(function* (
     page: Page,
     home: string,
@@ -1005,7 +960,6 @@ describe("the hop panel and menu", () => {
           hops: ["h-note", "h-save", "h-store", "h-pr"],
         });
 
-        // Take another hop out of the same flow, from its own panel.
         yield* Effect.promise(() => page.keyboard.press("Escape"));
         yield* selectHop(page, "h-save");
         yield* Effect.promise(() =>
@@ -1059,7 +1013,6 @@ describe("the hop panel and menu", () => {
           page.locator('[data-removed-hop-mark="h-pr"]').textContent()
         );
 
-        // The strike holds no text of its own.
         assert.strictEqual(strikeText, "");
         assert.deepStrictEqual(errors, []);
       }),
@@ -1113,8 +1066,6 @@ describe("the flows editor", () => {
         yield* focusGrip(page, "f-note", "h-note");
         yield* pressKeys(page, ["Space", "ArrowDown"]);
 
-        // Picked up and moved, not dropped: the row has moved on the page,
-        // and nothing has been proposed.
         yield* waitForFlowHops(page, "f-note", ["h-save", "h-note", "h-store"]);
 
         assert.deepStrictEqual((yield* proposalsOrEmpty(home)).flows ?? [], []);
@@ -1199,8 +1150,6 @@ describe("the flows editor", () => {
         yield* pressKeys(page, ["Escape"]);
         yield* waitForFlowHops(page, "f-note", ["h-note", "h-save", "h-store"]);
 
-        // A drop would have reached the server by now: give it the time the
-        // other tests wait for it.
         yield* Effect.sleep("1500 millis");
 
         assert.deepStrictEqual((yield* proposalsOrEmpty(home)).flows ?? [], []);
@@ -1300,7 +1249,6 @@ describe("the flows editor", () => {
 
         const flows = (yield* proposalsOrEmpty(home)).flows ?? [];
 
-        // The rename edited the new flow's own proposal.
         assert.strictEqual(flows.length, 1);
         assert.deepStrictEqual(
           flows[0]?.change.action === "add"
@@ -1338,7 +1286,6 @@ describe("the flows editor", () => {
   );
 });
 
-/** Proposes a planned store called `name` at `x`, `y`, from the add form. */
 const addStructure = Effect.fnUntraced(function* (
   page: Page,
   fields: { readonly name: string; readonly x: number; readonly y: number }
@@ -1359,7 +1306,6 @@ const addStructure = Effect.fnUntraced(function* (
   yield* click(page, '[data-add="submit"]');
 });
 
-/** Picks the server and the proposals together and makes a group of them. */
 const makeGroup = Effect.fnUntraced(function* (page: Page, title: string) {
   yield* click(page, '[data-structure="server"]');
   yield* Effect.promise(() =>
@@ -1377,7 +1323,6 @@ const makeGroup = Effect.fnUntraced(function* (page: Page, title: string) {
   yield* waitFor(page, "[data-pending-zone]");
 });
 
-/** The body that pins a spot note far off the map, on the file revision `base`. */
 const farSpot = (base: number) =>
   Schema.encodeEffect(Schema.fromJsonString(NoteAdd))({
     baseFileRevision: base,
@@ -1398,7 +1343,6 @@ describe("a hop proposal in the Pending tab and in exports", () => {
         yield* click(page, '[data-tab="pending"]');
         yield* waitFor(page, '[data-review-section="diagram"]');
 
-        // Listed once, in its section, with the Discard the review list gives.
         yield* assertCount(
           page,
           '[data-review-item][data-review-kind="hop"]',
@@ -1429,8 +1373,6 @@ describe("a hop proposal in the Pending tab and in exports", () => {
         const { home, page, serve } = yield* served;
 
         const farSpotNote = yield* farSpot(0);
-        // A note far off the map, which a fit to the notes would take in
-        // and an export must not.
         const far = yield* post(serve.url, "/api/notes", farSpotNote);
 
         assert.strictEqual(far.status, 200, far.body);
@@ -1438,7 +1380,6 @@ describe("a hop proposal in the Pending tab and in exports", () => {
         yield* goToChapterPaused(page, "c-all");
         yield* waitFor(page, '[data-note-marker^="spot:"]');
 
-        // A hop added and one deleted, with a note on a third.
         yield* drawHop(page, "asks for a map");
         yield* selectHop(page, "h-pr");
         yield* click(page, '[data-hop-delete="h-pr"]');
@@ -1454,7 +1395,6 @@ describe("a hop proposal in the Pending tab and in exports", () => {
         yield* waitFor(page, '[data-note-marker="hop:h-save"]');
         yield* Effect.promise(() => page.keyboard.press("Escape"));
 
-        // A note on a structure.
         yield* click(page, '[data-structure="server"]');
         yield* waitFor(page, '[data-structure-panel="server"][data-pinned]');
         yield* Effect.promise(() =>
@@ -1471,7 +1411,6 @@ describe("a hop proposal in the Pending tab and in exports", () => {
         yield* waitFor(page, '[data-note-marker="server"]');
         yield* Effect.promise(() => page.keyboard.press("Escape"));
 
-        // A structure added and one deleted.
         yield* addStructure(page, { name: "Build cache", x: 12, y: 12 });
         yield* waitFor(page, '[data-structure][data-pending="true"]');
         yield* click(page, '[data-structure="upstream"]');
@@ -1479,11 +1418,8 @@ describe("a hop proposal in the Pending tab and in exports", () => {
         yield* waitFor(page, '[data-removed-mark="upstream"]');
         yield* Effect.promise(() => page.keyboard.press("Escape"));
 
-        // A group made from two structures.
         yield* makeGroup(page, "Data layer");
 
-        // A pinned part puts the spotlight on it, which the CLI has no way to
-        // match. Unpin everything so both draw the chapter's spotlight.
         yield* Effect.promise(() =>
           page.evaluate("document.activeElement?.blur()")
         );
@@ -1574,7 +1510,6 @@ describe("a hop proposed for deletion", () => {
           page.locator('[data-hop-flow="f-note"]').isDisabled()
         );
 
-        // Its flows and label can't change, and the reroute hint is gone.
         assert.isTrue(flowDisabledWhileDeleting);
 
         const hopLabelFieldDisabled = yield* Effect.promise(() =>
@@ -1590,7 +1525,6 @@ describe("a hop proposed for deletion", () => {
         assert.notInclude(hopPanelText, "Drag a segment");
         yield* assertCount(page, "[data-withdraw-deletion]", 1);
 
-        // The new flow's checklist leaves it out, and keeps the others.
         yield* openFlows(page);
         yield* assertCount(page, '[data-new-flow-hop="h-save"]', 0);
         yield* assertCount(page, '[data-new-flow-hop="h-store"]', 1);
@@ -1682,7 +1616,6 @@ describe("a structure proposed for deletion", () => {
   );
 });
 
-/** data.mjs with hop `hop` (engineer to server) and flow `flow` added. */
 const withHopAndFlow = (data: string, ids: { flow: string; hop: string }) =>
   pipe(
     data,
@@ -1732,7 +1665,6 @@ describe("the open page after verdict changed --as on a hop and a flow", () => {
         assert.match(hopId, /^asks-for-a-map-[0-9a-f]{4}$/u);
         assert.match(flowId, /^storage-[0-9a-f]{4}$/u);
 
-        // The draw form pinned the new hop, so there is a selection to follow.
         yield* click(page, '[data-tab="details"]');
         yield* waitFor(page, `[data-hop-panel="${hopId}"]`);
         yield* click(page, "[data-ready-for-review]");
@@ -1781,11 +1713,9 @@ describe("the open page after verdict changed --as on a hop and a flow", () => {
 
         assert.strictEqual(committed.exitCode, 0, committed.stderr);
 
-        // The pinned hop is now the hop under its final id.
         yield* waitFor(page, '[data-hop-panel="asks-map"]');
         yield* assertCount(page, `[data-hop-panel="${hopId}"]`, 0);
 
-        // And the flow is listed under its final id.
         yield* openFlows(page);
         yield* Effect.promise(() =>
           page.waitForFunction(
@@ -1821,8 +1751,6 @@ describe("a flow that lists a hop proposed for deletion", () => {
 
         yield* assertCount(page, "[data-flow-failure]", 0);
 
-        // The row says so in words, and its grip carries it in its name.
-        // The hop is still reorderable.
         const note = yield* Effect.promise(() =>
           page.locator('[data-sort-note="h-save"]').textContent()
         );

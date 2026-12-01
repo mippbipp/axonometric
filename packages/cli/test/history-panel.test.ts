@@ -42,25 +42,12 @@ import {
 } from "./harness.ts";
 import { acceptChanges, moveOf, resizeOf } from "./revisions.ts";
 
-// The History panel in a page that a real serve serves: two revisions made
-// through the API, then opened, compared and restored in Chromium.
-
 const decodeLayout = Schema.decodeUnknownEffect(LayoutFile);
 
 const decodeProposals = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Proposals)
 );
 
-/**
- * The review map, served on a free port with two revisions saved:
- *
- * - revision 1 "Drop the page" moves the page to (4, 4).
- * - revision 2 "Spread out" moves the engineer to (0, 4), resizes the page
- *   to 3 × 2 and moves the server to (8, 4).
- *
- * The current map is revision 2's. Revision 1 has the engineer at (0, 0),
- * the page 2 × 2, and the server at (8, 0).
- */
 const servedWithTwo = Effect.gen(function* () {
   const { home, root, serve } = yield* serveReviewMap({}, []);
 
@@ -84,27 +71,17 @@ const servedWithTwo = Effect.gen(function* () {
   yield* Effect.promise(() =>
     opened.page.setViewportSize({ height: 800, width: 1280 })
   );
-  // The last chapter reveals every structure.
   yield* click(opened.page, '[data-chapter-rail] button[data-chapter="c-all"]');
   yield* waitFor(opened.page, '[data-walkthrough][data-chapter="c-all"]');
 
   return { home, root, serve, ...opened };
 }).pipe(Effect.provide(NodeServices.layer));
 
-/**
- * Every piece of text drawn on the map, other than the code chips that sit
- * on their boxes by design, as the page draws it. A compare must add none.
- */
 const strayText = `[...document.querySelectorAll("svg[data-scale] text")]
   .filter((text) => getComputedStyle(text).visibility !== "hidden")
   .filter((text) => text.closest("[data-name-tag], [data-code-chip], [data-zone-title]") === null && text.dataset.hopLabel === undefined)
   .map((text) => text.textContent)`;
 
-/**
- * Asserts the overlap rule on the map as drawn now: no text over text or a
- * box, name tags at least 10 px, hop labels at least 9 px, and no text on
- * the map that the rule doesn't measure.
- */
 const assertReadable = Effect.fnUntraced(function* (page: Page, where: string) {
   const report = yield* Effect.promise((): Promise<DrawingReport> =>
     page.evaluate(drawingReport)
@@ -148,7 +125,6 @@ const assertReadable = Effect.fnUntraced(function* (page: Page, where: string) {
   }
 });
 
-/** Where each tab sits, rounded to whole pixels. */
 const tabBoxes = Effect.fnUntraced(function* (page: Page) {
   const boxes = yield* boxesOf(page, '[role="tab"]');
 
@@ -188,7 +164,6 @@ const openRevision = Effect.fnUntraced(function* (page: Page, n: number) {
   yield* waitFor(page, `[data-past-revision="${n}"]`);
 });
 
-/** Waits until proposals.json in `root` holds `wanted` pending layout changes. */
 const waitForPendingCount = Effect.fnUntraced(function* (
   root: string,
   wanted: number
@@ -358,7 +333,6 @@ describe("the History panel", () => {
           1
         );
 
-        // Revision 1 has the engineer at (0, 0), above where revision 2 put it.
         const thenEngineer = yield* centreOf(
           page,
           '[data-structure="engineer"]'
@@ -366,9 +340,6 @@ describe("the History panel", () => {
 
         assert.isBelow(thenEngineer.y, nowEngineer.y - 20);
 
-        // The same chapter, and the engineer can't be edited: no handles, no
-        // toolbar, and a drag moves nothing. The Pending tab stays, switched
-        // off with its count, so the tab strip doesn't move.
         yield* assertAttribute(
           page,
           { name: "data-chapter", selector: "[data-walkthrough]" },
@@ -405,12 +376,10 @@ describe("the History panel", () => {
         yield* Effect.promise(() => page.mouse.up());
         yield* assertCount(page, "[data-drag-outline]", 0);
 
-        // Switching the view keeps the revision open.
         yield* click(page, '[data-view-toggle] button[data-view="plan"]');
         yield* waitFor(page, '[data-walkthrough][data-view="plan"]');
         yield* assertCount(page, "[data-past-revision]", 1);
 
-        // Back to current: the banner goes, and the engineer is back.
         yield* click(page, '[data-control="back-to-current"]');
         yield* waitGone(page, "[data-past-revision]");
         yield* click(page, '[data-view-toggle] button[data-view="iso"]');
@@ -441,23 +410,18 @@ describe("the History panel", () => {
         yield* openHistory(page);
         yield* openRevision(page, 1);
 
-        // Compare is off until asked for.
         yield* assertCount(page, "[data-compare-ring]", 0);
         yield* assertCount(page, "[data-compare-legend]", 0);
 
         yield* click(page, '[data-control="compare"]');
         yield* waitFor(page, "[data-compare-legend]");
 
-        // Revision 1 against the accepted map: the engineer and the server
-        // moved, and the page is 2 × 2 where the accepted map has it 3 × 2.
         yield* assertCount(page, ringOf("moved", "engineer"), 1);
         yield* assertCount(page, ringOf("moved", "server"), 1);
         yield* assertCount(page, ringOf("resized", "page"), 1);
         yield* assertCount(page, ringOf("moved", "page"), 0);
         yield* assertCount(page, ringOf("moved", "proposals"), 0);
 
-        // The moved structure is outlined where the accepted map has it, in
-        // ink and dotted, which the pink dashed ghost is not.
         yield* assertCount(page, '[data-compare-origin="engineer"]', 1);
 
         const originDash = yield* attributeOf(
@@ -482,12 +446,9 @@ describe("the History panel", () => {
         assert.notStrictEqual(originStroke, ringStroke);
 
         const movedDashLater = yield* dashOf(page, "moved", "engineer");
-        // The kinds differ in dash, so no look rests on colour alone.
         const resizedDash = yield* dashOf(page, "resized", "page");
         assert.notStrictEqual(movedDashLater, resizedDash);
 
-        // Outlines only: there are no text badges, and nothing on the map
-        // overlaps text, in either view.
         yield* assertCount(page, "[data-compare-badge]", 0);
 
         for (const view of ["iso", "plan"] as const) {
@@ -497,7 +458,6 @@ describe("the History panel", () => {
           yield* assertReadable(page, `compare in ${view}`);
         }
 
-        // A screen reader hears the kind after the name.
         assert.include(
           (yield* attributeOf(
             page,
@@ -520,7 +480,6 @@ describe("the History panel", () => {
           "Proposals"
         );
 
-        // The legend names every kind.
         const legend = yield* textOf(page, "[data-compare-legend]");
 
         for (const word of [
@@ -534,8 +493,6 @@ describe("the History panel", () => {
           assert.include(legend, word);
         }
 
-        // The side panel lists each difference as text, and choosing one
-        // selects the structure.
         yield* click(page, '[role="tab"][data-tab="history"]');
         yield* waitFor(page, "[data-difference-list]");
         yield* assertTextIncludes(
@@ -551,7 +508,6 @@ describe("the History panel", () => {
           "Against the accepted map"
         );
 
-        // Compare off again clears the highlights.
         yield* click(page, '[data-control="compare"]');
         yield* waitGone(page, "[data-compare-legend]");
         yield* assertCount(page, "[data-compare-ring]", 0);
@@ -576,8 +532,6 @@ describe("the History panel", () => {
           message: "Before the rewrite",
         });
 
-        // The agent edits data.mjs: renames the server, rewords a hop, drops
-        // the upstream structure and its chapter reveal, drops a hop and adds one.
         const { dataFile } = homeAt(home);
         const data = yield* fs.readFileString(dataFile);
 
@@ -599,7 +553,6 @@ describe("the History panel", () => {
         );
         yield* click(page, '[data-chapter-rail] button[data-chapter="c-all"]');
         yield* waitFor(page, '[data-walkthrough][data-chapter="c-all"]');
-        // The page has the renamed server.
         yield* waitFor(
           page,
           '[data-structure="server"][aria-label="Save service"]'
@@ -614,7 +567,6 @@ describe("the History panel", () => {
           yield* click(page, `[data-view-toggle] button[data-view="${view}"]`);
           yield* waitFor(page, `[data-walkthrough][data-view="${view}"]`);
 
-          // The revision names the server "Save server"; the accepted map "Save service".
           assert.include(
             (yield* attributeOf(
               page,
@@ -624,8 +576,6 @@ describe("the History panel", () => {
             "text changed"
           );
 
-          // The hop only the revision has, the hop only the accepted map has
-          // (a ghost), and the reworded hop each get a halo of their kind.
           const kindOfHop = (id: string) =>
             attributeOf(
               page,
@@ -668,8 +618,6 @@ describe("the History panel", () => {
         yield* click(page, '[data-control="restore"]');
         yield* waitFor(page, "[data-restore-dialog]");
 
-        // Layout alone differs here, so the dialog reports what it did and
-        // lists nothing as lost.
         const dialog = yield* textOf(page, "[data-restore-dialog]");
 
         assert.include(dialog, "Restore revision 1");
@@ -684,14 +632,12 @@ describe("the History panel", () => {
         yield* click(page, '[data-control="close-restore"]');
         yield* waitGone(page, "[data-restore-dialog]");
 
-        // The page is back on the current map, with the restore pending.
         yield* assertCount(page, "[data-past-revision]", 0);
         yield* click(page, '[role="tab"][data-tab="pending"]');
         yield* waitFor(page, "[data-pending-change]");
 
         yield* assertCount(page, '[data-structure][data-pending="true"]', 3);
 
-        // proposals.json holds the pending changes the dialog listed.
         yield* Effect.promise(() =>
           page
             .locator("[data-pending-change]")
@@ -738,20 +684,14 @@ describe("the History panel", () => {
         ]);
 
         const layoutText = yield* readIn(root, mapKeys("review").layoutFile);
-        // Nothing is accepted: layout.json still has revision 2's positions,
-        // and no third revision exists.
         const layout = yield* decodeLayout(layoutText);
 
         assert.strictEqual(layout.structures.engineer?.y, 4);
         assert.strictEqual(layout.structures.page?.w, 3);
 
-        // The restore is one undo step like any other edit.
         yield* click(page, '[data-control="undo"]');
         yield* waitGone(page, "[data-pending-change]");
 
-        // A third revision moves the engineer back to where revision 2 has it
-        // not, so restoring revision 2 differs in that one place, and the
-        // dialog says so in the singular.
         const { revision: base } = yield* waitForPendingCount(root, 0);
 
         yield* acceptChanges(serve, {
@@ -791,7 +731,6 @@ describe("the History panel", () => {
 
         yield* assertCount(page, '[data-structure][data-pending="true"]', 3);
 
-        // Closed, undo takes the restore back.
         yield* press(page, "Control+z");
         yield* waitGone(page, '[data-structure][data-pending="true"]');
         assert.deepStrictEqual(errors, []);
@@ -819,7 +758,6 @@ describe("the History panel", () => {
         yield* press(page, "Escape");
         yield* waitGone(page, "[data-restore-dialog]");
 
-        // The page is back on the current map, with the restore pending.
         yield* assertCount(page, "[data-past-revision]", 0);
         yield* assertCount(page, '[data-structure][data-pending="true"]', 3);
         assert.deepStrictEqual(errors, []);
@@ -946,7 +884,6 @@ describe("the History panel", () => {
           'Hop "accepted" (Proposals → Pull request) is in revision 1, not in the accepted map',
         ]);
 
-        // The layout is the same, so nothing became pending.
         assert.include(dialog, "same layout as the accepted map");
         yield* click(page, '[data-control="close-restore"]');
         yield* waitGone(page, "[data-restore-dialog]");

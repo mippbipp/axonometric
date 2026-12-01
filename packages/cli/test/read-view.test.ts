@@ -87,14 +87,6 @@ const domBox = (page: Page, selector: string) =>
     })()`
   );
 
-/**
- * How far the tool's box may sit from the page's element, in drawing units.
- * Measured on the pipeline map at fit (scale about 0.5), in both views and
- * both pages. A hop's element is its 10 unit wide hit line, so it reaches 5
- * units outside the route's box. A tall or document shape in Iso draws below
- * the scene's full-height bounds, up to 31.4 units. A wrong camera moves a box
- * by tens of pixels.
- */
 const structureReach = 32;
 const hopReach = 5;
 const rounding = 0.5;
@@ -308,7 +300,6 @@ describe("read_view", () => {
             pages[1]?.open ?? Effect.die("no served page")
           );
 
-          // Its hops don't all touch updater, so the drag leaves some shown.
           yield* goToChapter(page, "c-gate");
           yield* press(page, "0");
 

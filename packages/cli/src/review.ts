@@ -44,11 +44,6 @@ const encodeFacts = Schema.encodeEffect(
   Schema.fromJsonString(Schema.NullOr(Schema.Json))
 );
 
-/**
- * `layout` without the structure a `changed --as` verdict names. It is the
- * item's own structure under the id the agent gave it, which `build` may have
- * placed already, so it can't be what the item overlaps.
- */
 const withoutRenamed = (
   layout: Layout,
   verdict: Option.Option<Verdict>
@@ -78,18 +73,11 @@ const reportItem = ({
 }: {
   readonly batch: Batch;
   readonly data: MapData;
-  /** The groups of the proposed map, so a new group has its title. */
   readonly groups: MapData["groups"];
-  /**
-   * The hops the page shows, the engineer's drawn ones included: data.mjs
-   * doesn't have them until the agent adds them, and an item that lists one
-   * isn't broken for that.
-   */
   readonly hops: ReadonlyArray<Hop>;
   readonly item: BatchItem;
   readonly layout: Layout;
   readonly names: ReadonlyMap<string, string>;
-  /** For items reopened after a rejection, the rejected item's id. */
   readonly replaces: Readonly<Record<string, string>> | undefined;
 }): ReportedItem => {
   const called = namesOf({
@@ -103,8 +91,6 @@ const reportItem = ({
   const decided = Rec.get(batch.verdicts, item.id);
   const landing = withoutRenamed(layout, decided);
 
-  // Each kind says whether it points at a structure or a hop. A hop is known
-  // by its label.
   const pointers = spec.targets(item);
 
   return {
@@ -168,10 +154,6 @@ const textOf = Effect.fnUntraced(function* (item: ReportedItem) {
   return Arr.join(lines, "\n");
 });
 
-/**
- * The items' text, under a heading for each section that has one. Each pair
- * is a reported item and the text `review` prints for it.
- */
 const listedBySection = (
   pairs: ReadonlyArray<readonly [ReportedItem, string]>
 ): ReadonlyArray<string> =>
@@ -192,8 +174,6 @@ const review = Effect.fn("review")(function* (home: string, json: boolean) {
 
   const map = yield* loadReviewMap(paths, "review");
 
-  // A structure the engineer proposed has a name on the page and none in
-  // data.mjs yet, so review names it from the proposed map.
   const proposed = proposedMap({
     proposals: map.proposals,
     state: { data: map.data, layout: map.layout },

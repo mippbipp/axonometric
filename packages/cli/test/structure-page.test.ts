@@ -28,16 +28,8 @@ import { crosses, drawingReport, nameTagClashes } from "./drawing-report.ts";
 import type { Drawn, DrawingReport } from "./drawing-report.ts";
 import { openReviewMap, readProposals, runCli } from "./harness.ts";
 
-// Seam 2: structure proposals in a page that a real serve serves. The review
-// map's chapters reveal engineer and page, then server and proposals, then
-// the rest, so a proposed structure is revealed in each of them.
-
 const served = openReviewMap({});
 
-/**
- * The structure proposals in proposals.json once there are `expected` of them.
- * The page draws a proposal as pending before the server has written it.
- */
 const savedStructures = (home: string, expected: number) =>
   readProposals(home).pipe(
     Effect.map((proposals) => proposals.structures ?? []),
@@ -54,11 +46,9 @@ const rightClick = (page: Page, id: string) =>
     page.locator(`[data-structure="${id}"]`).click({ button: "right" })
   );
 
-/** Closes the context menu, which stays open after a pick from a submenu. */
 const closeMenu = Effect.fnUntraced(function* (page: Page) {
   const menu = page.locator("[data-structure-menu]");
 
-  // The first Escape closes the submenu, the next the menu.
   for (
     let tries = 0;
     tries < 3 && (yield* Effect.promise(() => menu.count())) > 0;
@@ -82,7 +72,6 @@ const pendingOn = (page: Page, id: string) =>
     )
   );
 
-/** Opens the form, names the structure and clicks the map at (x, y) in the page. */
 const addStructure = Effect.fnUntraced(function* (
   page: Page,
   fields: { readonly name: string; readonly x: number; readonly y: number }
@@ -100,16 +89,11 @@ const addStructure = Effect.fnUntraced(function* (
   yield* Effect.promise(() =>
     page.locator('[data-add="y"]').fill(String(fields.y))
   );
-  // The form's check finishes after the fields are filled and shifts the
-  // form's layout, so a click before then can press and release on
-  // different elements.
   yield* waitForAddForm(page);
   yield* click(page, '[data-add="submit"]');
 });
 
-/** The pieces of the cross that run over a code chip or a name tag. */
 const strikesOverText = (report: DrawingReport): ReadonlyArray<string> => {
-  // The chip's rendered box, with 3 pixels of air round it.
   const aired = Arr.map(report.chips, ({ id, polygon }): Drawn => {
     const xs = Arr.map(polygon, ({ x }) => x);
     const ys = Arr.map(polygon, ({ y }) => y);
@@ -139,7 +123,6 @@ const strikesOverText = (report: DrawingReport): ReadonlyArray<string> => {
   );
 };
 
-/** Every name tag drawn now over other text or a box other than its own. */
 const clashes = (page: Page) =>
   inPage<DrawingReport>(page, drawingReport).pipe(Effect.map(nameTagClashes));
 
@@ -236,7 +219,6 @@ describe("adding a structure from the toolbar", () => {
         page.locator("[data-map-surface] svg[data-scale]").first().boundingBox()
       );
 
-      // Empty ground at the right edge of the fitted map.
       yield* Effect.promise(() =>
         page.mouse.click(
           (box?.x ?? 0) + (box?.width ?? 0) * 0.9,
@@ -317,7 +299,6 @@ describe.each(["iso", "plan"] as const)(
 
             assert.notStrictEqual(stroke, ink);
 
-            // No text badge on the map: the look is outlines and tints.
             yield* assertCount(page, "[data-pending-badge]", 0);
 
             const nameTagCount = yield* count(page, "[data-name-tag]");
@@ -352,7 +333,6 @@ describe("deleting a structure", () => {
           const markCount = yield* Effect.promise(() => mark.count());
           assert.strictEqual(markCount, 1);
 
-          // The cross keeps clear of every chip and tag, wherever it is cut.
           const report = yield* Effect.promise(() =>
             page.evaluate<DrawingReport>(drawingReport)
           );
@@ -405,8 +385,6 @@ describe("deleting a structure", () => {
         yield* click(page, '[data-structure="upstream"]');
         yield* click(page, '[data-change="delete"]');
         yield* waitFor(page, '[data-removed-mark="upstream"]');
-        // A pinned structure puts the spotlight on it, which the CLI has no
-        // way to match. Unpin it so both draw the chapter's spotlight.
         yield* Effect.promise(() =>
           page.evaluate("document.activeElement?.blur()")
         );
@@ -482,9 +460,6 @@ describe("the context menu on a structure", () => {
         const focusedStructure = `document.activeElement?.getAttribute("data-structure")`;
         const focusedMenuEntry = `document.activeElement?.closest("[data-structure-menu]") !== null && document.activeElement?.getAttribute("role") === "menuitem"`;
 
-        // macOS Chromium sends Shift+F10 with no contextmenu event, and the
-        // other systems send one. Dropping the event makes every system take
-        // the macOS path, which the page has to handle itself.
         yield* Effect.promise(() =>
           page.evaluate(
             `addEventListener("contextmenu", (event) => { if (event.button !== 2) { event.stopImmediatePropagation(); } }, true)`
@@ -577,7 +552,6 @@ describe("the context menu on a structure", () => {
         yield* pendingOn(page, "engineer");
         yield* closeMenu(page);
 
-        // Rename puts the typing in the panel's name field.
         yield* rightClick(page, "page");
         yield* click(page, '[data-menu="rename"]');
         yield* Effect.promise(() =>

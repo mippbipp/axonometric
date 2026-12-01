@@ -35,20 +35,12 @@ const decodeRevisionFile = Schema.decodeUnknownResult(RevisionFile, {
   onExcessProperty: "error",
 });
 
-/** The text of a revision file for `revision`. */
 export const encodeRevision = (revision: Revision) =>
   encodeRevisionFile(revision).pipe(Effect.orDie);
 
-/** The name a revision's file goes by in problems, such as `history/0003.json`. */
 export const revisionFileOf = (n: number): MapFile =>
   `${historyFolder}/${revisionFileName(n)}`;
 
-/**
- * The revision numbers of the files in `history/`, from their names alone,
- * so a file that doesn't decode still holds its number. A missing folder
- * holds none. Anything in the folder that isn't named like a revision file,
- * such as a temporary file, is left out.
- */
 export const revisionsIn = Effect.fnUntraced(function* (paths: HomePaths) {
   const fs = yield* FileSystem.FileSystem;
 
@@ -66,17 +58,9 @@ export const revisionsIn = Effect.fnUntraced(function* (paths: HomePaths) {
   );
 });
 
-/** The number the next revision takes: one more than the highest saved. */
 export const nextRevision = (paths: HomePaths) =>
   revisionsIn(paths).pipe(Effect.map((saved) => (saved.at(-1) ?? 0) + 1));
 
-/**
- * Reads every file in `history/` and reports each one that isn't a valid
- * revision file, naming the file. A file whose `revision` isn't the number in
- * its name is a problem too. With `strict` they are errors, as `check` reports
- * them; otherwise warnings, so a damaged old revision doesn't stop `build` or
- * `serve`.
- */
 export const checkHistory = Effect.fnUntraced(function* (
   paths: HomePaths,
   strict: boolean
@@ -132,11 +116,6 @@ export const checkHistory = Effect.fnUntraced(function* (
   return Arr.flatten(found);
 });
 
-/**
- * Reads revision `n`, or nothing when its file is missing, doesn't decode or
- * holds another revision's number. The path is built from the number with
- * `revisionFileName` alone, so no text from a request reaches the file system.
- */
 export const readRevision = Effect.fnUntraced(function* (
   paths: HomePaths,
   n: number
@@ -160,12 +139,6 @@ export const readRevision = Effect.fnUntraced(function* (
   return Option.none<Revision>();
 });
 
-/**
- * The History panel's lines, newest first: one for each revision file that
- * reads. A revision file is never rewritten, so a line in `known` is kept as
- * it is and its file isn't read again. A file that doesn't read is left out
- * until it does; `serve` and `check` report it.
- */
 export const loadHistory = Effect.fnUntraced(function* (
   paths: HomePaths,
   known: ReadonlyArray<HistoryEntry>
@@ -188,12 +161,6 @@ export const loadHistory = Effect.fnUntraced(function* (
   return Arr.reverse(Arr.flatMap(entries, Option.toArray));
 });
 
-/**
- * The ids of the structures, hops and flows in the newest revision that
- * reads: data.mjs as the last commit accepted it. `verdict --as` may not name
- * one of them. With no revision, nothing is known, and those checks are
- * skipped for a batch frozen without its own lists.
- */
 export const acceptedIds = Effect.fnUntraced(function* (paths: HomePaths) {
   const saved = yield* revisionsIn(paths);
 

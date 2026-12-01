@@ -12,7 +12,6 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 // oxlint-disable-next-line node/no-sync -- a skip is decided before any test runs, so the git check cannot be an Effect
 export const noGit = spawnSync("git", ["--version"]).error !== undefined;
 
-/** Runs git in `cwd` and returns its trimmed output. */
 export const git = Effect.fnUntraced(function* (
   cwd: string,
   args: ReadonlyArray<string>
@@ -26,10 +25,6 @@ export const git = Effect.fnUntraced(function* (
   return Str.trim(output);
 }, Effect.provide(NodeServices.layer));
 
-/**
- * Makes `folder` a git repo on branch main, with a local author so commits
- * work on a machine with no git identity.
- */
 export const initRepo = Effect.fnUntraced(function* (folder: string) {
   yield* git(folder, ["init", "--quiet", "--initial-branch=main"]);
   yield* git(folder, ["config", "user.name", "Test"]);
@@ -37,7 +32,6 @@ export const initRepo = Effect.fnUntraced(function* (folder: string) {
   yield* git(folder, ["config", "commit.gpgsign", "false"]);
 });
 
-/** Commits everything in `home` and returns the commit's hash. */
 export const commitAll = Effect.fnUntraced(function* (
   home: string,
   message: string

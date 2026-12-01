@@ -14,7 +14,6 @@ import { MapInvalid, encodeProposals, loadProposals } from "./map-files.ts";
 import { ReviewRefused } from "./review-shared.ts";
 import { writeAll } from "./write-files.ts";
 
-/** The verdict for `kind`, or why its reason is missing or too long. */
 const verdictOf = (
   kind: Verdict["verdict"],
   reason: Option.Option<string>,

@@ -17,18 +17,12 @@ import {
 } from "./browser.ts";
 import { openReviewMap, readProposals, runCli } from "./harness.ts";
 
-// The review loop in a page that a real serve serves: pin a note, send it to
-// the agent, and read the verdicts that the CLI commits.
-
-/** How the page's clipboard answers: allowed, or blocked as a browser may. */
 type Clipboard = "allowed" | "blocked";
 
 const servedReview = (clipboard: Clipboard = "allowed") =>
   Effect.gen(function* () {
     const opened = yield* openReviewMap({});
 
-    // Playwright's browser has no clipboard permission, so the page's
-    // writeText either works or fails by what the test installs.
     yield* Effect.promise(() =>
       opened.page.evaluate(`
         (() => {
@@ -48,7 +42,6 @@ const servedReview = (clipboard: Clipboard = "allowed") =>
     return opened;
   });
 
-/** Goes to the saving chapter and pins the server structure. */
 const pinServer = Effect.fnUntraced(function* (page: Page) {
   yield* click(page, '[data-chapter-rail] button[data-chapter="c-save"]');
   yield* waitFor(page, '[data-walkthrough][data-chapter="c-save"]');
@@ -56,7 +49,6 @@ const pinServer = Effect.fnUntraced(function* (page: Page) {
   yield* waitFor(page, '[data-structure-panel="server"][data-pinned]');
 });
 
-/** Types `text` in the pinned structure's note form and pins it. */
 const pinNote = Effect.fnUntraced(function* (page: Page, text: string) {
   yield* Effect.promise(() =>
     page
@@ -202,7 +194,6 @@ describe("the Ready for review button", () => {
         yield* click(page, "[data-review-close]");
         yield* waitGone(page, "[data-review-dialog][data-open]");
 
-        // The frozen note waits for the agent, with no Discard.
         yield* click(page, '[role="tab"][data-tab="pending"]');
         yield* waitFor(page, "[data-waiting-for-agent]");
 
@@ -298,7 +289,6 @@ describe("the Ready for review button", () => {
 
         yield* click(page, "[data-ready-for-review]");
         yield* waitFor(page, "[data-review-dialog][data-open]");
-        // Off the prompt box, where typed keys are text anyway.
         yield* Effect.promise(() => page.locator("[data-review-copy]").focus());
 
         for (const key of ["]", "ArrowRight", "v", "e"]) {
@@ -315,14 +305,12 @@ describe("the Ready for review button", () => {
         assert.strictEqual(chapter, "c-save");
         assert.strictEqual(view, "iso");
         assert.strictEqual(editAfter, editBefore);
-        // The pinned structure stays pinned: Escape went to the dialog.
         yield* assertCount(
           page,
           '[data-structure-panel="server"][data-pinned]',
           1
         );
 
-        // Closed, the keys work again.
         yield* press(page, "v");
         yield* waitFor(page, '[data-walkthrough][data-view="plan"]');
       }),
@@ -359,7 +347,6 @@ describe("the Ready for review button", () => {
 
         assert.isFalse(afterwards);
 
-        // Escape only closes the dialog: batch 1 was frozen once, on the press.
         const proposals = yield* readProposals(home);
 
         assert.strictEqual(proposals.batches?.length, 1);
@@ -387,8 +374,6 @@ describe("the Ready for review button", () => {
 
         const box = page.locator("[data-review-prompt]");
 
-        // The selection sits in the box, so the page's own selection
-        // reports the box's text, and the box has focus.
         const selected = yield* Effect.promise(() =>
           page.evaluate<string>(
             `(() => {
@@ -415,7 +400,6 @@ describe("the Ready for review button", () => {
   );
 });
 
-/** Pins a note, freezes it, and closes the dialog: batch 1 holds the note. */
 const sendOne = Effect.fnUntraced(function* (page: Page, text: string) {
   yield* pinServer(page);
   yield* pinNote(page, text);
@@ -426,7 +410,6 @@ const sendOne = Effect.fnUntraced(function* (page: Page, text: string) {
   yield* waitGone(page, "[data-review-dialog][data-open]");
 });
 
-/** The id of the only item in batch 1. */
 const onlyItem = Effect.fnUntraced(function* (home: string) {
   const proposals = yield* readProposals(home);
   const batch = Option.getOrThrow(Arr.head(proposals.batches ?? []));
@@ -483,7 +466,6 @@ describe("the agent's verdicts", () => {
         );
         assert.deepStrictEqual(errors, []);
 
-        // It survives a reload: the verdict is on disk, not in the page.
         yield* Effect.promise(() => page.reload());
         yield* pinServer(page);
         yield* waitFor(page, '[data-note-marker="server"]');
@@ -571,9 +553,6 @@ describe("the CLI and the page writing at once", () => {
 
         yield* runCli(home, ["verdict", home, id, "accepted"]);
 
-        // Both start together: the page pins a second note while the CLI
-        // commits batch 1. The lock orders the writes, and the page's write
-        // is based on a revision the commit moves, so it is sent again.
         yield* Effect.all(
           [
             pinNote(page, "Note typed during the commit"),

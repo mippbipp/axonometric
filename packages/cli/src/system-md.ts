@@ -22,7 +22,6 @@ import {
 } from "effect";
 import { dual } from "effect/Function";
 
-/** Keeps a value on one line inside a Markdown table cell. */
 const cell = (text: string) =>
   pipe(
     text,
@@ -52,7 +51,6 @@ const table = (
   rows: ReadonlyArray<ReadonlyArray<string>>
 ) => [row(header), row(Arr.map(header, () => "---")), ...Arr.map(rows, row)];
 
-/** Drops blank lines from the end of `lines`. */
 const trimBlank = (lines: ReadonlyArray<string>) => {
   const last = Arr.findLastIndex(lines, (line) => line !== "");
 
@@ -62,10 +60,6 @@ const trimBlank = (lines: ReadonlyArray<string>) => {
   });
 };
 
-/**
- * A section: its heading, its body and one blank line, or nothing when the
- * body is empty.
- */
 const section = (heading: string, body: ReadonlyArray<string>) => {
   const trimmed = trimBlank(body);
 
@@ -140,7 +134,6 @@ const questionLine = (question: Question, owner: Structure) =>
     ? `- **${question.id}** (${owner.name}) ${question.text}`
     : `- **${question.id}** (${owner.name}) ${question.text} **Answer:** ${question.answer} _(${question.answeredBy}, ${question.answeredOn})_`;
 
-/** Finds the web address `build` worked out for a source, if any. */
 type LinkOf = (source: Source) => string | undefined;
 
 const sourceLine = (source: Source, linkOf: LinkOf) => {
@@ -227,10 +220,6 @@ const hopRows = (hops: ReadonlyArray<Hop>, nameOf: (id: string) => string) =>
     payloadCell(hop.payload),
   ]);
 
-/**
- * Renders the map as SYSTEM.md. `source` is the home folder relative to
- * SYSTEM.md, such as `map`. Sections with nothing in them are left out.
- */
 export const renderSystemMd: {
   (source: string): (state: MapState) => string;
   (state: MapState, source: string): string;

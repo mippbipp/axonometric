@@ -1,17 +1,3 @@
-// Packs the npm package into the tarball path given as the only argument,
-// then checks what's inside with the system tar. CI runs it on every pull
-// request, and the release workflow stages the tarball it writes, so the
-// check covers exactly what gets published. Run `bun run build` first.
-//
-// `expectedFiles` is the one list of what the tarball may hold. The editor's
-// HTML is embedded in dist/bin.mjs as a string (see tsdown.config.ts), so it
-// has no file of its own.
-//
-// The pack runs in a temporary folder that holds only those files: the
-// bundle, the repo's README.md and LICENSE, and package.json without the
-// fields that only matter in this repo. Everything is bundled, so the
-// devDependencies and the build scripts mean nothing to someone installing
-// the package, and package scanners count them against it.
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import {
   Array as Arr,
@@ -41,7 +27,6 @@ const expectedFiles = [
 
 const repoFiles = ["README.md", "LICENSE"] as const;
 
-/** package.json fields that only matter in this repo, left out of the tarball. */
 const repoOnlyFields = ["devDependencies", "scripts"] as const;
 
 // npm's provenance check compares repository.url with the GitHub repo that
@@ -66,15 +51,11 @@ const PublishedManifest = Schema.Struct({
     node: Schema.Literal(">=24.22.1"),
     bun: Schema.Literal(">=1.4.4"),
   }),
-  // Everything is bundled into dist/bin.mjs, so installing the package
-  // installs nothing else.
   dependencies: Schema.optionalKey(Schema.Never),
   optionalDependencies: Schema.optionalKey(Schema.Never),
   peerDependencies: Schema.optionalKey(Schema.Never),
   bundleDependencies: Schema.optionalKey(Schema.Never),
   devDependencies: Schema.optionalKey(Schema.Never),
-  // npm runs install scripts on the user's machine, and the rest only work
-  // in this repo, so the tarball has none.
   scripts: Schema.optionalKey(Schema.Never),
 });
 /* oxlint-enable perfectionist/sort-objects */
@@ -105,7 +86,6 @@ const decodePackResult = Schema.decodeUnknownEffect(
   Schema.fromJsonString(PackResult)
 );
 
-/** Runs a command and returns its stdout, failing on a non-zero exit. */
 const runText = Effect.fnUntraced(function* (
   command: string,
   args: ReadonlyArray<string>,
@@ -134,11 +114,6 @@ const runText = Effect.fnUntraced(function* (
 const sorted = (paths: ReadonlyArray<string>) =>
   Arr.join(Arr.sort(paths, Order.String), "\n  ");
 
-/**
- * Copies what the tarball holds into a temporary folder that lasts as long
- * as the scope, with package.json trimmed of `repoOnlyFields`, and returns
- * the folder.
- */
 const staged = Effect.fnUntraced(function* (
   packageDir: string,
   repoDir: string
@@ -230,7 +205,6 @@ const packNpm = Effect.gen(function* () {
 
   const reported = sorted(Arr.map(result.files, (file) => file.path));
 
-  // npm's report must match what tar finds in the tarball it wrote.
   const tarListing = yield* runText("tar", ["-tzf", tarball], packageDir);
   const tarLines = Arr.filter(Str.split(tarListing, "\n"), Str.isNonEmpty);
   const listed = sorted(Arr.map(tarLines, Str.replace(/^package\//u, "")));

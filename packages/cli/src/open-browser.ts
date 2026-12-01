@@ -1,7 +1,6 @@
 import { Console, Effect, Schema } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-/** The system's opener ran, and exited with a code other than 0. */
 class OpenerFailed extends Schema.TaggedError<
   OpenerFailed,
   { readonly brand: unique symbol }
@@ -25,10 +24,6 @@ const openCommand = (url: string) => {
     : ChildProcess.make("xdg-open", [url]);
 };
 
-/**
- * Opens `url` in the system's browser. A failure is printed, not raised:
- * the server is already running, and the engineer can open the URL by hand.
- */
 export const openBrowser = (url: string) =>
   ChildProcessSpawner.ChildProcessSpawner.use((spawner) =>
     spawner.exitCode(openCommand(url))

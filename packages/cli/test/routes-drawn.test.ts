@@ -6,10 +6,6 @@ import { goToChapter } from "./browser.ts";
 import { crowdedMap, fullMap } from "./fixtures.ts";
 import { buildAndOpen } from "./harness.ts";
 
-/**
- * How far the packet's dot sits from its hop's drawn route, in screen
- * units, or -1 when there's no packet.
- */
 const packetOffRoute = `
   (() => {
     const packet = document.querySelector("[data-packet]");
@@ -46,10 +42,6 @@ const packetOffRoute = `
   })()
 `;
 
-/**
- * For each hop with a label shown: how far its label's centre sits from its
- * own drawn route and from the nearest other hop's, in screen pixels.
- */
 const labelReport = `
   (() => {
     const viewport = document.querySelector("[data-viewport]");
@@ -144,8 +136,6 @@ describe("routed hops", () => {
 
         yield* goToChapter(page, "c-all");
 
-        // At a point where the west wall's box and the vault's both draw,
-        // the topmost structure is the one in front.
         const onTop = yield* Effect.promise(
           (): Promise<ReadonlyArray<string>> =>
             page.evaluate(`(() => {
@@ -182,8 +172,6 @@ describe("routed hops", () => {
           })()`)
         );
 
-        // The west wall ends before the vault starts along x, so the vault
-        // is drawn over it.
         assert.deepStrictEqual(onTop, ["vault:vault"]);
       })
     )
@@ -197,7 +185,6 @@ describe("routed hops", () => {
 
         yield* goToChapter(page, "c-all");
 
-        // h-secret runs under the west wall to reach the vault.
         const stretches = yield* Effect.promise(() =>
           page.locator('[data-hidden-hop="h-secret"] polyline').count()
         );
@@ -211,8 +198,6 @@ describe("routed hops", () => {
           `)
         );
 
-        // h-reply runs straight back from the API to the client, in front
-        // of everything, so no box hides it.
         const clear = yield* Effect.promise(() =>
           page.locator('[data-hidden-hop="h-reply"] polyline').count()
         );

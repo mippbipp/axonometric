@@ -26,9 +26,6 @@ import {
 import type { RunningServe } from "./harness.ts";
 import { acceptChanges, get, moveOf } from "./revisions.ts";
 
-// The history routes of a real serve, over plain HTTP: what they list, what
-// they refuse, and the event that tells open pages a revision was saved.
-
 const decodeList = Schema.decodeUnknownEffect(
   Schema.fromJsonString(HistoryList)
 );
@@ -47,10 +44,6 @@ interface Move {
   readonly to: GridPoint;
 }
 
-/**
- * Moves the page to `[x, y]` and accepts it, through the API, as the next
- * revision. `base` is the file revision of proposals.json before the move.
- */
 const acceptMove = (serve: RunningServe, move: Move) =>
   acceptChanges(serve, {
     base: move.base,
@@ -58,7 +51,6 @@ const acceptMove = (serve: RunningServe, move: Move) =>
     message: move.message,
   });
 
-/** The review map served on a free port, with two revisions saved. */
 const servedWithTwo = Effect.gen(function* () {
   const { home, root, serve } = yield* serveReviewMap({}, []);
 
@@ -135,7 +127,6 @@ describe("gET /api/history", () => {
 
         const list = yield* decodeList((yield* get(url, "/api/history")).body);
 
-        // Whether the watcher has seen 0003 yet or not, it never lists it.
         assert.deepStrictEqual(
           Arr.map(list, ({ revision }) => revision),
           [2, 1]
@@ -193,7 +184,6 @@ describe("gET /api/history/:n", () => {
         const path = yield* Path.Path;
         const { root, url } = yield* servedWithTwo;
 
-        // Written where a traversal would land, so a leak would show it.
         yield* fs.writeFileString(
           path.join(root, "review", "data.json"),
           '{"secret":true}'

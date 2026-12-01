@@ -13,9 +13,6 @@ import {
 } from "./browser.ts";
 import { openReviewMap, readProposals, runCli } from "./harness.ts";
 
-// Words on the page, against a real serve: a text suggestion shown beside the
-// original, an answer, a raised question, and notes on a hop and an empty spot.
-
 const decodeReview = Schema.decodeUnknownEffect(
   Schema.fromJsonString(ReviewReport)
 );
@@ -25,7 +22,6 @@ const served = openReviewMap({});
 const fill = (page: Page, selector: string, text: string) =>
   Effect.promise(() => page.locator(selector).first().fill(text));
 
-/** Opens the saving chapter and pins the structure `id`. */
 const pin = Effect.fnUntraced(function* (page: Page, id: string) {
   yield* click(page, '[data-chapter-rail] button[data-chapter="c-save"]');
   yield* waitFor(page, '[data-walkthrough][data-chapter="c-save"]');
@@ -107,7 +103,6 @@ describe("a text suggestion", () => {
         yield* click(page, '[data-structure="page"]');
         yield* waitFor(page, '[data-structure-panel="page"][data-pinned]');
 
-        // Changing only one part of a step suggests only that part.
         yield* Effect.promise(() =>
           page.getByRole("button", { name: "Edit: step 1" }).click()
         );
@@ -129,7 +124,6 @@ describe("a text suggestion", () => {
           ["steps.0.detail"]
         );
 
-        // One Edit for each step, not two.
         yield* assertCount(
           page,
           `${panel} [data-suggestable-step="1"] [data-suggest]`,
@@ -193,7 +187,6 @@ describe("a text suggestion", () => {
             .count()
         );
 
-        // Each open suggestion has a Discard that names its field.
         assert.isAtLeast(discardCount, 1);
       })
   );
@@ -274,7 +267,6 @@ describe("a question", () => {
         const proposals = yield* readProposals(home);
         const [saved] = proposals.answers ?? [];
 
-        // The page's own clock decides the day, in the browser's time zone.
         const today = yield* Effect.promise(() =>
           page.evaluate<string>(
             `new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())`
@@ -351,8 +343,6 @@ describe("a question", () => {
         assert.strictEqual(proposals.batches?.[0]?.items[0]?.kind, "question");
         assert.deepStrictEqual(proposals.raised, []);
 
-        // The agent sees a new question with only its words: the page gave
-        // it no question id.
         const reviewed = yield* runCli(home, ["review", home, "--json"]);
         const report = yield* decodeReview(reviewed.stdout);
 
@@ -387,7 +377,6 @@ describe("the Pending tab with proposals", () => {
         yield* pin(page, "server");
         yield* click(page, '[role="tab"][data-tab="pending"]');
 
-        // Nothing at all pending: the empty state shows.
         yield* waitFor(page, "[data-pending-empty]");
 
         yield* click(page, '[role="tab"][data-tab="details"]');
@@ -515,7 +504,6 @@ describe("the Pending tab with proposals", () => {
 });
 
 describe("a frozen suggestion", () => {
-  /** Suggests a new one-liner, freezes it, and leaves the panel open. */
   const frozenOneLiner = Effect.fnUntraced(function* () {
     const world = yield* served;
     const { page } = world;
@@ -556,7 +544,6 @@ describe("a frozen suggestion", () => {
         yield* assertCount(page, `${field} button`, 0);
         yield* assertCount(page, `${field} [data-suggest]`, 0);
 
-        // The server still refuses a write the page can't make.
         const proposals = yield* readProposals(home);
 
         assert.strictEqual(
@@ -601,13 +588,11 @@ describe("a frozen suggestion", () => {
   );
 });
 
-/** The on-screen box of the first element `locator` matches. */
 const boxOf = (locator: Locator) =>
   Effect.promise(() => locator.first().boundingBox()).pipe(
     Effect.map((box) => box ?? { height: 0, width: 0, x: 0, y: 0 })
   );
 
-/** Each button's height and font size in pixels, by its accessible name. */
 const sizesOf = (page: Page) =>
   Effect.promise(() =>
     page.evaluate<Record<string, { font: number; height: number }>>(`(() => {
@@ -662,7 +647,6 @@ describe("the panel's buttons and headings", () => {
           "Discard suggestion: step 2 detail",
         ];
 
-        // Every button is the size of the panel's Pin note.
         const reference = sizes["Pin note"];
 
         assert.isDefined(reference, "Pin note is not in the panel");
@@ -683,12 +667,10 @@ describe("the panel's buttons and headings", () => {
           step.locator('[data-suggestable="steps.1.detail"] [data-suggested]')
         );
 
-        // The step's Edit is on its heading's row, above the suggestion.
         assert.isBelow(edit.y, heading.y + heading.height);
         assert.isBelow(heading.y, edit.y + edit.height);
         assert.isAtMost(edit.y + edit.height, block.y);
 
-        // The suggestion's own Edit and Discard sit inside its block.
         for (const name of wanted.slice(1)) {
           const button = yield* boxOf(page.getByRole("button", { name }));
 
@@ -722,7 +704,6 @@ describe("the panel's buttons and headings", () => {
           const sectionCount = yield* Effect.promise(() => section.count());
           assert.strictEqual(sectionCount, 1, heading);
 
-          // The box's label takes no room on screen: the heading says it.
           const labels = yield* Effect.promise(() =>
             section.locator("label").all()
           );

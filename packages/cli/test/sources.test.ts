@@ -17,10 +17,6 @@ import { makeHome, runCli, mapKeys, mapIn } from "./harness.ts";
 
 const { dataFile } = mapKeys("pipeline");
 
-/**
- * The minimal map with `sources` on its first structure. `sources` is a JS
- * expression, so a test can pin the commit it just made.
- */
 const mapWithSources = Effect.fnUntraced(function* (
   sources: string,
   gateSources?: string
@@ -42,7 +38,6 @@ ${gate}export default data;
   } satisfies HomeFiles;
 });
 
-/** Writes `content` to `file` in `home`, a `/`-separated path. */
 const writeFile = Effect.fnUntraced(function* (
   home: string,
   file: string,
@@ -56,10 +51,6 @@ const writeFile = Effect.fnUntraced(function* (
   yield* fs.writeFileString(absolute, content);
 }, Effect.provide(NodeServices.layer));
 
-/**
- * A home folder that's a git repo on branch main, holding `src/updater.ts`
- * in one commit, whose hash it returns.
- */
 const repoHome = Effect.fnUntraced(function* () {
   const home = yield* makeHome({ "src/updater.ts": "export const run = 1;\n" });
 
@@ -70,10 +61,6 @@ const repoHome = Effect.fnUntraced(function* () {
   return { commit, home };
 });
 
-/**
- * Writes the minimal map into `home`, with `sources` on its first structure
- * and `gateSources`, if given, on its second.
- */
 const writeMap = Effect.fnUntraced(function* (
   home: string,
   sources: string,
@@ -88,7 +75,6 @@ const writeMap = Effect.fnUntraced(function* (
   );
 });
 
-/** Runs `command` on the minimal map's home folder inside `home`. */
 const runOnMap = Effect.fnUntraced(function* (
   home: string,
   command: "build" | "check"
@@ -96,7 +82,6 @@ const runOnMap = Effect.fnUntraced(function* (
   return yield* runCli(home, [command, mapIn(home, "pipeline").home]);
 }, Effect.provide(NodeServices.layer));
 
-/** Writes the map in `home` with `sources`, then runs `check` on it. */
 const checkWith = Effect.fnUntraced(function* (home: string, sources: string) {
   yield* writeMap(home, sources);
 
@@ -345,7 +330,6 @@ const decodeReport = Schema.decodeUnknownEffect(
   Schema.fromJsonString(CheckReport)
 );
 
-/** Builds the map in a repo whose origin is `remote`, if any. */
 const buildWith = Effect.fnUntraced(function* (
   remote: string | undefined,
   sources: (commit: string) => string,
@@ -383,7 +367,6 @@ describe.skipIf(noGit)("build's source links", { timeout: 30_000 }, () => {
   ]) {
     it.effect(`links to GitHub's blob URL for ${remote}`, () =>
       Effect.gen(function* () {
-        // The updater pins its source and the gate doesn't.
         const { commit, systemMd } = yield* buildWith(
           remote,
           pinnedSource,

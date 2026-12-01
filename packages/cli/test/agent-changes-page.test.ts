@@ -26,10 +26,6 @@ import {
   waitForRevision,
 } from "./harness.ts";
 
-// The agent's layout changes in a page that a real serve serves: how the
-// Pending tab and the map mark them, and what accepting, discarding and
-// freezing do with them. Writing them is layout.test.ts's to check.
-
 const decodeLayout = Schema.decodeUnknownEffect(LayoutFile);
 
 const agentMove = (
@@ -61,13 +57,11 @@ const engineerMove = {
   ],
 };
 
-/** A proposals.json at file revision 1 that holds `layout`. */
 const proposalsOf = (layout: ReadonlyArray<object>) => ({
   [mapKeys("review").proposalsFile]:
     `${JSON.stringify({ format: 1, layout, revision: 1 }, null, 2)}\n`,
 });
 
-/** Two agent moves with one reason: the page down, the server down. */
 const tidyPage = agentMove("tidy-page", "page", {
   reason: "Tidy the loop",
   x: 4,
@@ -83,7 +77,6 @@ const tidyRow = [
   }),
 ];
 
-/** The agent's reroute of h-store, down the server's right edge, for the same reason. */
 const storeRoute = {
   by: "agent",
   id: "tidy-store",
@@ -110,7 +103,6 @@ const openPending = Effect.fnUntraced(function* (
   return opened;
 });
 
-/** Drags the engineer down by `units` in Plan view. */
 const dragEngineer = Effect.fnUntraced(function* (page: Page, units: number) {
   const unit = yield* unitOnScreen(page, "plan");
   const from = yield* centreOf(page, '[data-structure="engineer"]');
@@ -142,7 +134,6 @@ describe("the agent's layout changes in the page", () => {
           proposalsOf([engineerMove])
         );
 
-        // The agent proposes through the CLI while the page is open.
         for (const [structure, flag, value, reason] of [
           ["page", "--y", "3", "Tidy the loop"],
           ["server", "--w", "3", "Tidy the loop"],
@@ -199,11 +190,9 @@ describe("the agent's layout changes in the page", () => {
           '[data-pending-reason="Make room"] [data-pending-id]',
           1
         );
-        // A group of one has its change's own buttons only.
         yield* assertCount(page, "[data-accept-group]", 1);
         yield* assertCount(page, "[data-discard-group]", 1);
 
-        // The first chapter draws these two structures.
         for (const [structure, by] of [
           ["engineer", "engineer"],
           ["page", "agent"],
@@ -238,7 +227,6 @@ describe("the agent's layout changes in the page", () => {
         yield* waitFor(page, '[data-saved-revision="1"]');
         yield* waitGone(page, "[data-pending-group]");
 
-        // The engineer's change stays pending.
         yield* assertCount(page, "[data-pending-id]", 1);
 
         const layoutText = yield* readIn(root, mapKeys("review").layoutFile);
@@ -285,7 +273,6 @@ describe("the agent's layout changes in the page", () => {
         yield* waitGone(page, "[data-pending-group]");
         yield* waitGone(page, '[data-structure][data-pending="true"]');
 
-        // The map drops the group before the server has written the discard.
         const proposals = yield* waitForRevision(home, 2);
 
         assert.deepStrictEqual(proposals.layout, []);
@@ -320,7 +307,6 @@ describe("the agent's layout changes in the page", () => {
           "agent"
         );
 
-        // h-store is drawn from the chapter that plays it.
         yield* goToChapter(page, "c-save");
         yield* assertAttribute(
           page,
@@ -431,12 +417,10 @@ describe("the agent's layout changes in the page", () => {
         );
         yield* assertTextIncludes(page, notice, "Reason: Tidy the loop.");
 
-        // A screen reader is told through a status region.
         yield* Effect.promise(() =>
           page.locator(notice).and(page.getByRole("status")).waitFor()
         );
 
-        // A later proposal changes the count and adds its reason.
         const proposed = yield* runCli(root, [
           "layout",
           home,
@@ -462,7 +446,6 @@ describe("the agent's layout changes in the page", () => {
           "Reason: Tidy the loop; Make room."
         );
 
-        // The link opens the Pending tab, which lists them without Accept.
         yield* pressButton(page, "See them in Pending");
         yield* waitFor(page, "[data-pending-list]");
         yield* assertCount(
@@ -473,7 +456,6 @@ describe("the agent's layout changes in the page", () => {
         yield* assertCount(page, "[data-accept-change]", 0);
         yield* assertCount(page, "[data-accept-group]", 0);
 
-        // Accepting needs Edit: turning it on drops the notice and offers Accept.
         yield* click(page, "[data-edit-toggle]");
         yield* waitFor(page, "[data-accept-change]");
         yield* waitGone(page, notice);
@@ -524,8 +506,6 @@ describe("the agent's layout changes in the page", () => {
         );
         assert.deepStrictEqual(frozen, ["engineer-move"]);
 
-        // The engineer's move waits for the agent, and the agent's change
-        // is still the engineer's to accept or discard.
         yield* assertCount(page, "[data-pending-id]", 1);
         yield* assertAttribute(
           page,

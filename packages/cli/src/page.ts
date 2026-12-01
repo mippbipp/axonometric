@@ -37,11 +37,6 @@ const splice = (page: string, marker: string, insert: string) => {
     : Arr.join([before, insert, Arr.join(after, marker)], "");
 };
 
-/**
- * Renders the page: the editor's HTML with the map state inlined as JSON.
- * Without `served`, it's the read-only page. With it, the page also carries
- * where the server's events are, and connects to them.
- */
 export const renderPage = Effect.fnUntraced(function* (
   state: MapState,
   served?: ServedPage

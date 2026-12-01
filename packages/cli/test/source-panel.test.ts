@@ -9,11 +9,6 @@ import { makeHome, runCli, mapKeys, mapIn } from "./harness.ts";
 
 const { dataFile } = mapKeys("review");
 
-/**
- * Builds the full map inside a git repo whose origin is on GitHub, with two
- * sources on the map page: one pinned to the repo's only commit and one that
- * follows the branch. Returns the commit, SYSTEM.md and the opened page.
- */
 const builtInRepo = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;

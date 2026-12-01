@@ -29,7 +29,6 @@ import {
   mapIn,
 } from "./harness.ts";
 
-/** A home folder holding the minimal map, and its path. */
 const minimalHome = Effect.gen(function* () {
   const minimalMapFiles = yield* minimalMap;
   const root = yield* makeHome(minimalMapFiles);
@@ -41,12 +40,10 @@ const encodeServerState = Schema.encodeEffect(
   Schema.fromJsonString(ServerState)
 );
 
-/** A state file as JSON, with none of `ServerState`'s checks. */
 const encodeUnchecked = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Unknown)
 );
 
-/** A home with the minimal map and a state file naming `pid`, as a running `serve` would write it. */
 const homeWithStateFile = Effect.fnUntraced(function* (pid: number) {
   const root = yield* makeHome({
     ...(yield* minimalMap),
@@ -61,7 +58,6 @@ const homeWithStateFile = Effect.fnUntraced(function* (pid: number) {
   return mapIn(root, "pipeline").home;
 }, Effect.provide(NodeServices.layer));
 
-/** The PID of a child process that idles until the scope closes. */
 const liveProcess = Effect.gen(function* () {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
@@ -72,13 +68,6 @@ const liveProcess = Effect.gen(function* () {
   return Number(handle.pid);
 }).pipe(Effect.provide(NodeServices.layer));
 
-/**
- * A PID no process has or will have. A real process's PID won't do: Windows
- * hands a freed PID to the next process it starts, so the "dead" process
- * could be running again, as one of the other test files' processes, by the
- * time `serve` checks. Node reports a PID that can't exist as missing, the
- * same as one that has exited.
- */
 const deadPid = Effect.succeed(2 ** 31 - 1);
 
 /**
@@ -98,11 +87,6 @@ const getWithHost = (url: string, pathname: string, host: string) =>
     Effect.provide(NodeHttpClient.layerNodeHttp)
   );
 
-/**
- * Sends a GET for `/api/state` with no Host header at all, which no HTTP
- * client allows, over a raw socket. Returns the status from the reply's
- * first line.
- */
 const getWithoutHost = (url: string) =>
   Effect.gen(function* () {
     const target = new URL(url);
@@ -419,9 +403,6 @@ describe("serve", () => {
       const firstPort = portOf(first.url);
       const secondPort = portOf(second.url);
 
-      // Something else on this machine may hold 5178, and the ports after
-      // it. Each port serve passed over must be in use: asking for it fails,
-      // where a serve that started on it would mean it was free.
       for (let port = 5178; port < firstPort; port++) {
         const probe = yield* minimalHome;
 

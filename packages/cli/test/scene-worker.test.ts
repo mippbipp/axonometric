@@ -22,7 +22,6 @@ interface Point {
   readonly y: number;
 }
 
-/** Presses at `from`, moves by `by` in small steps, and releases. */
 const dragBy = Effect.fnUntraced(function* (
   page: Page,
   from: Point,
@@ -36,14 +35,6 @@ const dragBy = Effect.fnUntraced(function* (
   yield* Effect.promise(() => page.mouse.up());
 });
 
-// The page draws a map with new data, such as one with a proposed structure,
-// in a worker. These tests cover what happens when that worker can't help.
-
-/**
- * Runs before the page's own scripts. A worker named "scene drawing" fails
- * to start, as when the browser refuses an inline worker; the page's other
- * workers start as usual.
- */
 const refuseSceneWorker = `
 const PageWorker = globalThis.Worker;
 globalThis.Worker = class extends PageWorker {
@@ -56,7 +47,6 @@ globalThis.Worker = class extends PageWorker {
 };
 `;
 
-/** The review map, served and open at 1280 × 800 with `initScript` run first. */
 const openWith = Effect.fnUntraced(function* (initScript: string) {
   const served = yield* serveReviewMap({}, []);
   const opened = yield* openUrl(served.url, { initScript });
@@ -97,11 +87,6 @@ describe("drawing a map with new data", () => {
   );
 });
 
-/**
- * Runs before the page's own scripts. While `globalThis.holdScenes` is true,
- * the scene worker's answers wait in `globalThis.heldScenes`, so a test acts
- * on the page before the worker has drawn the map.
- */
 const holdScenes = `
 globalThis.holdScenes = true;
 globalThis.heldScenes = [];
@@ -127,7 +112,6 @@ globalThis.releaseScenes = () => {
 };
 `;
 
-/** Rewrites a file in the map's folder with `edit` applied to its text. */
 const editFile = Effect.fnUntraced(function* (
   file: string,
   edit: (text: string) => string
@@ -147,8 +131,6 @@ describe("editing while the scene worker draws", () => {
         const files = homeAt(home);
 
         yield* goToChapterPaused(page, "c-all");
-        // One update that renames a structure, so its data is new, and
-        // widens another, so its footprint is new.
         yield* editFile(
           files.dataFile,
           Str.replace('name: "Engineer"', 'name: "The engineer"')

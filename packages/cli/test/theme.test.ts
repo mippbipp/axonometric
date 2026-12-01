@@ -19,11 +19,6 @@ const label = 'document.querySelector("[data-theme-toggle]").textContent';
 
 const theme = 'document.documentElement.getAttribute("data-theme")';
 
-/**
- * Waits until `expression` evaluates to `expected` in the page. Theme
- * changes reach the page asynchronously (a matchMedia change event, then a
- * React render), so a test waits for each new state instead of reading once.
- */
 const waitFor = (page: Page, expression: string, expected: string | null) =>
   Effect.promise(() =>
     page.waitForFunction(
@@ -35,7 +30,6 @@ const waitFor = (page: Page, expression: string, expected: string | null) =>
     )
   );
 
-/** Waits until `expression` evaluates to anything but `previous`. */
 const waitForChange = (page: Page, expression: string, previous: string) =>
   Effect.promise(() =>
     page.waitForFunction(
@@ -56,7 +50,6 @@ const toggle = (page: Page) =>
 const prefer = (page: Page, colorScheme: "light" | "dark") =>
   Effect.promise(() => page.emulateMedia({ colorScheme }));
 
-/** Follows the system in `colorScheme`, once the page shows it. */
 const onSystem = Effect.fnUntraced(function* (
   page: Page,
   colorScheme: "light" | "dark"
@@ -96,7 +89,6 @@ describe("the theme", () => {
         yield* waitForChange(page, paper, lightSystem);
         yield* waitFor(page, label, "Follow system theme");
 
-        // Back to following the system, which is now dark.
         yield* toggle(page);
         const darkSystem = yield* onSystem(page, "dark");
 
@@ -118,8 +110,6 @@ describe("the theme", () => {
         yield* toggle(page);
         yield* waitFor(page, theme, "dark");
 
-        // Reloading keeps the choice. The inline script sets it before the
-        // page draws, so it's there as soon as the page loads.
         yield* Effect.promise(() => page.reload());
         const kept = yield* read(page, theme);
 

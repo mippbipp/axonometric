@@ -56,7 +56,6 @@ export const serveCommand = Command.make(
   )
 );
 
-/** What `status --json` prints. */
 const StatusReport = Schema.Union([
   Schema.Struct({
     home: Schema.String,
@@ -73,7 +72,6 @@ const StatusReport = Schema.Union([
 
 const encodeReport = Schema.encodeEffect(Schema.fromJsonString(StatusReport));
 
-/** `status --since` was given something that isn't an ISO date and time. */
 export class SinceInvalid extends Schema.TaggedError<
   SinceInvalid,
   { readonly brand: unique symbol }
@@ -83,7 +81,6 @@ export class SinceInvalid extends Schema.TaggedError<
   }
 }
 
-/** `status --since` was given without `--json`, which is the only output that lists decisions. */
 export class SinceNeedsJson extends Schema.TaggedError<
   SinceNeedsJson,
   { readonly brand: unique symbol }
@@ -93,7 +90,6 @@ export class SinceNeedsJson extends Schema.TaggedError<
   }
 }
 
-/** The server whose state file is there didn't answer `status`. */
 export class ServerNotAnswering extends Schema.TaggedError<
   ServerNotAnswering,
   { readonly brand: unique symbol }
@@ -109,17 +105,12 @@ export class ServerNotAnswering extends Schema.TaggedError<
 
 const statusTimeout = Duration.seconds(5);
 
-/**
- * The release a status reply names, read before the rest of the reply, since
- * another release's reply may have a shape this CLI can't decode.
- */
 const decodeReplyRelease = Schema.decodeUnknownOption(
   Schema.Struct({ version: Release })
 );
 
 const decodeStatus = Schema.decodeUnknownEffect(ServerStatus);
 
-/** What a running server says about its pages and decisions. */
 const askStatus = Effect.fnUntraced(function* (
   server: ServerState,
   since: Option.Option<DateTime.Utc>

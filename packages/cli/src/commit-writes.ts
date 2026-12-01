@@ -31,7 +31,6 @@ import { writeAll } from "./write-files.ts";
 
 const sameLayout = Schema.toEquivalence(Layout);
 
-/** What a commit did, for the command to print. */
 export interface Committed {
   readonly accepted: number;
   readonly batch: Batch;
@@ -42,15 +41,6 @@ export interface Committed {
   readonly revision: number;
 }
 
-/**
- * Commits the oldest batch with no commit, under the lock. In one `writeAll`
- * it writes the new revision file, `layout.json` when the accepted layout
- * changed, `proposals.json` with the batch marked committed, and SYSTEM.md
- * and the read-only page. If any of those fails, none changes. Refuses, and
- * writes nothing, when `data.mjs` or the other map files have an error, no
- * batch is waiting, an item has no verdict, or the accepted layout changes
- * can't all be applied.
- */
 export const commitOldestBatch = Effect.fn("commitOldestBatch")(function* (
   paths: HomePaths,
   given: Option.Option<string>
@@ -103,8 +93,6 @@ export const commitOldestBatch = Effect.fn("commitOldestBatch")(function* (
     }
   );
 
-  // Placing structures that had no position also changes the layout, and a
-  // layout that changed must carry a higher file revision.
   const changedLayout = !sameLayout(committing.success.layout, map.saved);
 
   const layout: Layout = changedLayout

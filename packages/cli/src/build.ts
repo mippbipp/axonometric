@@ -18,10 +18,6 @@ const quoted = (ids: ReadonlyArray<string>) =>
     ", "
   );
 
-/**
- * Prints a rebuild's warnings, and the line saying why source links were
- * skipped, if they were.
- */
 export const printNotes = Effect.fnUntraced(function* ({
   sourcesSkipped,
   warnings,
@@ -41,11 +37,6 @@ export const printNotes = Effect.fnUntraced(function* ({
   });
 });
 
-/**
- * The two files `build` writes from an accepted `state`: SYSTEM.md and the
- * read-only page, both in the home folder's parent. Pending changes never
- * reach them.
- */
 export const siteOutputs = Effect.fnUntraced(function* (
   state: MapState,
   paths: HomePaths
@@ -61,13 +52,6 @@ export const siteOutputs = Effect.fnUntraced(function* (
   return outputs;
 });
 
-/**
- * Does what `build` does, without printing: validates the map in `home`,
- * places structures that have no position and saves them, then writes
- * SYSTEM.md and the read-only page. Fails with `MapInvalid` and writes
- * nothing when the map has an error. `command` is named in the lock and in
- * the error.
- */
 export const rebuild = Effect.fnUntraced(function* (
   paths: HomePaths,
   command: string
@@ -115,14 +99,8 @@ export const rebuild = Effect.fnUntraced(function* (
     system: paths.system,
   };
 
-  // The state holds the accepted layout only. Pending changes reach served
-  // pages through serve, never SYSTEM.md or the read-only page.
   const outputs = yield* siteOutputs(state, paths);
 
-  // layout.json is only written when placing added or pruned structures or
-  // pruned route overrides.
-  // Under serve the write is one more watch event, and that rebuild finds
-  // every structure placed, so it writes no layout and the loop ends.
   const layoutOutput: ReadonlyArray<Output> = changed
     ? [{ content: yield* encodeLayout(next), file: paths.layoutFile }]
     : [];

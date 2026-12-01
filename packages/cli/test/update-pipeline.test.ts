@@ -23,7 +23,6 @@ describe("the update pipeline map", () => {
         assert.strictEqual(checked.exitCode, 0, checked.stdout);
         assert.match(checked.stdout, /: 0 errors, \d+ warnings?\.$/mu);
       }),
-    // build and check route and lay out every chapter of a 27-hop map.
     60_000
   );
 });

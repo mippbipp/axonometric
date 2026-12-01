@@ -28,7 +28,6 @@ const denied = () => platformError("PermissionDenied");
 
 const gone = () => platformError("NotFound");
 
-/** A file system whose first `failures` reads are denied, then return `text`. */
 const deniedThenReadable = (failures: number, text: string) => {
   let reads = 0;
 
@@ -107,10 +106,6 @@ describe("reading the lock file", () => {
   );
 });
 
-/**
- * A pid no process can have: above the 2^22 that Linux allows and the 2^15
- * that macOS does, and not what Windows hands out in practice.
- */
 const deadPid = 2_000_000_000;
 
 const holderOf = (command: string, pid = process.pid) =>
@@ -161,8 +156,6 @@ describe("clearing a stale lock", () => {
         const resume = yield* Deferred.make<boolean>();
         let reads = 0;
 
-        // The slow command stalls after its second read of the lock, so the
-        // quick command clears the lock and takes a fresh one in the gap.
         const stalled: FileSystem.FileSystem = {
           ...fs,
           readFileString: (name, encoding) =>

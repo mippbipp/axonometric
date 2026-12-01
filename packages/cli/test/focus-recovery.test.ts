@@ -26,7 +26,6 @@ const pipelinePage = Effect.gen(function* () {
   return yield* buildAndOpen(files, "flake-pipeline");
 });
 
-/** What has focus: a map item's key, the canvas, or the element's tag. */
 const focusedOn = (page: Page) =>
   inPage<string>(
     page,

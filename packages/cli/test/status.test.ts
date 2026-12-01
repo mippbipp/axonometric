@@ -40,9 +40,6 @@ import {
 } from "./harness.ts";
 import { moveOf, write } from "./revisions.ts";
 
-// What the agent reads from `status --json`: the page count, and the
-// engineer's decisions on its changes after a time.
-
 const Report = Schema.Struct({
   decisions: Schema.optionalKey(ServerStatus.fields.decisions),
   engineerPages: Schema.optionalKey(Schema.Int),
@@ -59,7 +56,6 @@ const encodeRecorded = Schema.encodeEffect(
   Schema.fromJsonString(RecordedServer)
 );
 
-/** What `status --json` prints for `home`, with `--since` when given. */
 const statusOf = Effect.fnUntraced(function* (home: string, since?: string) {
   const result = yield* runCli(home, [
     "status",
@@ -79,7 +75,6 @@ const nowOf = (report: typeof Report.Type) => {
   return DateTime.formatIso(report.now);
 };
 
-/** Opens a page's events stream, marked as an agent's with `by`, and returns what closes it. */
 const openPage = Effect.fnUntraced(function* (url: string, by?: string) {
   const events = new URL("/api/events", url);
 
@@ -98,7 +93,6 @@ const openPage = Effect.fnUntraced(function* (url: string, by?: string) {
   return { close: Fiber.interrupt(reading) };
 });
 
-/** Waits until status reports `pages`: the server counts a stream a moment after it opens or closes. */
 const waitForPages = (home: string, pages: number, engineer = pages) =>
   statusOf(home).pipe(
     Effect.filterOrFail(
@@ -139,11 +133,6 @@ const idOf = (changes: ReadonlyArray<LayoutChange>, structure: string) =>
     Option.getOrThrowWith(() => new Error(`no change for ${structure}`))
   );
 
-/**
- * A home whose state file names this CLI's release and a server on a free
- * port that answers `/api/status` with `answer`, which runs once per
- * request. Gives the home and the requests answered so far.
- */
 const stubServer = (
   answer: Effect.Effect<HttpServerResponse.HttpServerResponse>
 ) =>
@@ -463,7 +452,6 @@ describe("status --json", () => {
         const serverId = idOf(proposals.layout, "server");
         const engineer = moveOf("e1", "upstream", { x: 30, y: 30 });
 
-        // The engineer discards the server's change, keeps the rest and adds one.
         const saved = yield* write(url, {
           body: {
             baseFileRevision: proposals.revision,
@@ -478,7 +466,6 @@ describe("status --json", () => {
 
         assert.strictEqual(saved.status, 200, saved.body);
 
-        // They accept the page's change and their own.
         const accepted = yield* write(url, {
           body: {
             baseFileRevision: proposals.revision + 1,
@@ -512,7 +499,6 @@ describe("status --json", () => {
           assert.isTrue(DateTime.isGreaterThan(at, startTime));
         }
 
-        // The reply's own time is the next --since, and it repeats nothing.
         const next = yield* statusOf(home, nowOf(after));
 
         assert.deepStrictEqual(next.decisions, []);
@@ -611,7 +597,6 @@ describe("the decision log", () => {
           yield* log.record([agentMove(`c${n}`)], "discarded");
         }
 
-        // An engineer's change is never logged.
         yield* log.record([moveOf("mine", "page", { x: 1, y: 1 })], "accepted");
 
         const { decisions } = yield* log.status(epoch);

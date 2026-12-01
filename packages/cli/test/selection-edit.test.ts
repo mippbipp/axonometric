@@ -36,15 +36,8 @@ import {
   mapIn,
 } from "./harness.ts";
 
-// Selecting several structures in a page that a real serve serves, and
-// moving, nudging, aligning, distributing, undoing and redoing them. The
-// review map has engineer, page, server, proposals, pull-request and
-// upstream at 0,0, 4,0, 8,0, 8,6, 12,6 and 18,0; the first chapter shows
-// engineer and page.
-
 const served = openReviewMap({});
 
-/** The served review map, open in its last chapter, which shows everything. */
 const servedAll = Effect.gen(function* () {
   const opened = yield* served;
 
@@ -53,7 +46,6 @@ const servedAll = Effect.gen(function* () {
   return opened;
 });
 
-/** Shift-clicks each structure in turn. */
 const shiftClick = Effect.fnUntraced(function* (
   page: Page,
   ids: ReadonlyArray<string>
@@ -68,7 +60,6 @@ const shiftClick = Effect.fnUntraced(function* (
 const focusStructure = (page: Page, id: string) =>
   Effect.promise(() => page.locator(`[data-structure="${id}"]`).focus());
 
-/** The ids of the structures in the multi-selection, sorted. */
 const multiSelectedIds = (page: Page) =>
   Effect.promise(() =>
     page.evaluate<Array<string>>(
@@ -81,7 +72,6 @@ interface Point {
   readonly y: number;
 }
 
-/** Where a ground point is on the page, in window pixels, in `view`. */
 const groundToPage = Effect.fnUntraced(function* (
   page: Page,
   view: View,
@@ -95,7 +85,6 @@ const groundToPage = Effect.fnUntraced(function* (
   return { x: x + scale * sx, y: y + scale * sy };
 });
 
-/** Holds Shift and drags a box between two ground points on empty canvas. */
 const dragBox = Effect.fnUntraced(function* ({
   from,
   page,
@@ -105,7 +94,6 @@ const dragBox = Effect.fnUntraced(function* ({
 }: {
   readonly from: Point;
   readonly page: Page;
-  /** Whether to let go at the end. */
   readonly release?: boolean;
   readonly to: Point;
   readonly view: View;
@@ -137,11 +125,9 @@ const dragBy = Effect.fnUntraced(function* (
   yield* Effect.promise(() => page.mouse.up());
 });
 
-/** The changes without their random ids, for comparing what they do. */
 const withoutIds = (layout: Proposals["layout"]) =>
   Arr.map(layout, ({ id: _id, ...rest }) => rest);
 
-/** The moves a one-change list holds, as `id -> position`. */
 const movesOf = (layout: Proposals["layout"]) => {
   const [change, ...rest] = layout;
 
@@ -271,8 +257,6 @@ describe("selecting several structures", () => {
 
           const before = yield* cameraOf(page);
 
-          // Ground x -0.3 to 9.5 and y -0.3 to 2.6 reaches engineer, page
-          // and server along the top row, and nothing below it.
           yield* dragBox({
             from: { x: -0.3, y: 2.6 },
             page,
@@ -323,7 +307,6 @@ describe("selecting several structures", () => {
           assert.deepStrictEqual(after, before);
 
           const savedProposals = yield* proposalsIn(home);
-          // Selecting writes nothing.
           assert.isTrue(Option.isNone(savedProposals));
         }),
       60_000
@@ -412,9 +395,6 @@ describe("moving a selection", () => {
           const unit = yield* unitOnScreen(page, view);
           const from = yield* centreOf(page, '[data-structure="engineer"]');
 
-          // Straight down the screen is along y in Plan view, and along x
-          // and y at once in the Iso view; either way the pair keeps its
-          // spacing.
           yield* dragBy(page, from, {
             x: 0,
             y: unit * (view === "plan" ? 4 : 2.5),
@@ -438,20 +418,18 @@ describe("moving a selection", () => {
 
   for (const { by, from, outlines, select, what } of [
     {
+      by: { x: 8, y: 0 },
       from: '[data-structure="engineer"]',
+      outlines: 2,
       select: ["engineer", "page"],
       what: "a multi-selection",
-      // Eight units right puts engineer at 8,0, on server.
-      by: { x: 8, y: 0 },
-      outlines: 2,
     },
     {
+      by: { x: 4, y: 0 },
       from: '[data-zone-title-hit="people"]',
+      outlines: 1,
       select: [],
       what: "a group dragged by its zone title",
-      // The engineer sits at x 0–2. Moving it 4 along x lands on the page.
-      by: { x: 4, y: 0 },
-      outlines: 1,
     },
   ]) {
     it.live(
@@ -516,7 +494,6 @@ describe("nudging a selection", () => {
             page: { x: 4.5, y: 0 },
           });
 
-          // Each press is one change.
           yield* press(page, "Alt+ArrowDown");
 
           const second = yield* waitForRevision(home, 2);
@@ -632,9 +609,6 @@ describe("nudging a selection", () => {
       Effect.gen(function* () {
         const { home, page } = yield* servedAll;
 
-        // Engineer ends at x 2 and page starts at 4. Four presses take page
-        // to 2, where it only touches engineer along an edge. The fifth
-        // would overlap it.
         yield* shiftClick(page, ["page"]);
 
         for (let presses = 0; presses < 4; presses++) {
@@ -674,7 +648,6 @@ describe("aligning and distributing", () => {
         page.locator("[data-distribute='x']").isDisabled()
       );
 
-      // Distribute needs three.
       assert.isTrue(distributeDisabledForTwo);
 
       yield* shiftClick(page, ["server"]);
@@ -714,7 +687,6 @@ describe("aligning and distributing", () => {
       Effect.gen(function* () {
         const { home, page } = yield* servedAll;
 
-        // Left-aligning proposals and pull-request puts both at x 8, y 6.
         yield* shiftClick(page, ["proposals", "pull-request"]);
         yield* Effect.promise(() =>
           page.locator("[data-align='left']").click()
@@ -739,7 +711,6 @@ describe("aligning and distributing", () => {
 });
 
 describe("undo and redo", () => {
-  /** Drags the engineer down in Plan view, which writes revision 1. */
   const dragEngineer = Effect.fnUntraced(function* (page: Page) {
     const unit = yield* unitOnScreen(page, "plan");
     const from = yield* centreOf(page, '[data-structure="engineer"]');
@@ -834,7 +805,6 @@ describe("undo and redo", () => {
   );
 });
 
-/** What a structure looks like on screen: its outline, face and ring. */
 interface Look {
   readonly face: string;
   readonly ring: string | null;
@@ -853,7 +823,6 @@ const LookJson = Schema.fromJsonString(
 
 const decodeLook = Schema.decodeUnknownEffect(LookJson);
 
-/** A look as one line, for telling looks apart. */
 const lookKey = (look: Look) =>
   Arr.join([look.stroke, look.face, look.ring ?? "none"], "|");
 
@@ -883,7 +852,6 @@ describe("how the multi-selection looks", () => {
 
           yield* showView(page, view);
 
-          // Upstream moves on its own, so it is pending.
           const unit = yield* unitOnScreen(page, view);
           const from = yield* centreOf(page, '[data-structure="upstream"]');
 
@@ -900,8 +868,6 @@ describe("how the multi-selection looks", () => {
           const pendingOnly = yield* lookOf(page, "upstream");
           const plain = yield* lookOf(page, "server");
 
-          // Engineer and upstream are picked: engineer is multi-selected
-          // only, and upstream is both.
           yield* shiftClick(page, ["engineer", "upstream"]);
           yield* waitFor(page, '[data-multi-selected="true"]');
 
@@ -912,7 +878,6 @@ describe("how the multi-selection looks", () => {
 
           assert.strictEqual(new Set(keys).size, 4, Arr.join(keys, "\n"));
 
-          // The ring is solid, and not the pending blue.
           assert.notStrictEqual(multiOnly.ring, pendingOnly.stroke);
           assert.strictEqual(multiOnly.ringDash, "none");
           assert.notStrictEqual(multiOnly.stroke, pendingOnly.stroke);
@@ -959,7 +924,6 @@ describe("the toolbar", () => {
         const hintOnRefocus = yield* hint();
         assert.include(hintOnRefocus, "Align left edges");
 
-        // Undo and Redo are named without their arrows.
         yield* assertAttribute(
           page,
           { name: "aria-label", selector: "[data-control='undo']" },
@@ -1019,7 +983,6 @@ describe("editing off", () => {
         yield* assertCount(page, "[data-edit-toolbar]", 0);
         yield* assertCount(page, "[data-arrange-toolbar]", 0);
 
-        // Undo does nothing while editing is off.
         yield* press(page, "Control+z");
         const savedProposals = yield* proposalsIn(home);
         assert.isTrue(Option.isNone(savedProposals));
@@ -1059,7 +1022,6 @@ describe("editing off", () => {
   );
 });
 
-/** What each Tab stop on the map is: a structure id, or a group title. */
 const tabStops = (page: Page) =>
   Effect.promise(() =>
     page.evaluate<Array<string>>(
@@ -1068,7 +1030,6 @@ const tabStops = (page: Page) =>
   );
 
 describe("a structure whose id looks like a group title's key", () => {
-  // The review map has a group "loop"; this renames upstream to group:loop.
   const clashing = Effect.gen(function* () {
     const files = yield* fullMap;
     const renamed = Str.replaceAll('"upstream"', '"group:loop"');

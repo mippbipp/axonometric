@@ -32,12 +32,6 @@ import { drawingReport, overlap } from "./drawing-report.ts";
 import type { DrawingReport } from "./drawing-report.ts";
 import { openReviewMap, readProposals, runCli, homeAt } from "./harness.ts";
 
-// Seam 2, for the gaps: what a proposal adds to check's report, where the add
-// form puts a structure and where it sits on the page, dragging a structure
-// into another group's zone, and the page following a final id. The review
-// map has groups people (engineer), loop (page, server, proposals, pull
-// request) and outside (upstream) in a row, so the zones can be made to meet.
-
 const decodeLayout = Schema.decodeUnknownEffect(LayoutFile);
 
 const decodeReview = Schema.decodeUnknownEffect(
@@ -46,17 +40,11 @@ const decodeReview = Schema.decodeUnknownEffect(
 
 const served = openReviewMap({});
 
-/** Opens chapter `id` with its packets paused, zoomed to fit. */
 const chapter = Effect.fnUntraced(function* (page: Page, id: string) {
   yield* goToChapterPaused(page, id);
   yield* press(page, "0");
 });
 
-/**
- * Waits until proposals.json in `home` has been written at least once. The
- * page shows an edit as pending before the server has saved it, so a test
- * that reads the file after seeing the pending mark waits here first.
- */
 const savedProposals = Effect.fnUntraced(function* (home: string) {
   const fs = yield* FileSystem.FileSystem;
   const file = homeAt(home).proposalsFile;
@@ -75,7 +63,6 @@ const savedProposals = Effect.fnUntraced(function* (home: string) {
 const report = (page: Page) =>
   Effect.promise(() => page.evaluate<DrawingReport>(drawingReport));
 
-/** The on-screen box of the first element matching `selector`. */
 const boxOf = Effect.fnUntraced(function* (page: Page, selector: string) {
   const box = yield* Effect.promise(() =>
     page.locator(selector).first().boundingBox()
@@ -112,13 +99,11 @@ const openForm = Effect.fnUntraced(function* (page: Page) {
   yield* waitFor(page, "[data-add-structure]");
 });
 
-/** One warning in the panel: its words, and whether the change made it. */
 interface Warning {
   readonly isNew: boolean;
   readonly text: string;
 }
 
-/** The attribute `name` of `item`, read in the page. */
 const attributeOf = (item: Locator, name: string) =>
   Effect.promise(() => item.getAttribute(name));
 
@@ -136,7 +121,6 @@ const warningOf = (item: Locator) =>
     }))
   );
 
-/** Each warning in the panel beside the map. */
 const warnings = Effect.fnUntraced(function* (page: Page) {
   const items = yield* Effect.promise(() =>
     page.locator("[data-drag-warning]").all()
@@ -145,7 +129,6 @@ const warnings = Effect.fnUntraced(function* (page: Page) {
   return yield* Effect.forEach(items, warningOf, { concurrency: 1 });
 });
 
-/** Whether the candidate footprint's outline is inside the drawing canvas. */
 const outlineOnCanvas = Effect.fnUntraced(function* (page: Page) {
   const outline = yield* boxOf(page, "[data-spot-outline]");
   const canvas = yield* boxOf(page, "[data-walkthrough] svg");
@@ -207,8 +190,6 @@ describe("the add form", () => {
 
         const { structures } = yield* decodeLayout(layoutText);
 
-        // The review map's groups: people holds the engineer, outside the
-        // upstream, and loop the rest.
         const groupOf = new Map([
           ["engineer", "people"],
           ["upstream", "outside"],
@@ -227,7 +208,6 @@ describe("the add form", () => {
         const y = () =>
           Effect.promise(() => page.locator('[data-add="y"]').inputValue());
 
-        /** The candidate is clear of every box, and nearest one of `group`. */
         const assertBeside = Effect.fnUntraced(function* (group: string) {
           const spotX = yield* x();
           const spotY = yield* y();
@@ -299,7 +279,6 @@ describe("the add form", () => {
         );
         yield* assertBeside("outside");
 
-        // Once a spot is typed, the group no longer moves it.
         yield* Effect.promise(() => page.locator('[data-add="x"]').fill("30"));
         yield* choose(page, '[data-add="group"]', "people");
         const typedX = yield* x();
@@ -361,9 +340,7 @@ describe("the add form", () => {
           page.locator('[data-add="name"]').fill("Build cache")
         );
         yield* choose(page, '[data-add="group"]', "people");
-        // A spot found after x is typed replaces it, so let the search finish.
         yield* waitForAddForm(page);
-        // Far from the engineer, in the middle of the loop group.
         yield* Effect.promise(() => page.locator('[data-add="x"]').fill("14"));
         yield* Effect.promise(() => page.locator('[data-add="y"]').fill("0"));
         yield* waitForAddForm(page);
@@ -382,7 +359,6 @@ describe("the add form", () => {
           "New from this change"
         );
 
-        // The warnings are in the side panel, not over the drawing.
         const docked = yield* boxOf(page, "[data-drag-warnings]");
         const panel = yield* boxOf(page, "[data-side-panel]");
 
@@ -421,8 +397,6 @@ describe("a group change", () => {
 
         yield* chapter(page, "c-all");
 
-        // Drag the engineer (people) into the loop group's zone, onto free
-        // ground between the page and the server.
         const from = yield* boxOf(page, '[data-structure="engineer"]');
         const into = yield* boxOf(page, '[data-structure="proposals"]');
 
@@ -443,7 +417,6 @@ describe("a group change", () => {
           )
         );
 
-        // The group change is written after the move, so wait for it.
         yield* click(page, '[role="tab"][data-tab="pending"]');
         yield* waitFor(
           page,
@@ -488,7 +461,6 @@ describe("the open page after verdict changed --as and commit", () => {
 
         assert.match(provisional, /^build-cache-[0-9a-f]{4}$/u);
 
-        // Select it and note it, so the page holds a selection and a pending note.
         yield* click(page, `[data-structure="${provisional}"]`);
         yield* waitFor(page, `[data-structure-panel="${provisional}"]`);
         yield* Effect.promise(() =>
@@ -507,7 +479,6 @@ describe("the open page after verdict changed --as and commit", () => {
         yield* click(page, "[data-ready-for-review]");
         yield* waitFor(page, "[data-review-dialog][data-open]");
 
-        // The agent adds the structure under another id, says so, and commits.
         const fs = yield* FileSystem.FileSystem;
         const { dataFile } = homeAt(home);
         const data = yield* fs.readFileString(dataFile);
@@ -562,10 +533,6 @@ describe("the open page after verdict changed --as and commit", () => {
 
         assert.strictEqual(committed.exitCode, 0, committed.stderr);
 
-        // The page now draws build-cache, selected, where it was dropped.
-        // The server rebuilds as soon as data.mjs changes, so build-cache can
-        // show before the commit reaches the page, beside the still-open
-        // proposal. Wait for the commit to retire the provisional id.
         yield* waitFor(page, '[data-structure="build-cache"]');
         yield* Effect.promise(() =>
           page
@@ -579,7 +546,6 @@ describe("the open page after verdict changed --as and commit", () => {
           '[data-structure-panel="build-cache"][data-pinned]'
         );
 
-        // The note followed the structure to its new id.
         const shown = yield* textOf(page, "[data-structure-panel]");
 
         assert.include(shown, "Build cache");
@@ -589,7 +555,6 @@ describe("the open page after verdict changed --as and commit", () => {
   );
 });
 
-/** data.mjs with a structure `id` in the loop group, revealed in the first chapter. */
 const addStructureTo = (data: string, id: string): string =>
   pipe(
     data,

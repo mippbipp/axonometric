@@ -40,10 +40,6 @@ import { checkHistory } from "./history.ts";
 import { mapFileNames } from "./home-paths.ts";
 import type { HomePaths } from "./home-paths.ts";
 
-/**
- * The map has at least one error. `problems` holds every error and warning
- * found, so the agent can fix them all in one pass.
- */
 export class MapInvalid extends Schema.TaggedError<
   MapInvalid,
   { readonly brand: unique symbol }
@@ -73,7 +69,6 @@ const decodeLayout = Schema.decodeUnknownResult(LayoutFile, parseOptions);
 
 const decodeProposals = Schema.decodeUnknownResult(ProposalsFile, parseOptions);
 
-/** An error with a whole file, rather than one field in it. */
 const fileProblem = (file: MapFile, message: string) =>
   mapError({ file, message, path: [] });
 
@@ -81,17 +76,14 @@ type Loaded<A> = Result.Result<A, ReadonlyArray<MapProblem>>;
 
 const encodeLayoutFile = Schema.encodeEffect(LayoutFile);
 
-/** The text of `layout.json` for `layout`. */
 export const encodeLayout = (layout: Layout) =>
   encodeLayoutFile(layout).pipe(Effect.orDie);
 
 const encodeProposalsFile = Schema.encodeEffect(ProposalsFile);
 
-/** The text of `proposals.json` for `proposals`. */
 export const encodeProposals = (proposals: Proposals) =>
   encodeProposalsFile(proposals).pipe(Effect.orDie);
 
-/** Returns `file`, or a problem naming it `name` when it's missing. */
 const findFile = Effect.fnUntraced(function* (
   file: string,
   name: MapFile,
@@ -153,17 +145,14 @@ const loadData = Effect.fnUntraced(function* (
   );
 });
 
-/** The layout of a map whose `layout.json` doesn't exist yet. */
 export const emptyLayout: Layout = { format: 1, revision: 0, structures: {} };
 
-/** A JSON map file: its name, how to decode it, and what a missing one means. */
 interface JsonFile<A> {
   readonly decode: (text: string) => Result.Result<A, Schema.SchemaError>;
   readonly missing: A;
   readonly name: MapFile;
 }
 
-/** Reads the JSON file `file` with `decode`. */
 const loadJson = Effect.fnUntraced(function* <A>(
   file: string,
   { decode, missing, name }: JsonFile<A>
@@ -188,7 +177,6 @@ const loadJson = Effect.fnUntraced(function* <A>(
   );
 });
 
-/** Reads `layout.json`. A missing file is an empty layout, which `build` fills. */
 export const loadLayout = (paths: HomePaths) =>
   loadJson(paths.layoutFile, {
     decode: decodeLayout,
@@ -196,7 +184,6 @@ export const loadLayout = (paths: HomePaths) =>
     name: mapFileNames.layout,
   });
 
-/** Reads `proposals.json`. A missing file means nothing is pending. */
 export const loadProposals = (paths: HomePaths) =>
   loadJson(paths.proposalsFile, {
     decode: decodeProposals,
@@ -231,10 +218,8 @@ const skipReasons = {
   "not-a-repo": "the home folder isn't in a git repo",
 } as const satisfies Record<NoRepo, string>;
 
-/** What git says about the map's sources, gathered before `checkMap`. */
 interface SourceContext {
   readonly repo: Option.Option<Repo>;
-  /** The line saying why source checks were skipped, when they were. */
   readonly skipped: Option.Option<string>;
 }
 
@@ -243,10 +228,6 @@ const noSources: SourceContext = {
   skipped: Option.none(),
 };
 
-/**
- * Finds the git repo that holds `home`, when the map lists any sources. A map
- * with none never runs git.
- */
 const sourceContext = Effect.fnUntraced(function* (
   paths: HomePaths,
   data: MapData
@@ -277,7 +258,6 @@ const sourceContext = Effect.fnUntraced(function* (
   });
 });
 
-/** The web address of every source that has one, keyed by `sourceKey`. */
 const linksOf = (data: MapData, repo: Option.Option<Repo>) =>
   Option.match(repo, {
     onNone: () => ({}),
@@ -294,72 +274,36 @@ const linksOf = (data: MapData, repo: Option.Option<Repo>) =>
       ),
   });
 
-/** Both map files, decoded. */
 export interface LoadedMap {
   readonly data: MapData;
-  /** The layout to check and use: the saved one, after `arrange`. */
   readonly layout: Layout;
-  /** What `proposals.json` holds, or nothing pending when there's no file. */
   readonly proposals: Proposals;
-  /** The layout as `layout.json` holds it, or empty when there's no file. */
   readonly saved: Layout;
-  /** The web address of each source that has one, keyed by `sourceKey`. */
   readonly sourceLinks: Readonly<Record<string, string>>;
 }
 
-/** A map as loaded: the problems found, and the files when both decoded. */
 export interface InspectedMap {
   readonly map: Option.Option<LoadedMap>;
   readonly problems: ReadonlyArray<MapProblem>;
-  /** Why the source checks were skipped, when they were. */
   readonly sourcesSkipped: Option.Option<string>;
 }
 
-/** Changes the saved layout before it's checked, such as by placing structures. */
 export type Arrange = (data: MapData, saved: Layout) => Layout;
 
-/** How `inspectMap` loads and checks a map. */
 export interface InspectOptions {
-  /** As for `LoadRequest.arrange`. */
   readonly arrange?: Arrange | undefined;
-  /**
-   * Whether to report the chapter drawing warnings, as `check` and `layout`
-   * do. They take seconds on a big map, so other commands leave them out.
-   */
   readonly drawingWarnings?: boolean | undefined;
-  /**
-   * Whether to apply every open layout change, the engineer's and the
-   * agent's, to the layout `arrange` returns before checking it, as the page
-   * shows it while changes are pending. Nothing is written.
-   */
   readonly proposed?: boolean | undefined;
-  /**
-   * Whether a file in `history/` that isn't a valid revision is an error, as
-   * `check` reports it. Otherwise it's a warning: a damaged old revision
-   * doesn't stop `build` or `serve`.
-   */
   readonly strictHistory?: boolean | undefined;
-  /**
-   * Whether a `proposals.json` that doesn't decode is an error, as `check`
-   * reports it. Otherwise it's a warning, and the map loads with nothing
-   * pending: `build` and `serve` only need the accepted layout.
-   */
   readonly strictProposals?: boolean | undefined;
 }
 
-/** A problem as a warning, such as an error in a file that can be set aside. */
 const asWarning = (problem: MapProblem): MapProblem => ({
   ...problem,
   message: `${problem.message} Pending changes are ignored until this is fixed.`,
   severity: "warning",
 });
 
-/**
- * Loads the map in the home folder and finds every error and warning in it.
- * Links resolve against the output folder, where SYSTEM.md is written. The problems
- * are those of the layout `options.arrange` returns, which is the saved
- * layout by default. Writes nothing.
- */
 export const inspectMap = Effect.fnUntraced(function* (
   paths: HomePaths,
   options: InspectOptions = {}
@@ -445,25 +389,16 @@ export const inspectMap = Effect.fnUntraced(function* (
   } satisfies InspectedMap;
 });
 
-/** What `loadMap` loads, and for which command. */
 export interface LoadRequest {
-  /** As for `InspectOptions`. */
   readonly arrange?: Arrange;
-  /** The command loading the map, named in the error. */
   readonly command: string;
-  /** As for `InspectOptions`. */
   readonly drawingWarnings?: boolean;
   readonly paths: HomePaths;
-  /** As for `InspectOptions`. */
   readonly proposed?: boolean;
   readonly strictHistory?: boolean;
   readonly strictProposals?: boolean;
 }
 
-/**
- * Loads the map in the home folder, failing with every problem when it has an error.
- * Returns the map and its warnings otherwise.
- */
 export const loadMap = Effect.fnUntraced(function* ({
   arrange,
   command,

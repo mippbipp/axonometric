@@ -26,20 +26,15 @@ import {
   readProposals,
 } from "./harness.ts";
 
-// The Edit toggle: a served page starts for reading, and Edit brings back the
-// controls that change the map. The read-only file has no Edit at all.
-
 const toolbar = "[data-edit-toolbar]";
 
 const editButton = "[data-edit-toggle]";
 
-/** The review map served with Edit off, as a first visit finds it. */
 const firstVisit = openReviewMap({}, { edit: false });
 
 const pressed = (page: Page) =>
   Effect.promise(() => page.locator(editButton).getAttribute("aria-pressed"));
 
-/** The page's boxes for `a` and `b` do not overlap. */
 const apart = (
   a: { height: number; width: number; x: number; y: number },
   b: { height: number; width: number; x: number; y: number }
@@ -68,7 +63,6 @@ describe("edit, off by default", () => {
         yield* assertCount(page, '[data-group-editor="on"]', 0);
         yield* assertCount(page, '[data-route-editor="on"]', 0);
 
-        // Pending and History stay, since they are part of reading.
         yield* assertCount(page, '[data-tab="pending"]', 1);
         yield* assertCount(page, '[data-tab="history"]', 1);
 
@@ -137,11 +131,8 @@ describe("edit, off by default", () => {
       assert.strictEqual(proposals.answers?.[0]?.text, "5178 first.");
 
       const readyForReviewText = yield* textOf(page, "[data-ready-for-review]");
-      // Ready for review shows once something waits to be sent.
       assert.strictEqual(readyForReviewText, "Ready for review · 1");
 
-      // The answer is reading, so it can be discarded from Pending too, while
-      // a note or a suggestion could not be.
       yield* click(page, '[role="tab"][data-tab="pending"]');
       yield* click(page, "[data-review-item] button:has-text('Discard')");
       yield* waitGone(page, "[data-review-item]");
@@ -162,7 +153,6 @@ describe("turning Edit on", () => {
         const pressedAfterClick = yield* pressed(page);
         assert.strictEqual(pressedAfterClick, "true");
 
-        // Nothing waits, so there is nothing to send, with Edit on or off.
         yield* assertCount(page, "[data-ready-for-review]", 0);
 
         yield* Effect.promise(() => page.reload());
@@ -247,7 +237,6 @@ describe("turning Edit on", () => {
         const chapter = () => textOf(page, "[data-chapter-story] h2");
         const before = yield* chapter();
 
-        // Roving focus leaves one button at tabindex 0 and the rest at -1.
         const stops = yield* Effect.promise(() =>
           page
             .locator(
@@ -268,7 +257,6 @@ describe("turning Edit on", () => {
             page.locator(`[data-control="${control}"]:focus`).count()
           );
 
-        // Space presses the focused toggle, which says so.
         yield* press(page, "Space");
         yield* waitFor(
           page,

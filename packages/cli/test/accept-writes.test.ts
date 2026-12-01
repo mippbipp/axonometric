@@ -28,10 +28,6 @@ import {
 import { moveOf, ownOrigin, writeText } from "./revisions.ts";
 import type { Sent } from "./revisions.ts";
 
-// Plain HTTP accepts against a real serve, for the requests a browser won't
-// send. Each refused accept must leave every file in the home folder, and
-// the files built from it, as they were.
-
 const acceptPath = "/api/proposals/accept";
 
 const layoutPath = "/api/proposals/layout";
@@ -43,7 +39,6 @@ const json = (value: Schema.JsonObject) =>
     Effect.orDie
   );
 
-/** Saves `layout` as the pending changes, from revision `base`. */
 const pend = (url: string, base: number, layout: ReadonlyArray<LayoutChange>) =>
   Effect.flatMap(json({ baseFileRevision: base, layout }), (body) =>
     writeText(url, { body, method: "put", target: layoutPath })
@@ -58,7 +53,6 @@ const accept = (
     writeText(url, { body: text, headers, method: "post", target: acceptPath })
   );
 
-/** Every file under `root`, the lock and server state left out. */
 const snapshot = Effect.fnUntraced(function* (root: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -83,7 +77,6 @@ const snapshot = Effect.fnUntraced(function* (root: string) {
   return files;
 }, Effect.provide(NodeServices.layer));
 
-/** Sends an accept and asserts it's refused with `status`, changing no file. */
 const assertRefused = Effect.fnUntraced(function* (
   root: string,
   status: number,
@@ -229,7 +222,6 @@ describe("accepting pending layout changes over HTTP", () => {
           homeAt(home).revisionFile(1)
         );
 
-        // The second revision didn't rewrite the first.
         assert.strictEqual(firstRevisionText, firstText);
 
         const secondRevisionText = yield* fs.readFileString(
@@ -259,8 +251,6 @@ describe("accepting pending layout changes over HTTP", () => {
 
         yield* pend(url, 0, [moveOf("m1", "page", { x: 4, y: 7 })]);
 
-        // SYSTEM.md holds no positions, so the stand-in text shows that
-        // accepting writes it again.
         yield* fs.writeFileString(systemMd, "stale");
 
         const sent = yield* accept(url, {
@@ -340,7 +330,6 @@ describe("accepting pending layout changes over HTTP", () => {
     Effect.gen(function* () {
       const { root, url } = yield* served;
 
-      // m1 clears the page from where m2 puts the server.
       yield* pend(url, 0, [
         moveOf("m1", "page", { x: 4, y: 4 }),
         moveOf("m2", "server", { x: 4, y: 0 }),
@@ -365,7 +354,6 @@ describe("accepting pending layout changes over HTTP", () => {
 
         yield* pend(url, 0, [moveOf("m1", "page", { x: 4, y: 3 })]);
 
-        // With a file where history/ should be, the revision can't be written.
         yield* fs.writeFileString(homeAt(home).historyFolder, "not a folder");
 
         yield* assertRefused(
@@ -380,7 +368,6 @@ describe("accepting pending layout changes over HTTP", () => {
 
         assert.strictEqual(historyText, "not a folder");
 
-        // The 500 has an empty body, so serve prints the cause.
         assert.include(
           serve.output.stderr,
           "serve could not answer a request:"

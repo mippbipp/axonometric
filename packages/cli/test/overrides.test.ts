@@ -13,15 +13,8 @@ const decodeLayout = Schema.decodeUnknownEffect(LayoutFile);
 
 const encodeLayout = Schema.encodeEffect(LayoutFile);
 
-/** JSON text for any value, with no layout schema in the way. */
 const encodeRaw = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
-/**
- * A route override for h-update from the updater (x 0–2, y 4–6) to the
- * gate (x 4–6, y 0–1.5): out of the updater's +x face, up, and into the
- * gate's -x face. The router wouldn't take it, so drawing it shows the
- * override was followed.
- */
 const goodOverride: ReadonlyArray<GridPoint> = [
   { x: 2, y: 5 },
   { x: 3, y: 5 },
@@ -29,7 +22,6 @@ const goodOverride: ReadonlyArray<GridPoint> = [
   { x: 4, y: 1 },
 ];
 
-/** The minimal map with `routes` written into its layout.json. */
 const withRoutes = Effect.fnUntraced(function* (
   routes: Readonly<Record<string, ReadonlyArray<GridPoint>>>
 ) {
@@ -44,11 +36,6 @@ const withRoutes = Effect.fnUntraced(function* (
   return changed;
 });
 
-/**
- * The minimal map with `routes` written into layout.json as text, the way a
- * person might write it. `withRoutes` encodes through the schema, which
- * refuses what these tests need to write.
- */
 const withRawRoutes = Effect.fnUntraced(function* (
   routes: Readonly<Record<string, ReadonlyArray<GridPoint>>>
 ) {
@@ -83,7 +70,6 @@ describe("route overrides", () => {
   it.effect.each([
     {
       broken: "too many points",
-      // A staircase of 201 right-angled points, one over the cap.
       route: Arr.makeBy(201, (index) => ({
         x: 2 + Math.ceil(index / 2) / 2,
         y: 5 + Math.floor(index / 2) / 2,
@@ -141,9 +127,6 @@ describe("route overrides", () => {
           )
         );
 
-        // The Iso view draws a ground unit along x as 36 right and 18 down,
-        // and along y as 36 left and 18 down, so a drawn point turns back
-        // into ground units this way.
         const ground = Arr.map(Str.split(drawn, " "), (pair) => {
           const [sx, sy] = Arr.map(Str.split(pair, ","), Number);
           const across = (sx ?? 0) / 36;

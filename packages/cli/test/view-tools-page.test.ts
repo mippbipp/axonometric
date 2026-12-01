@@ -703,7 +703,6 @@ describe("view tools on the page", () => {
 
           const camera = yield* cameraOf(page);
 
-          // Empty canvas in the fixture, dragged away from the side panel.
           yield* Effect.promise(() => page.mouse.move(600, 450));
           yield* Effect.promise(() => page.mouse.down());
           yield* Effect.promise(() => page.mouse.move(520, 490, { steps: 12 }));

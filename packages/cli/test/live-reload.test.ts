@@ -38,15 +38,10 @@ import {
   homeAt,
 } from "./harness.ts";
 
-// These tests run a real serve in-process on a free port, open its page in
-// Chromium, change the map files on disk and check what the page shows.
-
 const panelTitle = '[data-structure-panel="server"] h2';
 
-/** The review map served on a free port, open in Chromium at 1280 × 800. */
 const servedReview = openReviewMap({});
 
-/** Rewrites `data.mjs` in `home` with `edit` applied to its text. */
 const editData = Effect.fnUntraced(function* (
   home: string,
   edit: (text: string) => string
@@ -60,7 +55,6 @@ const editData = Effect.fnUntraced(function* (
 
 const rename = (from: string, to: string) => Str.replaceAll(from, to);
 
-/** Goes to the saving chapter, pins the server, and zooms in twice. */
 const settle = Effect.fnUntraced(function* (page: Page) {
   yield* Effect.promise(() =>
     page.locator('[data-chapter-rail] button[data-chapter="c-save"]').click()
@@ -82,7 +76,6 @@ const settle = Effect.fnUntraced(function* (page: Page) {
 
 const encodeText = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 
-/** A new page that records each load. `open` goes to a URL and waits for the page to have loaded `loadCount` times. */
 const watchedPage = Effect.gen(function* () {
   const context = yield* openContext;
   const page = yield* Effect.promise(() => context.newPage());
@@ -105,7 +98,6 @@ const watchedPage = Effect.gen(function* () {
   return { loads, open, page };
 });
 
-/** Serves the page as release 0.0.1 had served it, for the first `times` loads, or every load. */
 const asOlderRelease = Effect.fnUntraced(function* (
   page: Page,
   options: { readonly times?: number }
@@ -133,12 +125,6 @@ const asOlderRelease = Effect.fnUntraced(function* (
   );
 });
 
-/**
- * Stands in for a server of another release on `url`'s port, in a child
- * process. Its events stream sends each of `lines` as one event's data and
- * stays open. Any other path answers a placeholder page, since the tests
- * only count that the tab loads one.
- */
 const streamAs = Effect.fnUntraced(function* (
   url: string,
   lines: ReadonlyArray<string>
@@ -183,11 +169,9 @@ const overlaps = (a: Box, b: Box) =>
   a.y < b.y + b.height &&
   b.y < a.y + a.height;
 
-/** The controls a notice must never cover. */
 const controls =
   '[data-chapter-rail], [data-chapter-rail] button, [data-playback-bar], button[aria-label="Zoom in"], button[aria-label="Zoom out"], button:has-text("Zoom to fit")';
 
-/** Asserts that no box matching `notice` overlaps a control. */
 const assertClearOfControls = Effect.fnUntraced(function* (
   page: Page,
   notice: string
@@ -295,7 +279,6 @@ describe("live reload", () => {
         );
 
         const movedX = yield* attributeOf(page, face, "x");
-        // Two grid units along x, at 60 screen units each.
         assert.strictEqual(Number(movedX) - before, 120);
 
         yield* assertAttribute(
@@ -552,8 +535,6 @@ export default data;
           yield* Effect.promise(() =>
             page.setViewportSize({ height: 800, width })
           );
-          // Every name blanked gives a long list of problems, which must
-          // scroll inside the banner instead of reaching the playback bar.
           yield* editData(home, (text) =>
             Str.replaceAll(/name: "[^"]*"/gu, 'name: ""')(text)
           );

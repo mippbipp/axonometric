@@ -30,7 +30,6 @@ const fontFiles = Arr.map(["Regular", "Bold"], (weight) =>
 
 const compress = promisify(brotliCompress);
 
-/** `bytes` brotli-compressed and written as base64 text. */
 const packed = (bytes: Uint8Array) =>
   compress(bytes, {
     params: {
@@ -47,18 +46,12 @@ const shared: UserConfig = {
   // time. Fixing it here drops the development build, which would run
   // whenever the variable is unset, and keeps the bundle's size down.
   define: { "process.env.NODE_ENV": '"production"' },
-  // The npm package is one self-contained file. Everything, including
-  // @axonometric/contracts and effect, is bundled, so the output may import
-  // Node built-ins only.
   deps: {
     onlyBundle: false,
     onlyImport: [],
   },
   plugins: [
     {
-      // `axonometric docs` prints the Markdown files in docs/. The bundle
-      // carries them as strings, so the command works offline from every
-      // install and from the compiled binaries.
       load(id) {
         if (!docsContentModule.test(id)) {
           return null;
@@ -89,8 +82,6 @@ const shared: UserConfig = {
       name: "axonometric:embed-docs",
     },
     {
-      // The PNG rasteriser's WASM and fonts ride in the bundle as compressed
-      // strings, and are unpacked on first use.
       load(id) {
         if (!rasteriseAssetsModule.test(id)) {
           return null;
@@ -113,9 +104,6 @@ export const resvgFonts = Effect.forEach(${JSON.stringify(fonts)}, unpack);
       name: "axonometric:embed-rasteriser-assets",
     },
     {
-      // From source, the CLI reads the editor's built page from disk. The
-      // bundle carries the page as a string instead, so it needs no other
-      // files, and neither do the compiled binaries.
       load(id) {
         if (!editorPageModule.test(id)) {
           return null;

@@ -35,9 +35,6 @@ import {
 } from "./harness.ts";
 import type { HomeFiles } from "./harness.ts";
 
-// The review commands on a temporary home folder: review, verdict and commit.
-// None of them needs a server, and the first tests run without one.
-
 const at = "2026-11-01T09:00:00.000Z";
 
 const moveItem: BatchItem = {
@@ -84,7 +81,6 @@ const batchOf = (
 const fileOf = (proposals: Proposals) =>
   `${JSON.stringify(proposals, null, 2)}\n`;
 
-/** A proposals file at revision 4 holding `batches`. */
 const withBatches = (batches: ReadonlyArray<Batch>): Proposals => ({
   batches,
   format: 1,
@@ -99,7 +95,6 @@ const firstBatch: ReadonlyArray<BatchItem> = [
   noteItem,
 ];
 
-/** The first batch with the given verdicts, as a file's text. */
 const proposalsWith = (
   verdicts: Batch["verdicts"] = {},
   committed?: Batch["committed"]
@@ -402,7 +397,6 @@ describe("commit", () => {
           x: 0,
           y: 4,
         });
-        // The rejected resize did not land.
         assert.deepStrictEqual(layout.structures.page, {
           d: 2,
           w: 2,
@@ -425,8 +419,6 @@ describe("commit", () => {
     Effect.gen(function* () {
       const { home, root } = yield* homeWith(proposalsWith(decided));
 
-      // SYSTEM.md holds no positions, so the stand-in text shows that
-      // commit writes it again.
       yield* writeIn(root, mapKeys("review").systemMdFile, "stale");
 
       const result = yield* runCli(home, ["commit", home]);
@@ -436,7 +428,6 @@ describe("commit", () => {
       assert.include(systemMdText, "# Review loop");
 
       const reviewHtml = yield* readIn(root, mapKeys("review").pageFile);
-      // The accepted move puts the engineer at y 4.
       const state = yield* pageState(reviewHtml);
 
       assert.deepStrictEqual(state.layout.structures.engineer, {
@@ -541,7 +532,6 @@ describe("the commands and a running server", () => {
 
       assert.strictEqual(result.exitCode, 0, result.stderr);
 
-      // The server's watcher reads the committed files and serves them.
       const fetched = HttpClient.HttpClient.use((client) =>
         client.get(new URL("/api/state", serve.url))
       ).pipe(
@@ -582,7 +572,6 @@ describe("a changed layout item", () => {
       Effect.gen(function* () {
         const { home } = yield* homeWith(proposalsWith());
 
-        // The engineer proposed engineer at y 4. The agent puts it at y 6.
         const moved = yield* runCli(home, [
           "layout",
           home,
@@ -619,14 +608,12 @@ describe("a changed layout item", () => {
           committed.files[homeKeys.layoutFile] ?? ""
         );
 
-        // The agent's position wins; the proposal's y 4 was not applied.
         assert.deepStrictEqual(layout.structures.engineer, {
           d: 2,
           w: 2,
           x: 0,
           y: 6,
         });
-        // The accepted resize was applied.
         assert.deepStrictEqual(layout.structures.page, {
           d: 2,
           w: 3,

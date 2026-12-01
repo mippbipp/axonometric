@@ -13,11 +13,6 @@ import { Array as Arr, Effect, Schema, String as Str } from "effect";
 import { fullMap } from "./fixtures.ts";
 import { makeHome, runCli, mapKeys, homeKeys, mapIn } from "./harness.ts";
 
-// Seam 1: a hop and a flow proposed on the page, through freeze, verdict and
-// commit. The review map has the hops h-note, h-save, h-store and h-pr, and
-// the flow f-note. Chapter c-page plays h-note, and c-save plays the first
-// three.
-
 const at = "2026-11-01T09:00:00.000Z";
 
 const drawn: HopChange = {
@@ -70,7 +65,6 @@ const homeWith = (
     return { home: mapIn(root, "review").home, root };
   }).pipe(Effect.provide(NodeServices.layer));
 
-/** data.mjs with a hop `id` from the engineer to the server, played by the first chapter's neighbour. */
 const withHop = (id: string) => (data: string) =>
   Str.replace(
     '    { id: "h-pr", from: "proposals", to: "pull-request", label: "accepted" },\n',
@@ -99,7 +93,6 @@ describe("a hop drawn on the page, through freeze, verdict and commit", () => {
           withHop("calls-api")
         );
 
-        // The rebuild a serve watcher runs when the agent saves data.mjs.
         const built = yield* runCli(home, ["build", home]);
 
         assert.strictEqual(built.exitCode, 0, built.stderr);

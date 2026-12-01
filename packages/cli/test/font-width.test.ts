@@ -7,12 +7,6 @@ import { inPage } from "./browser.ts";
 import { pipelineMap } from "./fixtures.ts";
 import { buildAndOpen } from "./harness.ts";
 
-// Seam 2: the page draws text at the width the scene measured, 0.6 em a
-// character, whatever fonts the machine has. The dev shell's Chromium has
-// only DejaVu Sans, which is proportional, and a Linux box with no monospace
-// fonts is the same; without the embedded Liberation Mono these widths would
-// be DejaVu's.
-
 interface TagWidth {
   readonly id: string;
   readonly size: number;
@@ -20,10 +14,6 @@ interface TagWidth {
   readonly width: number;
 }
 
-/**
- * Each name tag's text, its advance width and its font size. The advance is
- * what the scene models; `getBBox` would add the ink's overshoot.
- */
 const nameTags = (page: Page) =>
   inPage<ReadonlyArray<TagWidth>>(
     page,
@@ -35,11 +25,6 @@ const nameTags = (page: Page) =>
     }))`
   );
 
-/**
- * The Export button's text and every hop label's, with their advance widths
- * and font sizes. The button is HTML, so its text is measured with a range;
- * a label is SVG text, measured as the tags are.
- */
 const textWidths = (page: Page) =>
   inPage<ReadonlyArray<TagWidth>>(
     page,
@@ -79,7 +64,6 @@ describe("the page's font", () => {
             "flake-pipeline"
           );
 
-          // The last chapter shows every structure.
           yield* Effect.promise(() =>
             page
               .locator('[data-chapter-rail] button[data-chapter="c-all"]')
@@ -96,10 +80,6 @@ describe("the page's font", () => {
           for (const tag of tags) {
             const expected = tag.text.length * 0.6 * tag.size;
 
-            // Within a pixel, or half a percent on a long tag at a large
-            // size: Chromium rounds a glyph's advance at fractional sizes,
-            // so 0.5972 em shows where the font says 0.6001. DejaVu Sans is
-            // off by tens of pixels.
             assert.closeTo(
               tag.width,
               expected,
@@ -108,10 +88,6 @@ describe("the page's font", () => {
             );
           }
 
-          // The Export button is HTML text in the same font, so it measures
-          // 0.6 em a character too. HTML rounds each advance to a whole pixel
-          // at small sizes, so 7.2 px a character shows as 7: a quarter of a
-          // pixel a character allows that, and DejaVu Sans is off by more.
           const [control] = yield* textWidths(page);
 
           assert.isDefined(control);
@@ -125,11 +101,6 @@ describe("the page's font", () => {
             );
           }
 
-          // Hop labels are SVG text like the name tags, so they measure
-          // 0.6 em a character too, at any zoom. Without geometric
-          // precision Chromium rounds each advance to a whole screen pixel:
-          // a 9 px label drew at 5 px a character, narrower than the scene
-          // measured, and a 9.25 px one at 6, wider.
           const checkLabels = (at: string) =>
             Effect.gen(function* () {
               const [, ...shown] = yield* textWidths(page);
@@ -150,8 +121,6 @@ describe("the page's font", () => {
 
           yield* checkLabels("at fit");
 
-          // Zoom in until a label is 9.25 px on screen. The wheel zooms by
-          // e^(0.0015 a pixel); the wait checks the size it reached.
           const box = yield* Effect.promise(() =>
             page.locator("svg[data-scale]").boundingBox()
           );
@@ -187,7 +156,6 @@ describe("the page's font", () => {
           );
           yield* checkLabels("at 9.25 px on screen");
 
-          // Name tags too, at whatever size this zoom draws them.
           for (const tag of yield* nameTags(page)) {
             const expected = tag.text.length * 0.6 * tag.size;
 
@@ -199,8 +167,6 @@ describe("the page's font", () => {
             );
           }
 
-          // The scene's own estimate of a tag's character agrees with what
-          // the page draws: 0.6 em at the 12 px base size is 7.2 px.
           assert.closeTo(tagCharWidth, 7.2, 0.01);
           assert.deepStrictEqual(errors, []);
         })
@@ -220,13 +186,6 @@ describe("the page's font", () => {
             "flake-pipeline"
           );
 
-          // Basic Latin, Latin-1 Supplement without the soft hyphen (which is
-          // zero width), Latin Extended-A, the 40 box-drawing characters
-          // Liberation Mono has (the single and double lines and their
-          // corners and joins, the ones file layouts use), then each other
-          // character the editor's strings use that it has. Characters it
-          // lacks (the other box-drawing characters, ‖ ↶ ↷ ▸ ◂ ☐ ☑) use the
-          // system's fonts, at whatever width those have.
           const odd = yield* inPage<ReadonlyArray<string>>(
             page,
             `(async () => {

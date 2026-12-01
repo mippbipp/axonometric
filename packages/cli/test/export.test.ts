@@ -18,7 +18,6 @@ const focusedControl = (page: Page) =>
     `document.activeElement?.dataset.control ?? document.activeElement?.dataset.exportItem ?? null`
   );
 
-/** The pipeline map's read-only file, at its last chapter. */
 const lastChapter = Effect.gen(function* () {
   const pipelineMapFiles = yield* pipelineMap;
   const opened = yield* buildAndOpen(pipelineMapFiles, "flake-pipeline");
@@ -34,7 +33,6 @@ const lastChapter = Effect.gen(function* () {
   return opened;
 });
 
-/** Opens the Export menu, picks `item`, and returns the file it saved. */
 const exportFile = Effect.fnUntraced(function* (page: Page, item: string) {
   yield* click(page, '[data-control="export"]');
 
@@ -60,21 +58,17 @@ const chooseWhite = Effect.fnUntraced(function* (page: Page) {
 
 interface SvgReport {
   readonly descText: string;
-  /** Every `url()` or `href` that doesn't point inside the file. */
   readonly external: ReadonlyArray<string>;
   readonly firstChildren: ReadonlyArray<string>;
   readonly ids: ReadonlyArray<string>;
   readonly labelledBy: string | null;
-  /** Every `#id` the file refers to, by `url()`, `href` or ARIA. */
   readonly references: ReadonlyArray<string>;
   readonly rootRole: string | null;
-  /** The text of each <style> element. */
   readonly styleElements: ReadonlyArray<string>;
   readonly text: string;
   readonly titleText: string;
 }
 
-/** Parses an SVG file in the page and reports what's in it. */
 const svgReport = (page: Page, text: string) =>
   inPage<SvgReport>(
     page,
@@ -120,7 +114,6 @@ const svgReport = (page: Page, text: string) =>
 
 const decoder = new TextDecoder();
 
-/** The colour of a PNG's top left pixel, read through a canvas. */
 const cornerPixel = (page: Page, bytes: Uint8Array) =>
   inPage<ReadonlyArray<number>>(
     page,
@@ -137,7 +130,6 @@ const cornerPixel = (page: Page, bytes: Uint8Array) =>
     })()`
   );
 
-/** Each structure's middle, relative to the first, in the drawing's units. */
 const relativeCentres = (page: Page, selector: (id: string) => string) =>
   inPage<Readonly<Record<string, { x: number; y: number }>>>(
     page,
@@ -217,7 +209,6 @@ describe("export", () => {
           );
           assert.strictEqual(new Set(report.ids).size, report.ids.length);
           assert.deepStrictEqual(report.external, []);
-          // The file carries its font, so it draws the same wherever it opens.
           assert.isTrue(
             Arr.some(report.styleElements, Str.includes("base64,")),
             "the font is embedded"
@@ -226,8 +217,6 @@ describe("export", () => {
             Arr.filter(report.references, (id) => !report.ids.includes(id)),
             []
           );
-          // An id depends only on the map, so the hatch pattern has a plain
-          // one, as every other export of the same map does.
           assert.isTrue(
             Arr.some(report.ids, Str.endsWith("pattern-1")),
             "the hatch pattern has a plain id"
@@ -334,7 +323,6 @@ describe("export", () => {
         Effect.gen(function* () {
           const { page } = yield* lastChapter;
 
-          // An early chapter: the file holds the whole map regardless.
           yield* click(
             page,
             '[data-chapter-rail] button[data-chapter="c-monday"]'
@@ -344,7 +332,6 @@ describe("export", () => {
           const file = yield* decodeExcalidraw(decoder.decode(bytes));
 
           assert.strictEqual(name, "flake-pipeline.excalidraw");
-          // Every structure, not only the ones the chapter shows.
           assert.lengthOf(
             Arr.filter(file.elements, ({ type }) => type === "rectangle"),
             15
@@ -378,8 +365,6 @@ describe("export", () => {
           const focusedAfterEnd = yield* focusedControl(page);
           assert.strictEqual(focusedAfterEnd, "background");
 
-          // The background option reports its state, and choosing it leaves
-          // the menu open.
           const row = page.locator('[data-export-item="background"]');
 
           const roleOfRow = yield* Effect.promise(() =>
@@ -413,9 +398,6 @@ describe("export", () => {
           const focusedAfterUp = yield* focusedControl(page);
           assert.strictEqual(focusedAfterUp, "background");
 
-          // The map's keys stay off while the menu has focus.
-          // The view starts as iso, so wait out two frames before reading it:
-          // a key that got through would have switched it to plan by then.
           yield* press(page, "v");
 
           const viewAfterV = yield* inPage<string | null>(
@@ -435,7 +417,6 @@ describe("export", () => {
           const focusedAfterClose = yield* focusedControl(page);
           assert.strictEqual(focusedAfterClose, "export");
 
-          // Tab from the open menu closes it and moves focus on, off the menu.
           yield* press(page, "Enter");
           yield* Effect.promise(() =>
             page.locator("[data-export-menu]").waitFor()
@@ -506,9 +487,6 @@ describe("export", () => {
       Effect.gen(function* () {
         const { page } = yield* lastChapter;
 
-        // The SVG is drawn from the map's data, not read back from the page,
-        // so a failure comes from the browser: a save that can't start, or a
-        // picture it can't decode.
         yield* Effect.promise(() =>
           page.evaluate(
             `window.__saved = 0;
