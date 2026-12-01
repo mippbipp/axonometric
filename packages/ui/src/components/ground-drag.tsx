@@ -99,10 +99,6 @@ interface GroundDragOptions {
 }
 
 interface GroundDragState {
-  /**
-   * The boxes the running move or resize starts from. createMove reads their
-   * `x` and `y` as its positions.
-   */
   readonly boxes: Record<string, ResizeBox>;
   readonly draft: GroundDraft | null;
   /** createMove's and createResize's own drafts, unused. */

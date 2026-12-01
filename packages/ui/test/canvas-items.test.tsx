@@ -200,8 +200,6 @@ describe("focus recovery", () => {
     focusOn("b");
     await hide(["b"]);
 
-    // Bravo sat at (100, 0). Alpha and Packet are both 100 away, and the tie
-    // goes to the first in document order.
     expect(document.activeElement).toBe(item("a"));
     await expect.poll(heard).toContain("Bravo is no longer shown");
   });
