@@ -580,6 +580,13 @@ const routes = ({
   );
 };
 
+export const openBrowserOrSay = (url: string) =>
+  openBrowser(url).pipe(
+    Effect.catchTag("OpenerFailed", () =>
+      Console.error(`serve could not open a browser. Open ${url} yourself.`)
+    )
+  );
+
 export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const { home, host } = options;
   const paths = yield* homePaths(home);
@@ -742,7 +749,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   yield* Console.log(`Serving ${home} at ${state.url}. Press Ctrl-C to stop.`);
 
   if (options.open) {
-    yield* openBrowser(state.url).pipe(Effect.forkIn(scope));
+    yield* openBrowserOrSay(state.url).pipe(Effect.forkIn(scope));
   }
 
   return yield* Effect.never;

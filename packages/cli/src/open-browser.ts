@@ -1,10 +1,13 @@
-import { Console, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-class OpenerFailed extends Schema.TaggedError<
+export class OpenerFailed extends Schema.TaggedError<
   OpenerFailed,
   { readonly brand: unique symbol }
->()("OpenerFailed", { code: Schema.Int }) {}
+>()("OpenerFailed", {
+  cause: Schema.optional(Schema.Defect()),
+  code: Schema.optional(Schema.Int),
+}) {}
 
 /**
  * The command that opens `url` in the system's browser. None runs through a
@@ -33,7 +36,7 @@ export const openBrowser = (url: string) =>
         ? Effect.void
         : Effect.fail(OpenerFailed.make({ code: Number(code) }))
     ),
-    Effect.catchCause(() =>
-      Console.error(`serve could not open a browser. Open ${url} yourself.`)
+    Effect.catchTag("PlatformError", (cause) =>
+      Effect.fail(OpenerFailed.make({ cause }))
     )
   );
