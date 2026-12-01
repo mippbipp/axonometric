@@ -150,10 +150,22 @@ describe("the chapter walkthrough", () => {
         yield* press(page, "ArrowRight");
         yield* waitForFocus(page, railButton("c-save"));
         yield* waitForChapter(page, "c-page");
+        yield* Effect.promise(() =>
+          page.locator(`${railButton("c-save")}[tabindex="0"]`).waitFor()
+        );
         const stopsAfterArrow = yield* railStops();
-        assert.deepStrictEqual(stopsAfterArrow, ["c-page"]);
+        assert.deepStrictEqual(stopsAfterArrow, ["c-save"]);
         const focused = yield* focusedChapter();
         assert.strictEqual(focused, "c-save");
+        yield* Effect.promise(() =>
+          page.evaluate("document.activeElement?.blur()")
+        );
+        yield* Effect.promise(() =>
+          page.locator(`${railButton("c-page")}[tabindex="0"]`).waitFor()
+        );
+        const stopsAfterLeave = yield* railStops();
+        assert.deepStrictEqual(stopsAfterLeave, ["c-page"]);
+        yield* Effect.promise(() => page.locator(railButton("c-save")).focus());
 
         yield* press(page, "ArrowRight");
         yield* waitForFocus(page, railButton("c-all"));

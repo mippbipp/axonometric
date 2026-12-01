@@ -70,7 +70,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     outputHashMode = "recursive";
     outputHashAlgo = "sha256";
-    outputHash = "sha256-F0U2DTTnp7VbMA5p2q/eytolJinUgzfMgVYMAAMWWYg=";
+    outputHash = "sha256-7+Pn3pzTHcS9xW2WoPn1cqXXQ80L6TQscBCiy0RN+gs=";
   };
 
   nativeBuildInputs = [

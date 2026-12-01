@@ -1,11 +1,9 @@
 import { useShortcut } from "@axonometric/ui/lib/shortcuts";
 
 /**
- * A one-key page shortcut on ui-sdk's `useShortcut`, such as `]` or `v`. It
- * runs with Shift held too, since ui-sdk matches Shift exactly and some
- * layouts type `]` with it. It repeats while held, is left alone in a text
- * field unless `allowInInput` is set, and pauses while a modal dialog is
- * open.
+ * Registers `key` both with and without Shift. ui-sdk already lets a symbol
+ * like `]` run with Shift, but matches Shift exactly on a letter like `v` or a
+ * named key like `arrowright`.
  */
 // oxlint-disable-next-line effecttsgo/missing-pipeable-signature -- a React hook, called as `usePageKey(key, run)`, never piped.
 export const usePageKey = (

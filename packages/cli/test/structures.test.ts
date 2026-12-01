@@ -766,12 +766,20 @@ describe("the side index", () => {
 
         yield* press(page, "ArrowDown");
         yield* waitFor(page, `${indexItem("page")}:focus`);
+        yield* waitFor(page, `${indexItem("page")}[tabindex="0"]`);
         const pinnedAfterDown = yield* pinnedPanels();
         assert.deepStrictEqual(pinnedAfterDown, ["engineer"]);
         const currentAfterDown = yield* currentItems();
         assert.deepStrictEqual(currentAfterDown, ["engineer"]);
         const stopsAfterDown = yield* tabStops();
-        assert.deepStrictEqual(stopsAfterDown, ["engineer"]);
+        assert.deepStrictEqual(stopsAfterDown, ["page"]);
+        yield* Effect.promise(() =>
+          page.evaluate("document.activeElement?.blur()")
+        );
+        yield* waitFor(page, `${indexItem("engineer")}[tabindex="0"]`);
+        const stopsAfterLeave = yield* tabStops();
+        assert.deepStrictEqual(stopsAfterLeave, ["engineer"]);
+        yield* Effect.promise(() => page.locator(indexItem("page")).focus());
 
         yield* press(page, "ArrowDown");
         yield* waitFor(page, `${indexItem("server")}:focus`);

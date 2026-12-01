@@ -49,18 +49,33 @@ describe("page shortcuts", () => {
     expect(onKey.mock.calls).toStrictEqual([[expect.any(KeyboardEvent)]]);
   });
 
-  it("match Shift exactly, so a key with Shift is a shortcut of its own", async () => {
+  it("match Shift exactly on a letter, so a letter with Shift is a shortcut of its own", async () => {
+    expect.hasAssertions();
+    const onKey = vi.fn<() => void>();
+    const user = userEvent.setup();
+
+    render(<Page dialog={false} keys="v" onKey={onKey} />);
+    await user.keyboard("{Shift>}v{/Shift}");
+
+    expect(onKey).not.toHaveBeenCalled();
+
+    await user.keyboard("v");
+
+    expect(onKey.mock.calls).toStrictEqual([[expect.any(KeyboardEvent)]]);
+  });
+
+  it("run a symbol's shortcut with or without Shift, since some layouts need Shift to type it", async () => {
     expect.hasAssertions();
     const onKey = vi.fn<() => void>();
     const user = userEvent.setup();
 
     render(<Page dialog={false} keys="]" onKey={onKey} />);
+    await user.keyboard("]");
     await user.keyboard("{Shift>}]{/Shift}");
 
-    expect(onKey).not.toHaveBeenCalled();
-
-    await user.keyboard("]");
-
-    expect(onKey.mock.calls).toStrictEqual([[expect.any(KeyboardEvent)]]);
+    expect(onKey.mock.calls).toStrictEqual([
+      [expect.any(KeyboardEvent)],
+      [expect.any(KeyboardEvent)],
+    ]);
   });
 });
