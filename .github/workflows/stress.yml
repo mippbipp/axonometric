@@ -1,0 +1,116 @@
+name: Stress
+
+# Runs one CLI test file many times on one OS, several copies at once, to
+# reproduce a flaky test or show that a fix holds. Start it from the Actions
+# tab or with `gh workflow run stress.yml`. CONTRIBUTING.md says how.
+
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        description: Runner to test on
+        type: choice
+        options: [ubuntu-24.04, macos-latest, windows-latest]
+        default: ubuntu-24.04
+      file:
+        description: Test file, relative to packages/cli, such as test/editing.test.ts
+        type: string
+        required: true
+      name:
+        description: Only run tests whose name matches this pattern (vitest -t)
+        type: string
+        default: ""
+      rounds:
+        description: Rounds to run
+        type: number
+        default: 30
+      copies:
+        description: Copies of the file to run at once in each round
+        type: number
+        default: 4
+
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    name: stress (${{ inputs.os }})
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 180
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - run: bun ci
+
+      - name: Find the Playwright version
+        id: playwright
+        shell: bash
+        run: |
+          version=$(sed -n 's/^    "playwright": \["playwright@\([^"]*\)".*/\1/p' bun.lock | head -n 1)
+          if [ -z "$version" ]; then
+            echo "No playwright version in bun.lock." >&2
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          echo "PLAYWRIGHT_BROWSERS_PATH=${{ runner.temp }}/ms-playwright" >>"$GITHUB_ENV"
+
+      - uses: actions/cache@v6.1.0
+        id: browsers
+        with:
+          path: ${{ runner.temp }}/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Download Chromium for Playwright
+        if: steps.browsers.outputs.cache-hit != 'true'
+        working-directory: packages/cli
+        run: bunx playwright install --only-shell chromium
+
+      - name: Install Chromium's system libraries
+        if: runner.os == 'Linux'
+        working-directory: packages/cli
+        run: bunx playwright install-deps chromium
+
+      - run: bunx turbo run build --filter=axonometric
+
+      # Vitest runs directly, not through turbo, because turbo replays a
+      # cached result after the first round.
+      - name: Run ${{ inputs.file }}, ${{ inputs.copies }} at once, ${{ inputs.rounds }} rounds
+        shell: bash
+        working-directory: packages/cli
+        env:
+          FILE: ${{ inputs.file }}
+          NAME: ${{ inputs.name }}
+          ROUNDS: ${{ inputs.rounds }}
+          COPIES: ${{ inputs.copies }}
+        run: |
+          args=(vitest run "$FILE" --reporter=verbose)
+          if [ -n "$NAME" ]; then
+            args+=(-t "$NAME")
+          fi
+          failed=0
+          for round in $(seq 1 "$ROUNDS"); do
+            echo "::group::round $round"
+            pids=()
+            for copy in $(seq 1 "$COPIES"); do
+              bunx "${args[@]}" >"$RUNNER_TEMP/copy-$copy.log" 2>&1 &
+              pids+=("$!")
+            done
+            for pid in "${pids[@]}"; do
+              wait "$pid" || failed=$((failed + 1))
+            done
+            cat "$RUNNER_TEMP"/copy-*.log
+            echo "::endgroup::"
+          done
+          total=$((ROUNDS * COPIES))
+          echo "Failed runs: $failed of $total" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$failed" -eq 0 ]

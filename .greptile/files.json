@@ -1,0 +1,16 @@
+{
+  "files": [
+    {
+      "path": "CODING_STANDARDS.md",
+      "description": "Repo rules for cache keys, server fields across releases, placement work, page tests, ui-sdk state styles and keyboard menus"
+    },
+    {
+      "path": "GLOSSARY.md",
+      "description": "The terms code, tests and docs use, and the words each term replaces"
+    },
+    {
+      "path": "AGENTS.md",
+      "description": "How the editor uses ui-sdk and shadcn, and the Effect and testing conventions"
+    }
+  ]
+}

@@ -7,6 +7,10 @@ says `npm`, `npx`, `pnpm` or `yarn`, use `bun` or `bunx` instead.
 
 Lint, format and typecheck with `bun run ox`; fix with `bun run ox:fix`.
 
+Before you write or review code, read `CODING_STANDARDS.md`. It holds the
+repo's rules for cache keys, server fields across releases, placement work,
+page tests, ui-sdk state styles and keyboard menus.
+
 ## Testing
 
 - After a change, run `bun run test:affected` to run only the tests the
@@ -94,6 +98,10 @@ Default five-label vocabulary, each label string equal to its role name. See `do
 ### Domain docs
 
 Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
+
+### Review bots
+
+Before you open a pull request or answer a Greptile comment, read `docs/agents/review-bots.md`. A pull request merges at 5/5 on its head commit.
 
 ### Development
 
