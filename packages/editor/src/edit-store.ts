@@ -1,4 +1,5 @@
 import { editStorage } from "@axonometric/contracts";
+import { Option } from "effect";
 import { useSyncExternalStore } from "react";
 
 /** Kept for the page's life when `localStorage` can't be used. */
@@ -26,15 +27,13 @@ const read = (): boolean => {
 const write = (on: boolean) => {
   remembered.on = on;
 
-  try {
+  Option.liftThrowable(() => {
     if (on) {
       localStorage.setItem(editStorage.key, editStorage.on);
     } else {
       localStorage.removeItem(editStorage.key);
     }
-  } catch {
-    // The choice lasts until the page closes.
-  }
+  })();
 
   for (const listener of listeners) {
     listener();
