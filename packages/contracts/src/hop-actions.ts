@@ -1,4 +1,4 @@
-import { Array as Arr, Option } from "effect";
+import { Array as Arr, Match, Option } from "effect";
 import { dual } from "effect/Function";
 
 import type { HopChange } from "./hop-change.ts";
@@ -170,32 +170,32 @@ export const hopActions = {
   },
 } satisfies { readonly [A in Action]: HopAction<A> };
 
+const bindHop = <A extends Action>(entry: HopAction<A>, given: Of<A>) => ({
+  describe: (names: HopNames) => entry.describe(given, names),
+  facts: (
+    current: Option.Option<Hop>,
+    data: Pick<MapData, "flows"> | undefined
+  ) => entry.facts(given, current, data),
+  isCurrent: (data: Pick<MapData, "hops">) => entry.isCurrent(given, data),
+  label: entry.label,
+  marks: () => entry.marks(given),
+  summary: (item: string, names: HopNames) => entry.summary(given, item, names),
+  targets: () => entry.targets(given),
+  text: () => entry.text(given),
+  toData: (data: MapData) => entry.toData(given, data),
+  withText: (text: string) => entry.withText(given, text),
+});
+
 /**
  * The entry for `change`'s action, bound to `change`. The table types each
  * entry by its own action's change; this is the one place that matches the
  * two up, so no other code names an action.
  */
-export const hopActionOf = (change: HopChange) => {
-  // SAFETY: the table is indexed by `change.action`, so the entry only ever
-  // reads the member of the union its key names.
-  const entry = hopActions[change.action] as HopAction<Action>;
-  // SAFETY: as above, `change` is the member that `entry` takes.
-  const given = change as Of<Action>;
-
-  return {
-    describe: (names: HopNames) => entry.describe(given, names),
-    facts: (
-      current: Option.Option<Hop>,
-      data: Pick<MapData, "flows"> | undefined
-    ) => entry.facts(given, current, data),
-    isCurrent: (data: Pick<MapData, "hops">) => entry.isCurrent(given, data),
-    label: entry.label,
-    marks: () => entry.marks(given),
-    summary: (item: string, names: HopNames) =>
-      entry.summary(given, item, names),
-    targets: () => entry.targets(given),
-    text: () => entry.text(given),
-    toData: (data: MapData) => entry.toData(given, data),
-    withText: (text: string) => entry.withText(given, text),
-  };
-};
+export const hopActionOf = (change: HopChange) =>
+  Match.value(change).pipe(
+    Match.discriminatorsExhaustive("action")({
+      add: (found) => bindHop(hopActions.add, found),
+      delete: (found) => bindHop(hopActions.delete, found),
+      relabel: (found) => bindHop(hopActions.relabel, found),
+    })
+  );
