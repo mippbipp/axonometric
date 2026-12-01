@@ -20,7 +20,6 @@ import { fontFaceCss } from "./font-face.ts";
 import { MapDrawing } from "./map-drawing.tsx";
 import { PassThrough } from "./pass-through.ts";
 
-/** Space around the drawing, in drawing units. */
 const margin = 16;
 
 /** An SVG file's text and its size in pixels. */
@@ -30,7 +29,6 @@ export interface SvgFile {
   readonly width: number;
 }
 
-/** The drawing's text sizes are those of a view at real size. */
 const exportZoom = 1;
 
 const xmlDeclaration = '<?xml version="1.0" encoding="UTF-8"?>\n';
@@ -43,18 +41,8 @@ const xmlDeclaration = '<?xml version="1.0" encoding="UTF-8"?>\n';
 const decorative =
   /<(?<tag>defs|rect|polygon|polyline|path|circle|ellipse|line)(?![^>]* aria-hidden=)(?=[\s/>])/gu;
 
-/**
- * The attributes only the live page uses. `data-faded` stays: it says which
- * parts the spotlight fades, for a reader of the file.
- */
 const livePage = /\s(?:data-(?!faded=)[\w-]+|pointer-events)="[^"]*"/gu;
 
-/**
- * Writes the finishing touches that need markup rather than components:
- * leaves out `data-*` attributes, except `data-faded`, and `pointer-events`,
- * which only the live page uses, and hides every decorative part from
- * assistive technology.
- */
 const finished = (markup: string) =>
   Str.replaceAll(
     decorative,
@@ -134,7 +122,6 @@ export const svgFileOf = ({
         aria-labelledby={`${prefix}title ${prefix}desc`}
         fontFamily={exportFontStack}
         fontSize={12}
-        // Text at the width the scene measured, as on the page.
         textRendering="geometricPrecision"
       >
         <title id={`${prefix}title`}>{title}</title>

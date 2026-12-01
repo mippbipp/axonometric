@@ -26,7 +26,6 @@ export interface StructureFrameProps {
   readonly status: Status;
 }
 
-/** What a view's drawing of one structure takes. */
 export interface StructureDrawingProps {
   /** As `StructureFrameProps.faded`. */
   readonly faded: boolean | undefined;
@@ -34,6 +33,5 @@ export interface StructureDrawingProps {
   readonly hatch: string;
   /** Whether the chapter reveals the structure, so it's drawn as new. */
   readonly isNew: boolean;
-  /** The structure as the scene lays it out for the view. */
   readonly placed: SceneStructure;
 }

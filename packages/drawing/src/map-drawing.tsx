@@ -27,16 +27,12 @@ function NameTag({
   grow,
   placed,
 }: {
-  /** Whether the spotlight fades the structure, and so its tag. */
   readonly faded: boolean | undefined;
-  /** How much the text is grown, to match the size the scene placed it at. */
   readonly grow: number;
   readonly placed: SceneStructure;
 }) {
   const { paint } = useDrawing();
   const { tag } = placed;
-  // The border and text fade like a hop's line. The fill stays opaque, so
-  // the tag still masks the lines behind it and its text stays legible.
   const fade = fadeAttributes({ faded, strength: fadedOpacity.line });
 
   return (
@@ -78,10 +74,6 @@ const diamond = (at: ScreenPoint) =>
     { sx: at.sx - 3.5, sy: at.sy },
   ]);
 
-/**
- * The arrowhead on the last leg: its tip on the route's end and its base
- * across the line, `arrowLength` back.
- */
 const arrowPoints = (points: ReadonlyArray<ScreenPoint>) => {
   const head = arrowheadOf(points);
   const polygon = arrowPolygon(points);
@@ -91,7 +83,6 @@ const arrowPoints = (points: ReadonlyArray<ScreenPoint>) => {
     : { base: head.base, polygon: toPoints(polygon) };
 };
 
-/** A hop's line, with the arrowhead drawn as part of its last segment. */
 function Arrow({
   dashed = false,
   head,
@@ -104,7 +95,6 @@ function Arrow({
   const { paint } = useDrawing();
   const arrow = head ? arrowPoints(points) : null;
 
-  // The line stops at the arrowhead's base, so the head's tip is the end.
   const line = arrow === null ? points : [...points.slice(0, -1), arrow.base];
 
   return (
@@ -134,14 +124,10 @@ function HopArrow({
   routed,
   state,
 }: {
-  /** Whether the spotlight fades the hop, or `undefined` without one. */
   readonly faded: boolean | undefined;
-  /** Whether to mark the route's bends with diamonds. */
   readonly markBends: boolean;
-  /** Called with the hop's id while the pointer is on its line, else null. */
   readonly onHover: ((hop: string | null) => void) | undefined;
   readonly routed: SceneHop;
-  /** The page's mark on the hop: a proposal that draws it, or one that deletes it. */
   readonly state: HopState | undefined;
 }) {
   const { idOf, live, paint } = useDrawing();
@@ -164,7 +150,6 @@ function HopArrow({
       }}
     >
       <title>{hop.label}</title>
-      {/* A wide, invisible line, so the hop is easy to point at. */}
       {live ? (
         <polyline
           fill="none"
@@ -192,13 +177,6 @@ function HopArrow({
  */
 export type HopState = "proposed" | "removed";
 
-/**
- * The stretches of a hop's route that boxes are drawn over, drawn again
- * faintly on top of those boxes, so the hop never disappears. The stretch
- * that reaches an end hidden behind a box carries a faint arrowhead, since
- * the solid one is under the box; an end on a visible edge has its solid
- * head and no faint one.
- */
 function HiddenHop({
   faded,
   routed,
@@ -229,10 +207,6 @@ function HiddenHop({
   );
 }
 
-/**
- * A hop's label, drawn above every box so none hides it. A label the scene
- * found no room for shows only while `shown`, which a file never sets.
- */
 function HopLabel({
   faded,
   grow,
@@ -240,10 +214,8 @@ function HopLabel({
   shown,
 }: {
   readonly faded: boolean | undefined;
-  /** How much the text is grown, to match the size the scene placed it at. */
   readonly grow: number;
   readonly routed: SceneHop;
-  /** Whether to show the label even where the scene found no room. */
   readonly shown: boolean;
 }) {
   const { paint } = useDrawing();
@@ -269,7 +241,6 @@ function HopLabel({
   );
 }
 
-/** The diagonal hatching that faces are filled with. */
 function HatchPattern({ id }: { readonly id: string }) {
   const { paint } = useDrawing();
 

@@ -13,18 +13,14 @@ import type { StructureFrameProps } from "./structure-drawing.ts";
  */
 export type Paint = Readonly<Record<keyof typeof palette.light, string>>;
 
-/** `faceOff` is `--face-off`, as `index.css` writes it. */
 const variableOf = (name: string) =>
   `var(--${Str.snakeToKebab(Str.camelToSnake(name))})`;
 
-/** The page's paint: one CSS variable for each colour in the palette. */
 export const pagePaint: Paint = Rec.map(palette.light, (_value, name) =>
   variableOf(name)
 );
 
-/** What a drawing needs to know about where it is drawn. */
 export interface DrawingEnvironment {
-  /** The group one structure's parts are drawn in. */
   readonly Frame: ComponentType<StructureFrameProps>;
   /**
    * The `id` of a part of a file, such as `chapter-3-structure-gate`, or

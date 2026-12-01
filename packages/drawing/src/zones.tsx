@@ -5,7 +5,6 @@ import type { ComponentType } from "react";
 
 import { useDrawing } from "./drawing-context.ts";
 
-/** How strong a zone's fill and outline are, as shares of ink. */
 const plateFill = 0.05;
 
 const plateStroke = 0.45;
@@ -27,14 +26,11 @@ function ZoneTitle({ drawing }: { readonly drawing: SceneZone }) {
       stroke="none"
       transform={drawing.titleTransform}
     >
-      {/* The page sets titles in capitals with CSS, keeping them as written
-          for assistive technology; a file has no stylesheet. */}
       {live ? title : Str.toUpperCase(title)}
     </text>
   );
 }
 
-/** A zone in the Iso view: a plate on the ground, with its title. */
 export function IsoPlate({ drawing }: { readonly drawing: SceneZone }) {
   const { idOf, paint } = useDrawing();
 
@@ -57,7 +53,6 @@ export function IsoPlate({ drawing }: { readonly drawing: SceneZone }) {
   );
 }
 
-/** A zone in Plan view: a rounded outline from above, with its title. */
 export function PlanPlate({ drawing }: { readonly drawing: SceneZone }) {
   const { idOf, paint } = useDrawing();
   const { bounds } = drawing;
@@ -94,7 +89,6 @@ export function Zones({
   Plate,
   zones,
 }: {
-  /** How the view draws one zone. */
   readonly Plate: ComponentType<{ readonly drawing: SceneZone }>;
   readonly zones: ReadonlyArray<SceneZone>;
 }) {
