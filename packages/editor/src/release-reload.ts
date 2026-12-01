@@ -1,6 +1,5 @@
 import { Option, Schema } from "effect";
 
-/** Where a tab keeps the releases it has reloaded for. */
 const reloadedKey = "axonometric-reloaded-for";
 
 const ReloadedFor = Schema.fromJsonString(Schema.Array(Schema.String));
@@ -13,12 +12,6 @@ const encodeReloaded = Schema.encodeOption(ReloadedFor);
 const tabStorage = (): Option.Option<Storage> =>
   Option.liftThrowable(() => sessionStorage)();
 
-/**
- * Reloads the page to run the server's page for `release`, unless this tab
- * already reloaded for it. A tab whose storage
- * is blocked can't tell, so it doesn't reload. A server that names no
- * release counts as one release, `unnamed`.
- */
 export const reloadFor = (release: Option.Option<string>): void => {
   const storage = tabStorage();
   const named = Option.getOrElse(release, () => "unnamed");

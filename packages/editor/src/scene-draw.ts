@@ -14,58 +14,38 @@ import { Array as Arr, Effect, Fiber, Result, Schema } from "effect";
 
 import { fitExtraPoints, noFitExtras } from "./fit-extras.ts";
 
-/**
- * Drawing a big map's scene and its zoom to fit takes about a second, so the
- * page asks a worker to draw a map it hasn't drawn yet. The worker routes it,
- * draws what the page will ask for, and sends back every route, scene and
- * name tag clash it made, for the page's scene cache to keep.
- */
-
 const CanvasSize = Schema.Struct({
   width: Schema.Finite,
   height: Schema.Finite,
 });
 
-/** What carries a note, as the fit counts it: see `FitExtras`. */
 const FitNotes = Schema.Struct({
   hops: Schema.Array(Schema.String),
   spots: Schema.Array(GridPoint),
   structures: Schema.Array(Schema.String),
 });
 
-/** What the page's fit counts besides the map: see `FitExtras`. */
 const FitExtrasSchema = Schema.Struct({
   candidate: Schema.NullOr(Placement),
   notes: Schema.NullOr(FitNotes),
 });
 
-/**
- * The structures a fit holds on a canvas of `size`, and the extra points it
- * counts, as the page fits them.
- */
 const FitWant = Schema.Struct({
   extras: FitExtrasSchema,
   fitTo: Schema.Array(Schema.String),
   size: CanvasSize,
 });
 
-/** One drawing the page will want of the map: a view, labelled as the page labels it. */
 export const SceneWant = Schema.Struct({
   view: Schema.Literals(["iso", "plan"]),
   labelFirst: Schema.Array(Schema.String),
-  /** The hops whose labels are placed, or none to place every one. */
   labelled: Schema.NullOr(Schema.Array(Schema.String)),
   zoom: Schema.Finite,
-  /** The canvas to fit, when the page is about to fit the map. */
   fit: Schema.NullOr(FitWant),
 });
 
 export type SceneWant = typeof SceneWant.Type;
 
-/**
- * The map to draw, and what to draw of it, first things first. `ask` names
- * it, so the page can drop answers to a map it has moved past.
- */
 export const SceneAsk = Schema.Struct({
   kind: Schema.Literal("scene ask"),
   ask: Schema.Int,
@@ -77,17 +57,10 @@ export const SceneAsk = Schema.Struct({
 
 export type SceneAsk = typeof SceneAsk.Type;
 
-/**
- * What the worker drew for one want of an ask: the routes, and every scene
- * and tag clash set the drawing asked for. A scene goes as is: it is plain
- * data, and the page keeps it in its cache without checking it again.
- */
 export interface SceneAnswer {
   readonly ask: number;
-  /** Whether this is the ask's last answer. */
   readonly done: boolean;
   readonly drawn: ReadonlyArray<DrawnScene>;
-  /** Whether the scenes the ask's fit tries are in, if it asked for one. */
   readonly fitted: boolean;
   readonly kind: "scene answer";
   readonly routes: Readonly<Record<string, HopRoute>>;
@@ -104,18 +77,12 @@ const SceneAnswerShape = Schema.Struct({
 
 const decodeShape = Schema.decodeUnknownResult(SceneAnswerShape);
 
-/**
- * Reads an answer from the worker. The worker is the page's own code, so
- * only the envelope is checked; the scenes in it are trusted as the page
- * would trust its own.
- */
 export const readSceneAnswer = (message: unknown): SceneAnswer | undefined => {
   const decoded = decodeShape(message);
 
   return Result.isSuccess(decoded) ? (message as SceneAnswer) : undefined;
 };
 
-/** Draws one want, recording every scene it asks the cache for. */
 const drawWant = (
   {
     data,
@@ -166,8 +133,6 @@ const drawAsk = Effect.fnUntraced(function* (
   const [first, ...rest] = ask.wants;
   const fits = Arr.filter(rest, ({ fit }) => fit !== null);
   const later = Arr.filter(rest, ({ fit }) => fit === null);
-  // The zooms the page may draw at: the one it draws now, and the one each
-  // fit settles on.
   const zooms = new Set(Arr.map(ask.wants, ({ zoom }) => zoom));
 
   const send = (
@@ -208,15 +173,10 @@ const drawAsk = Effect.fnUntraced(function* (
   }
 });
 
-/** The ask being drawn, if any. */
 interface Drawing {
   drawing: Fiber.Fiber<void> | undefined;
 }
 
-/**
- * Draws one ask at a time: a newer ask stops the one being drawn, between
- * two wants. The worker runs it.
- */
 export const sceneDrawer = (answer: (found: SceneAnswer) => void) => {
   const held: Drawing = { drawing: undefined };
 

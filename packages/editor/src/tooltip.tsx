@@ -13,11 +13,6 @@ import type { Hovered, TooltipActions } from "./tooltip-context.ts";
 import { tooltipPlacement } from "./tooltip-placement.ts";
 import type { Box } from "./tooltip-placement.ts";
 
-/**
- * Holds which structure is under the pointer or keyboard focus, and the one
- * tooltip every structure shares. The actions sit in their own context, so a
- * hover only redraws what reads the id.
- */
 export function TooltipProvider({
   children,
 }: {
@@ -35,8 +30,6 @@ export function TooltipProvider({
       },
       last: () => latest.current,
       show: (next) => {
-        // Small pointer moves keep the tooltip where it is, so moving over a
-        // structure doesn't make it chase the pointer.
         const { current } = latest;
 
         if (
@@ -67,11 +60,6 @@ const toBox = (rect: DOMRect): Box => ({
   width: rect.width,
 });
 
-/**
- * Where the tooltip for `hovered` goes, as the corner ui-sdk lines it up
- * with: clear of the other structures and name tags, and inside the canvas.
- * See `tooltipPlacement` for the order it tries.
- */
 const placeAt = (hovered: Hovered, tooltip: HTMLElement) => {
   const target = document.querySelector(
     `[data-structure="${CSS.escape(hovered.id)}"]`
@@ -100,15 +88,6 @@ const placeAt = (hovered: Hovered, tooltip: HTMLElement) => {
   return { x: at.left, y: at.top };
 };
 
-/**
- * The hovered structure's code, name, status and one-liner, in ui-sdk's
- * Tooltip. Every structure is a trigger of the one tooltip, through
- * `StructureTarget`, so ui-sdk opens it on hover and on keyboard focus,
- * closes it on Escape, and describes the structure by it. Where it sits is
- * ours: ui-sdk only puts it above or below its trigger, and this keeps it off
- * the other structures. It is the point `placeAt` picks, and ui-sdk lines its
- * top-left corner up there.
- */
 export function StructureTooltip() {
   const actions = use(TooltipActionsContext);
   const byId = useStructuresById();

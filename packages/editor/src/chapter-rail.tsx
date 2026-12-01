@@ -9,11 +9,6 @@ import { Array as Arr } from "effect";
 import { controlClass } from "./control-class.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/**
- * Numbered buttons for every chapter, and the current chapter's title. The
- * rail is one Tab stop, held by the current chapter; ← and → move focus along
- * it without changing the chapter.
- */
 export function ChapterRail({ className }: { readonly className?: string }) {
   const { goTo, index, stop, stops } = useWalkthrough();
 

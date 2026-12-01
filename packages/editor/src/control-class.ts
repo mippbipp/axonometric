@@ -1,4 +1,3 @@
-/** The look of the walkthrough's small bordered buttons. A button that says why it can't be pressed uses `aria-disabled`, so it keeps focus and its tooltip. */
 export const controlClass =
   "border-ink focus-visible:outline-ink cursor-pointer border bg-paper text-ink px-2 py-0.5 text-xs focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-solid disabled:cursor-default disabled:opacity-40 aria-disabled:cursor-default aria-disabled:opacity-40";
 

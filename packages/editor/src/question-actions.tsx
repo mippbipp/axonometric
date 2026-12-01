@@ -10,25 +10,13 @@ import { NoteForm } from "./note-form.tsx";
 import { entriesOfKind, useReview } from "./review-context.ts";
 import { today } from "./today.ts";
 
-/** Called when the answer to a discard is not needed: the page shows the new state itself. */
 const noop = () => {};
 
-/**
- * What the engineer can do with one open question: answer it. The answer
- * saves as a proposal with today's date. While one waits, it shows here with
- * its status, and an open one can be discarded. A rejected answer stays with
- * the agent's reason, and the question can be answered again.
- *
- * The agent records who answered when it folds the answer into data.mjs, so
- * the form doesn't ask.
- */
 export function QuestionAnswer({
   question,
   structure,
 }: {
-  /** The question's id, such as Q-P1. */
   readonly question: string;
-  /** The id of the structure the question is on. */
   readonly structure: string;
 }) {
   const review = useReview();
@@ -123,17 +111,7 @@ export function QuestionAnswer({
   );
 }
 
-/**
- * The questions the engineer raised on a structure that are still on the
- * page, each with its status, and a form that raises another. The agent
- * assigns the question's id when it accepts it, so none shows here.
- */
-export function RaisedQuestions({
-  structure,
-}: {
-  /** The id of the structure. */
-  readonly structure: string;
-}) {
+export function RaisedQuestions({ structure }: { readonly structure: string }) {
   const review = useReview();
   const editOn = useEditOn();
 

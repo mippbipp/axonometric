@@ -7,32 +7,20 @@ import type {
 } from "@axonometric/contracts";
 import { Array as Arr } from "effect";
 
-/**
- * The hops one packet carries, in order, on a loop. A chapter's own hops make
- * one run; a flow choice makes one run per flow it plays.
- */
 export interface PacketRun {
   readonly hops: ReadonlyArray<Hop>;
-  /** The chapter's or the flow's id. */
   readonly id: string;
-  /** The chapter title or flow name, for the packet panel. */
   readonly name: string;
 }
 
-/** A chapter, and the map it belongs to. */
 export interface ChapterOfMap {
   readonly state: MapState;
   readonly stop: ChapterStop;
 }
 
-/**
- * A string that names a flow choice, equal for equal choices. Playback
- * restarts when it changes, and the flow picker uses it to mark its choice.
- */
 export const flowChoiceKey = (choice: FlowChoice) =>
   choice.kind === "flow" ? `flow:${choice.id}` : choice.kind;
 
-/** One button of the flow picker. */
 export interface FlowOption {
   readonly choice: FlowChoice;
   readonly key: string;
@@ -64,18 +52,11 @@ export const flowOptionsOf = ({
     ({ choice, label }) => ({ choice, key: flowChoiceKey(choice), label })
   );
 
-/** What a chapter plays for one flow choice. */
 export interface ChapterPlay {
-  /** Names the chapter and the choice together; see `flowChoiceKey`. */
   readonly key: string;
   readonly runs: ReadonlyArray<PacketRun>;
 }
 
-/**
- * What a chapter plays for `choice`: one run for the chapter's hops or for
- * one flow, or one run per flow for "all". Hops whose ends aren't revealed
- * or placed are left out, and empty runs are dropped.
- */
 export const chapterPlayOf = ({
   choice,
   state,

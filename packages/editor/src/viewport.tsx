@@ -13,24 +13,13 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { uiControlClass } from "./control-class.ts";
 
-/** How much one press of + or - zooms. */
 const zoomStep = 1.25;
 
-/**
- * Zoom limits. Out to half the fitted scale or half size, whichever is
- * smaller; in to four times the fitted scale or four times real size,
- * whichever is larger.
- */
 const limitsFor = (fitScale: number) => ({
   max: Math.max(fitScale, 1) * 4,
   min: Math.min(fitScale, 1) / 2,
 });
 
-/**
- * The camera that shows, in `next`'s projection, the ground point `camera` shows
- * in the middle of a canvas of `size` in `previous`'s projection, with a
- * grid unit as long on screen as before.
- */
 const reprojected = ({
   camera,
   next,
@@ -57,11 +46,6 @@ const reprojected = ({
   };
 };
 
-/**
- * Presses that start on a structure, a packet, a resize handle, a segment of
- * a hop's route or a zone's title don't pan, so clicks and drags on them
- * still land. Nor does a Shift press, which draws a selection box.
- */
 const claims = (event: PointerEvent) =>
   event.shiftKey ||
   (event.target instanceof Element &&
@@ -69,19 +53,6 @@ const claims = (event: PointerEvent) =>
       "[data-structure], [data-packet], [data-resize-handle], [data-edge-handle], [data-route-segment], [data-zone-title-hit]"
     ) !== null);
 
-/**
- * An SVG canvas you can pan and zoom. It shows the camera `fit` returns for
- * its size on first draw, when `fitKey` changes, when it's resized and when
- * the engineer asks. Other changes, such as a moved structure, keep the
- * current zoom and pan; the next fit uses the new geometry. Drag on empty
- * space to pan: a press becomes a pan once it moves 3 px along either axis,
- * as every canvas drag does, and Shift-drag is left to the selection box.
- * The wheel or a pinch zooms; `+`, `-` and `0` zoom in, out and to fit.
- * When `ground` changes to another view's projection, the ground point in
- * the middle stays in the middle, and a grid unit keeps its length on
- * screen. `onTextZoom` hears the zoom the text should be sized for (see
- * `textZoomOf`) whenever it changes step.
- */
 export function Viewport({
   children,
   fit,
@@ -91,13 +62,9 @@ export function Viewport({
   title,
 }: {
   readonly children: ReactNode;
-  /** The camera that fits the drawing to a canvas of the given size. */
   readonly fit: (size: CanvasSize) => Camera;
-  /** Names what `fit` fits, such as a chapter. A new key refits the view. */
   readonly fitKey?: string;
-  /** How the drawing projects the ground, to keep the middle on a switch. */
   readonly ground?: GroundProjection | undefined;
-  /** Called with the zoom text is sized for, each time it changes. */
   readonly onTextZoom?: ((zoom: number) => void) | undefined;
   readonly title: string;
 }) {
@@ -121,8 +88,6 @@ export function Viewport({
     }
   }, []);
 
-  // Keep the middle before the first paint in the new projection. A new
-  // chapter in the same render refits anyway, below.
   useLayoutEffect(() => {
     const previous = projectedBy.current;
     const api = canvas.current;
@@ -149,7 +114,6 @@ export function Viewport({
     );
   }, [ground]);
 
-  // Fit before the first paint, and again when the key changes.
   useLayoutEffect(() => {
     if (fittedFor.current !== fitKey) {
       fittedFor.current = fitKey;

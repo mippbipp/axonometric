@@ -11,7 +11,6 @@ const units = [
   readonly unit: Intl.RelativeTimeFormatUnit;
 }>;
 
-/** How long ago a saved date was, such as "5 minutes ago" or "yesterday". */
 export const relativeTime = (iso: string): string => {
   const then = DateTime.make(iso);
 
@@ -39,7 +38,6 @@ export const relativeTime = (iso: string): string => {
   return format.format(-Math.round(seconds / unit.seconds), unit.unit);
 };
 
-/** The full date and time, for a tooltip and the revision banner. */
 export const fullDate = (iso: string): string =>
   Option.match(DateTime.make(iso), {
     onNone: () => iso,

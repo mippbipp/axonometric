@@ -13,12 +13,6 @@ const firstOpen = (steps: ReadonlyArray<Step>) =>
 const tooltipOpen = () =>
   document.querySelector('[role="tooltip"][data-open]') !== null;
 
-/**
- * Escape lets go of one thing a press, the first that is open: the armed
- * Note tool, a spot's panel, then an open tooltip, the multi-selection, the
- * selected hop, the inside view and the pinned structure. A hop being drawn
- * is dropped on any Escape, from a field too.
- */
 export const useEscapeKey = () => {
   const drafting = useHopDraft();
   const preview = useChangePreview();

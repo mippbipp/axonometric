@@ -1,10 +1,6 @@
 import { groundProjections } from "@axonometric/contracts";
 import type { GridPoint, View } from "@axonometric/contracts";
 
-/**
- * Maps a pointer to the ground: through the viewport's transform into
- * drawing units, then through the view's inverse projection.
- */
 export const groundAt = ({
   element,
   event,

@@ -7,13 +7,11 @@ import type { CompareKind } from "./compare-looks.ts";
 import { uiControlClass } from "./control-class.ts";
 import { fullDate } from "./relative-time.ts";
 
-/** What differs, as the banner counts it. */
 export interface DifferenceCount {
   readonly layout: number;
   readonly meaning: number;
 }
 
-/** One swatch and word of the legend: the look's stroke and dash, drawn small. */
 function LegendItem({ kind }: { readonly kind: CompareKind }) {
   const look = looks[kind];
 
@@ -41,12 +39,6 @@ function LegendItem({ kind }: { readonly kind: CompareKind }) {
   );
 }
 
-/**
- * The sign that the page shows a past revision, over the canvas where the
- * notices go, so it never resizes the map. It says which revision and when,
- * that editing is off, and offers Compare, Restore and Back to current. With
- * Compare on it adds the legend.
- */
 export function RevisionBanner({
   canRestore,
   comparing,

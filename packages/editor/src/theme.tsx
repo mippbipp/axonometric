@@ -6,13 +6,8 @@ import { uiControlClass } from "./control-class.ts";
 import { darkQuery, readChoice, readSystem } from "./theme-state.ts";
 import type { Theme } from "./theme-state.ts";
 
-/** A theme the engineer picked, or `system` to follow the colour scheme. */
 export type ThemeChoice = "system" | Theme;
 
-/**
- * The `localStorage` key for the engineer's choice. index.html reads it too,
- * before the page draws, so keep the two in step.
- */
 const storageKey = "axonometric-theme";
 
 /** `localStorage` can throw: a `file://` page may not be allowed to use it. */
@@ -70,12 +65,6 @@ const actions = {
   system: "Follow system theme",
 } as const satisfies Record<ThemeChoice, string>;
 
-/**
- * Following the system, a click switches to the opposite of what's showing.
- * With a theme picked, a click goes back to following the system. The button
- * says what the next click does. The choice lives in `data-theme` on
- * `<html>` and in `localStorage`.
- */
 export function ThemeToggle() {
   const choice = useSyncExternalStore(subscribeChoice, readChoice);
   const system = useSyncExternalStore(subscribeSystem, readSystem);

@@ -54,7 +54,6 @@ import { ViewToggle } from "./view-toggle.tsx";
 import { useWalkthrough } from "./walkthrough-context.ts";
 import { WalkthroughProvider } from "./walkthrough.tsx";
 
-/** The keys the hint bar lists, for what's on screen. */
 const hintsOf = ({
   canGoInside,
   editable,
@@ -64,16 +63,11 @@ const hintsOf = ({
   overviewOpen,
   selected,
 }: {
-  /** Whether the selected structure has steps. */
   readonly canGoInside: boolean;
-  /** Whether the page has an Edit button, which `e` presses. */
   readonly editable: boolean;
-  /** Whether Edit is on, so the page can edit the layout. */
   readonly editing: boolean;
   readonly inside: boolean;
-  /** How many structures are in the multi-selection. */
   readonly multiSelected: number;
-  /** Whether the How it's built page is open. */
   readonly overviewOpen: boolean;
   readonly selected: boolean;
 }) => {
@@ -124,19 +118,10 @@ const hintsOf = ({
       ];
 };
 
-/**
- * Things to show under the chapter rail, such as the live page's notices.
- * They're in the flow under the rail, so a rail that wraps pushes them down
- * instead of being covered.
- */
 interface Notices {
   readonly notices?: ReactNode;
 }
 
-/**
- * The `e` key. It reads the add form, to close it with Edit, so it is its own
- * component: typing in the form then doesn't draw the whole page again.
- */
 function EditToggleKey() {
   useEditToggleKey();
 
@@ -152,8 +137,6 @@ function WalkthroughPage({ notices }: Notices) {
   const byId = useStructuresById();
   const insideStructure = inside === null ? undefined : byId.get(inside);
   const selectedStructure = selected === null ? undefined : byId.get(selected);
-  // The view lives here, in memory, so switching it keeps every provider's
-  // state: the chapter, the selection and the packets.
   const [view, setView] = useState<View>("iso");
   const [agentNotice, setAgentNotice] = useState<string | null>(null);
 
@@ -162,8 +145,6 @@ function WalkthroughPage({ notices }: Notices) {
   useEditKeys();
   useInsideFocus(inside);
 
-  // Switching views while a page covers the map would change what's under
-  // it unseen, so the toggle and `v` both wait until it's closed.
   const blockedBy = [
     ...(insideStructure === undefined
       ? []
@@ -207,9 +188,6 @@ function WalkthroughPage({ notices }: Notices) {
       <div className="relative flex min-h-0 flex-1">
         <SideIndex />
         <MapSurface>
-          {/* The map stays mounted, hidden, while the inside view is open,
-              so its pan and zoom survive the visit. It keeps its size, so
-              the viewport doesn't refit on a resize. */}
           <div
             className={cn(
               "absolute inset-0",
@@ -236,8 +214,6 @@ function WalkthroughPage({ notices }: Notices) {
               />
             </MapView>
             <div className="pointer-events-none absolute inset-x-3 top-3 bottom-2/3 flex flex-col items-start gap-2">
-              {/* The toolbar shares the rail's row and wraps below it when
-                  both don't fit, so it never covers the chapter title. */}
               <div className="flex w-full flex-wrap items-start gap-x-3 gap-y-2">
                 <ChapterRail className="pointer-events-auto min-w-0 flex-1 basis-80" />
                 <EditToolbar
@@ -245,7 +221,6 @@ function WalkthroughPage({ notices }: Notices) {
                   view={view}
                 />
               </div>
-              {/* The inside view shows the notices instead, while it's open. */}
               {insideStructure === undefined ? (
                 <>
                   <AgentNotice notice={agentNotice} />
@@ -253,8 +228,6 @@ function WalkthroughPage({ notices }: Notices) {
                 </>
               ) : null}
             </div>
-            {/* Stops short of the zoom controls at the bottom right, and wraps
-                upward when the flows don't fit on one line. */}
             <div
               className="absolute bottom-3 left-3 flex max-w-[calc(100%-13rem)] flex-wrap items-center gap-x-3 gap-y-1.5"
               data-playback-bar
@@ -289,10 +262,6 @@ function WalkthroughPage({ notices }: Notices) {
         <SidePanel />
         <OverviewPage />
       </div>
-      {/* One line, fixed height, so changing hints never resizes the canvas:
-          a resize refits the view and loses the engineer's zoom. Hints that
-          don't fit wrap onto a second line, which the list clips, so a hint
-          shows whole or not at all. */}
       <footer
         className="border-ink flex h-6 shrink-0 border-t px-4 py-1 text-xs opacity-70"
         data-hints
@@ -321,10 +290,6 @@ function WalkthroughPage({ notices }: Notices) {
   );
 }
 
-/**
- * The map page. It draws whatever map state it's given; the caller decides
- * where the state comes from.
- */
 export function App({
   notices,
   state,

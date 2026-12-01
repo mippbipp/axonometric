@@ -19,12 +19,10 @@ import {
 } from "./suggestions.ts";
 import type { Entry } from "./suggestions.ts";
 
-/** Called when the answer to a write is not needed: the page shows the new state itself. */
 const noop = () => {};
 
 const labelClass = "text-2xs tracking-widest uppercase opacity-70";
 
-/** The button that discards an open suggestion. */
 export function DiscardSuggestion({ entry }: { readonly entry: Entry }) {
   const review = useReview();
 
@@ -43,7 +41,6 @@ export function DiscardSuggestion({ entry }: { readonly entry: Entry }) {
   );
 }
 
-/** The button that opens an open suggestion to edit it again. */
 export function EditSuggestion({
   entry,
   onEdit,
@@ -66,7 +63,6 @@ export function EditSuggestion({
   );
 }
 
-/** The box a suggestion is written in, for a new one or an open one edited again. */
 function SuggestionForm({
   field,
   onDone,
@@ -76,10 +72,8 @@ function SuggestionForm({
 }: {
   readonly field: TextField;
   readonly onDone: () => void;
-  /** The open suggestion being edited again, if any. */
   readonly open: Entry | undefined;
   readonly structure: string;
-  /** The text as data.mjs has it. */
   readonly text: string;
 }) {
   const review = useReview();
@@ -128,12 +122,6 @@ function SuggestionForm({
   );
 }
 
-/**
- * A suggestion shown beside the original: its new text, whether the original
- * has changed since, its status, and `children` while it is open, which are
- * the buttons that change or discard it. A suggestion waiting in a batch has
- * none, since it belongs to the agent until the commit.
- */
 function SuggestionBeside({
   children,
   className,
@@ -143,7 +131,6 @@ function SuggestionBeside({
   readonly children?: ReactNode;
   readonly className: string | undefined;
   readonly entry: Entry;
-  /** The text as data.mjs has it. */
   readonly text: string;
 }) {
   const { item, status } = entry;
@@ -168,10 +155,6 @@ function SuggestionBeside({
   );
 }
 
-/**
- * The text with, when there is one, the suggestion beside it, the original
- * marked as current. `children` are the buttons for an open suggestion.
- */
 export function TextAndSuggestion({
   children,
   className,
@@ -181,7 +164,6 @@ export function TextAndSuggestion({
   readonly children?: ReactNode;
   readonly className: string | undefined;
   readonly found: Entry | undefined;
-  /** The text as data.mjs has it. */
   readonly text: string;
 }) {
   if (found === undefined) {
@@ -210,19 +192,13 @@ export function TextAndSuggestion({
   );
 }
 
-/**
- * The button that starts a suggestion for `what`, such as "the one-liner" or
- * "step 2": Edit, or Suggest again after the agent turned one down.
- */
 export function StartButton({
   again,
   field,
   onStart,
   what,
 }: {
-  /** Whether the text was suggested before, and the agent turned that down. */
   readonly again: boolean;
-  /** The field it starts, or the step's name field for a whole step. */
   readonly field: TextField;
   readonly onStart: () => void;
   readonly what: string;
@@ -243,34 +219,15 @@ export function StartButton({
   );
 }
 
-/**
- * One text of a structure that the engineer can edit in place: its one-liner,
- * what it does or how it's built. (A step's two texts are edited together, by
- * `SuggestableStep`.) Pressing Edit opens the text in a box; saving makes a
- * text suggestion, and the page shows it next to the original, which is
- * marked as current, until the agent has its say.
- *
- * - An open suggestion can be edited again or discarded here.
- * - One waiting in a batch shows as waiting on the agent, with no button.
- * - A rejected one stays next to the text with the agent's reason, and the
- *   text can be suggested again.
- * - One the agent took shows as the text with the verdict, since data.mjs
- *   says it now.
- *
- * On a page that can't write, this is just the text.
- */
 export function SuggestableText({
   className,
   field,
   structure,
   text,
 }: {
-  /** How the text is set. */
   readonly className?: string;
   readonly field: TextField;
-  /** The structure's id. */
   readonly structure: string;
-  /** The text as data.mjs has it. */
   readonly text: string;
 }) {
   const review = useReview();

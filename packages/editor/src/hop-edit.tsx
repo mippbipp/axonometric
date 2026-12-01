@@ -12,22 +12,14 @@ import { HopFlows } from "./hop-flows.tsx";
 import { useHopProposals } from "./hop-proposals.ts";
 import { LabelledField } from "./labelled-field.tsx";
 
-/** The box a refusal of `change` belongs to: the label's, or the panel's. */
 const refusalSite = (change: HopChange): "label" | "other" =>
   change.action === "relabel" ? "label" : "other";
 
-/**
- * A hop's panel section for proposing changes: a label to relabel, the flows
- * it is in, and a delete. Each is a proposal the agent reviews, so the page
- * draws the hop in the pending look, or struck, until then. Only a page that
- * can write has it. What the label box shows is the hop as proposed.
- */
 export function HopEdit({
   id,
   label,
 }: {
   readonly id: string;
-  /** The label the hop has on the proposed map. */
   readonly label: string;
 }) {
   const connections = useConnections();

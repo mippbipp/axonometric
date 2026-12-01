@@ -31,7 +31,6 @@ import { useWalkthrough } from "./walkthrough-context.ts";
 
 const footprintWords = `Footprint ${newStructureFootprint.w} × ${newStructureFootprint.d}`;
 
-/** What the form says about where the structure goes. */
 const spotHint = (drafted: DraftSpot) => {
   if (drafted.kind === "finding") {
     return "Finding a spot near the group…";
@@ -89,20 +88,6 @@ function CoordinateInput({
   );
 }
 
-/**
- * The form that adds a structure: its name, shape, group, status and
- * position. It lives in the side panel, beside the warnings it can raise,
- * and never over the drawing.
- *
- * The position starts at the nearest clear spot beside the chosen group's
- * zone and follows the group, shape and name until the engineer clicks the
- * map, with "Pick on map", or types a spot. Finding it takes seconds on a big
- * map, so it happens off the main thread: meanwhile the hint says so, the map
- * keeps the last spot found, and Propose waits. The new structure is a
- * proposal and shows in the pending look at once. As the fields change, the
- * panel shows what `check` would report for the map as proposed with the
- * structure added.
- */
 export function AddStructureForm() {
   const placing = usePlacing();
   const proposing = useProposed();
@@ -117,7 +102,6 @@ export function AddStructureForm() {
   const { draft } = placing;
   const finding = drafted.spot.kind === "finding";
   const shownSpot = spotShown(drafted.spot);
-  // A structure is only sent to a spot found for the name as it stands.
   const spot = finding ? null : (shownSpot ?? null);
 
   const setCoordinate = (axis: "x" | "y", value: number | null) => {

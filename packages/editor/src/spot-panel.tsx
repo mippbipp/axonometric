@@ -5,10 +5,6 @@ import { uiControlClass } from "./control-class.ts";
 import { useNoteTool } from "./note-tool-context.ts";
 import { NotesSection } from "./notes-section.tsx";
 
-/**
- * The picked empty spot in the side panel: where it is on the grid, the notes
- * pinned there, and a form that pins another. Closing it clears the pick.
- */
 export function SpotPanel({ spot }: { readonly spot: GridPoint }) {
   const tool = useNoteTool();
 

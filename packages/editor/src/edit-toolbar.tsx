@@ -20,19 +20,11 @@ import { usePlacing } from "./place-context.ts";
 import { useProposed } from "./proposed-context.ts";
 import { useSelection } from "./selection-context.ts";
 
-/**
- * What a button is called in each view. Plan view draws x to the right and
- * y down, so the names are the usual ones. The Iso view turns the ground a
- * quarter turn: x runs down and to the right, y down and to the left. There
- * "left" would line things up on a diagonal, so the buttons say which
- * diagonal edge of the ground they use instead, with the axis in brackets.
- */
 interface Names {
   readonly iso: string;
   readonly plan: string;
 }
 
-/** One button's icon, drawn on a 16 by 16 plan of the ground. */
 interface Control {
   readonly icon: ReactNode;
   readonly label: Names;
@@ -154,15 +146,8 @@ const distributions: ReadonlyArray<Control & { readonly axis: Axis }> = [
   },
 ];
 
-/** Why Distribute is off, where the engineer can read it. */
 const distributeNeedsThree = "Select three or more to distribute";
 
-/**
- * An icon drawn on the ground. In the Iso view the same drawing goes
- * through a 2:1 Iso projection (x to the lower right, y to the lower left),
- * on a wider canvas, so the icon shows the diagonal the button works along.
- * Strokes keep their width under the projection.
- */
 function Icon({
   children,
   view,
@@ -200,16 +185,6 @@ const iconButton = cn(
   "flex h-6 min-w-6 items-center justify-center px-0.5 py-0"
 );
 
-/**
- * The editing controls over the map, shown only while the page can edit:
- * Undo and Redo, and, when two or more structures are selected, Align and
- * Distribute for them. Each button is one change and one undo step.
- *
- * A button's name shows as text under the toolbar while the pointer is on
- * it or it has focus, so touch and keyboard users read it too. `view` picks
- * the icons and names: in the Iso view they say which diagonal of the ground
- * each button works along.
- */
 export function EditToolbar({
   className,
   view,
@@ -238,7 +213,6 @@ export function EditToolbar({
     setRefusal(arrange(plan));
   };
 
-  /** Shows `label` while the pointer or focus is on a button. */
   const hintFor = (label: string) => ({
     onBlur: () => {
       setHint(undefined);

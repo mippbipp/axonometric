@@ -12,7 +12,6 @@ import { useSelection } from "./selection-context.ts";
 const itemsText = (count: number) =>
   `${count} ${count === 1 ? "item" : "items"}`;
 
-/** Who made the accepted layout changes, such as "2 by you, 1 by the agent". */
 const authorsText = ({
   agent,
   engineer,
@@ -28,10 +27,6 @@ const authorsText = ({
     ", "
   );
 
-/**
- * One difference as text. When it names a structure, choosing it selects
- * that structure on the map, which shows its panel.
- */
 function DifferenceItem({ line }: { readonly line: DifferenceLine }) {
   const { select } = useSelection();
   const { structureId } = line;
@@ -71,12 +66,6 @@ function Differences({
   );
 }
 
-/**
- * The History tab: every revision, newest first, with its number, message,
- * how long ago it was saved and how many items it decided. Choosing one
- * opens it on the map, read-only. With Compare on, it lists each difference
- * from the accepted map as text, and choosing one selects its structure.
- */
 export function HistoryTab() {
   const history = useHistory();
 

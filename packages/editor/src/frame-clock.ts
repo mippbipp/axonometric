@@ -1,12 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
 
-/** The longest frame a clock counts, so a stalled tab doesn't jump ahead. */
 const maxFrameSeconds = 0.05;
 
-/**
- * Calls `advance` with the seconds since the last frame, once per animation
- * frame, while `playing` is true. Packet playback and the inside view share it.
- */
 export const useFrameClock = ({
   advance,
   playing,

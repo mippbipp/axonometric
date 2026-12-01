@@ -10,30 +10,19 @@ import { Array as Arr } from "effect";
 
 import { controlClass } from "./control-class.ts";
 
-/** What a restore did, for the dialog that reports it. */
 export interface RestoreReport {
-  /** Differences in what the map says, which a restore can't turn into layout changes. */
   readonly meaning: ReadonlyArray<DifferenceLine>;
-  /** Why the layout couldn't be restored, when it couldn't. */
   readonly refusal: string | undefined;
-  /** The layout differences that became pending changes. */
   readonly restored: ReadonlyArray<DifferenceLine>;
   readonly revision: number;
-  /** Route differences, which aren't pending changes yet. */
   readonly routes: ReadonlyArray<DifferenceLine>;
 }
 
-/**
- * Where focus goes when the dialog closes. The Restore button that opened it
- * is gone by then, so it goes to the revision's row in the History tab, or to
- * the History tab when the row isn't drawn.
- */
 const afterClose = (revision: number) => (): HTMLElement | null =>
   document.querySelector<HTMLElement>(
     `[data-history-list] [data-revision="${revision}"]`
   ) ?? document.querySelector<HTMLElement>('[role="tab"][data-tab="history"]');
 
-/** What the dialog says about the layout changes a restore made. */
 const restoredText = (count: number) =>
   count === 1
     ? "1 layout difference is now a pending change. Review it in the Pending tab, or undo it."
@@ -55,13 +44,6 @@ function Lines({
   );
 }
 
-/**
- * Says what a restore did, and lists the differences it couldn't turn into
- * pending layout changes, so none is dropped without a word. A modal dialog
- * on ui-sdk's `Dialog`: it takes focus, traps Tab, Escape closes it, and
- * focus returns to where it came from. It is open while it is mounted, and
- * `onClose` is how it asks to be unmounted.
- */
 export function RestoreDialog({
   onClose,
   report,

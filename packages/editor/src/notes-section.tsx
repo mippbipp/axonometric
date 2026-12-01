@@ -7,11 +7,6 @@ import { NoteForm } from "./note-form.tsx";
 import { noteTargetKey } from "./note-target.ts";
 import { entriesOfKind, useReview } from "./review-context.ts";
 
-/**
- * The notes pinned to `target`, each with its status and verdict, and a form
- * that pins another. The target is a structure, a hop or an empty spot. Only
- * a page that can write has the section.
- */
 export function NotesSection({ target }: { readonly target: NoteTarget }) {
   const review = useReview();
   const editOn = useEditOn();

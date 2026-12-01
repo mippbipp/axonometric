@@ -9,21 +9,18 @@ import { useWalkthrough } from "./walkthrough-context.ts";
 
 interface Session {
   readonly clock: number;
-  /** Which chapter and flow choice this session plays. */
   readonly key: string;
   readonly playing: boolean;
   readonly selected: number | null;
 }
 
 const freshSession = (key: string, reducedMotion: boolean): Session => ({
-  key,
-  // At rest, packets sit halfway along their first hop.
   clock: reducedMotion ? travelSeconds / 2 : 0,
+  key,
   playing: !reducedMotion,
   selected: null,
 });
 
-/** Plays the current chapter's runs. Put it inside a `WalkthroughProvider`. */
 export function PlaybackProvider({
   children,
 }: {
@@ -43,7 +40,6 @@ export function PlaybackProvider({
   const selectedRun = session.selected;
   const run = selectedRun === null ? undefined : runs[selectedRun];
 
-  // Only set while paused, so it doesn't change every frame.
   const selectedHop =
     run === undefined
       ? null

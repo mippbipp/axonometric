@@ -1,11 +1,5 @@
 @import "@axonometric/ui/globals.css";
 
-/* The map's palette: dark ink on khaki paper, taken from inkboard/system-atlas,
-   the MIT project axonometric grew out of. Each colour is
-   light-dark(light, dark). The page follows the system's colour scheme
-   unless <html data-theme> picks one. The values are those of `palette` in
-   @axonometric/contracts, which exported files are drawn from, and a test
-   keeps the two equal. */
 :root {
   color-scheme: light dark;
   --paper: light-dark(#e6dfbe, #1e1d15);
@@ -13,20 +7,10 @@
   --face: light-dark(#efe9cc, #2a2920);
   --face-off: light-dark(#eae3c4, #232219);
   --muted: light-dark(#8e8a70, #6e6b54);
-  /* Text that recedes but stays readable: the ink 65% over the paper. It
-     measures 4.95:1 in light and 6.05:1 in dark on the paper, and 5.4:1 and
-     5.2:1 on a face. Opacity can't do this: opacity-50 gave 3.18 and 4.14. */
   --dim: color-mix(in srgb, var(--ink) 65%, var(--paper));
-  /* Pending changes: a blue that no status uses, and that stays clear of
-     the ink the "new" marker is drawn in. */
   --pending: light-dark(#1d4ed8, #7aa7ff);
-  /* The multi-selection: a magenta that neither the pending blue, the
-     refused red nor the ink of a pinned selection can be mistaken for. */
   --multi: light-dark(#a21caf, #f0abfc);
-  /* A drop that would be refused, such as onto another footprint. */
   --refused: light-dark(#b91c1c, #ff7b72);
-  /* What a compare marks, each kind in a hue of its own and a different dash:
-     none is the pending blue or the refused red. */
   --moved: light-dark(#7e22ce, #c4a1ff);
   --resized: light-dark(#0f766e, #5eead4);
   --changed: light-dark(#b45309, #fbbf24);
@@ -42,11 +26,6 @@
   color-scheme: dark;
 }
 
-/* Liberation Mono (SIL OFL 1.1), embedded so the page draws text at the width
-   the scene measured, 0.6 em a character, whatever fonts the OS has, and
-   works offline from disk. The Vite build inlines the files as data URLs. They
-   are subsets; see packages/drawing/src/font-data.ts for what they hold and
-   how they were made. Glyphs outside them, such as CJK, use system fonts. */
 @font-face {
   font-family: "Liberation Mono";
   font-weight: 400;
@@ -78,21 +57,11 @@
   --color-added: var(--added);
   --color-removed: var(--removed);
   --text-2xs: 10px;
-  /* The embedded font first, for the drawing and the controls alike. The
-     rest is for glyphs it lacks. The page must work offline from disk. */
   --font-mono:
     "Liberation Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo,
     Consolas, monospace;
 }
 
-/* How each status is drawn is in the drawing itself, as attributes from the
-   palette (see look.ts in @axonometric/drawing), so an exported file looks
-   the same. The rules below override those attributes where CSS must win. */
-
-/* A structure with a pending change, which hasn't been accepted: outlined in
-   the pending blue, with its faces tinted towards it. These rules beat the
-   drawing's attributes. The dashes of a planned structure and the fade of an
-   off one stay, since they come from other attributes. */
 [data-structure][data-pending="true"] {
   stroke: var(--pending);
 }
@@ -101,15 +70,10 @@
   fill: color-mix(in oklab, var(--face), var(--pending) 14%);
 }
 
-/* The agent's pending change is told from the engineer's by a dashed
-   outline, so it reads as proposed, not made. The face tint stays. */
 [data-structure][data-pending-by="agent"] {
   stroke-dasharray: 5 3;
 }
 
-/* A hop a proposal draws or relabels: the pending blue, line and head. One
-   proposed for deletion is dashed in the refused red; the strike across it
-   is drawn by the page's editing layer (see RemovedHopMarks). */
 [data-hop][data-hop-state="proposed"],
 [data-hidden-hop][data-hop-state="proposed"] {
   stroke: var(--pending);
@@ -129,25 +93,14 @@
   fill: var(--refused);
 }
 
-/* A structure in the multi-selection: outlined in the multi-selection
-   colour, and ringed on the ground under it. This comes after the pending
-   rule, so a structure that is both keeps the pending face tint
-   but takes the multi-selection outline. */
 [data-structure][data-multi-selected="true"] {
   stroke: var(--multi);
 }
 
-/* How strongly a structure outside the spotlight is drawn: the value of
-   `fadedOpacity.structure` in @axonometric/contracts, which a test keeps
-   equal. The rules below multiply it into the looks that set opacity here,
-   since CSS opacity replaces the fade attribute. */
 :root {
   --faded-structure: 0.5;
 }
 
-/* The spotlight fades parts through their opacity attribute, so a file looks
-   the same. On the page the change takes a moment, unless the system asks
-   for reduced motion. */
 @media (prefers-reduced-motion: no-preference) {
   [data-hop],
   [data-hidden-hop],
@@ -161,8 +114,6 @@
   }
 }
 
-/* A structure being dragged, with its name tag, is see-through, so
-   what it's dragged over shows. */
 [data-drag-shifted] {
   opacity: 0.55;
 }
@@ -171,16 +122,11 @@
   opacity: calc(0.55 * var(--faded-structure));
 }
 
-/* A hop with an end on a structure being dragged, its label, and its packet.
-   The hop stays where it was until the drop, so its label would lie on
-   whatever the structure passes over. */
 [data-drag-hidden],
 [data-packet-hidden] {
   visibility: hidden;
 }
 
-/* A compare draws a structure only the accepted map has as a ghost: faint,
-   under the rings that mark it. */
 [data-structure][data-compare~="removed"] {
   opacity: 0.45;
 }
@@ -189,9 +135,6 @@
   opacity: calc(0.45 * var(--faded-structure));
 }
 
-/* The menu comes from the UI package, which paints with shadcn's tokens.
-   Inside a menu or a tooltip they take the map's colours, so it reads as part
-   of the page. */
 [data-slot="menu-content"],
 [data-slot="menu-sub-content"],
 [data-slot="select-content"],
@@ -204,8 +147,6 @@
   --muted: var(--face);
 }
 
-/* The form controls come from the UI package too. They take the map's
-   colours, with the ink for their borders and the checked box. */
 [data-slot="select-trigger"],
 [data-slot="number-input-control"],
 [data-slot="input"],

@@ -48,7 +48,6 @@ const viewLabels = { iso: "Iso", plan: "Plan" } as const;
 
 interface PageNow {
   readonly chooseFlow: ReturnType<typeof useWalkthrough>["chooseFlow"];
-  /** How a drag in progress shifts the drawing. */
   readonly drawnShift: RefObject<DragShift | undefined> | null;
   readonly goInside: (id: string) => void;
   readonly goTo: (index: number) => void;
@@ -58,12 +57,10 @@ interface PageNow {
   readonly multiSelection: ReadonlySet<string>;
   readonly notify: (text: string | null) => void;
   readonly revealed: ReadonlySet<string>;
-  /** The scene the map draws. */
   readonly scene: Scene;
   readonly select: (id: string | null) => void;
   readonly selected: string | null;
   readonly setView: (view: View) => void;
-  /** The spotlight the map draws. */
   readonly spotlight: Spotlight | null;
   readonly state: ReturnType<typeof useWalkthrough>["state"];
   readonly stop: ReturnType<typeof useWalkthrough>["stop"];
@@ -84,11 +81,6 @@ const shown = (now: PageNow, id: string): string | undefined =>
     ? undefined
     : `The structure "${id}" is not shown in this chapter.`;
 
-/**
- * A tool that moves the engineer's view. It checks the engineer isn't busy,
- * decodes the input, runs, and says what it did. A refusal is a returned
- * value, because Chromium 156 loses the message of a tool that throws.
- */
 const viewTool = <S extends Schema.ConstraintDecoder<unknown>>({
   description,
   name,
@@ -149,25 +141,15 @@ const useEngineerInput = (onPress: () => void) => {
   }, []);
 };
 
-/**
- * Offers the page's tools to an agent through WebMCP, on both the served page
- * and the exported file. `read_view` reads. The view tools present the map by
- * calling what the page's own controls call, and say so in a notice. None
- * changes the map: an agent does that through the CLI
- * (docs/adr/0001-agents-write-through-the-cli.md). Draws nothing. Call it
- * inside `MapView`, so it can read the camera and the spotlight drawn.
- */
 export function PageTools({
   notify,
   setView,
   view,
   viewBlockedBecause,
 }: {
-  /** Shows the agent's notice, or clears it with `null`. */
   readonly notify: (text: string | null) => void;
   readonly setView: (view: View) => void;
   readonly view: View;
-  /** Why the view can't switch now, or `undefined` when it can. */
   readonly viewBlockedBecause: string | undefined;
 }) {
   const { viewport } = usePannableCanvas();

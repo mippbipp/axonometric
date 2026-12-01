@@ -6,7 +6,6 @@ import { useSelection } from "./selection-context.ts";
 import { SideTabContext } from "./side-tab-context.ts";
 import type { SideTab, Tab } from "./side-tab-context.ts";
 
-/** What the selection is called, so a tab other than Details knows when it changed. */
 const pickedKey = ({
   selected,
   selectedGroup,
@@ -33,7 +32,6 @@ const pickedKey = ({
   return spot === null ? null : `spot:${spot.x},${spot.y}`;
 };
 
-/** Keeps the chosen tab above the side panel and the notices. */
 export function SideTabProvider({
   children,
 }: {

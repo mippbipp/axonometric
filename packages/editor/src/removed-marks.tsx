@@ -11,17 +11,6 @@ import { Array as Arr } from "effect";
 
 import { useProposedMapIgnoringEdit } from "./proposed-context.ts";
 
-/**
- * A structure proposed for deletion, crossed out until the agent has reviewed
- * it: the footprint's outline in the refused colour, and a line along each of
- * its diagonals. The diagonals stop short of the structure's code chip and
- * name tag, so the cross never runs over text. It draws no text of its own.
- * It sits over the structure, in the overlay, so the box's faces don't hide
- * it, and under the text in painting order only by leaving the text's room
- * free.
- *
- * This is an editing layer: a file's drawing never includes it.
- */
 export function RemovedMarks({
   scene,
   view,

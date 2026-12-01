@@ -19,8 +19,6 @@ if (root !== null) {
       return <p className="p-4 font-mono">{inline.message}</p>;
     }
 
-    // Only a page that serve served connects. The read-only file has no
-    // server to talk to.
     return Option.match(served, {
       onNone: () => <App state={inline.state} />,
       onSome: (where) => (

@@ -29,22 +29,6 @@ const handleClass =
 const hiddenEndClass =
   "fill-paper stroke-pending pointer-events-none opacity-0 data-[connect=target]:fill-pending data-[connect=target]:opacity-100";
 
-/**
- * Small handles on the edges of the selected or hovered structure, while the
- * page can propose, in both views. Dragging one onto another structure draws
- * a line (see `HopDraftLine`) and, on the drop, opens the label field in the
- * side panel for that structure, wherever on its footprint the drop is.
- * Dropping on empty space, or pressing Escape, draws nothing. With a
- * structure focused, `h` starts the same line from it, the arrows pick the
- * hop end it goes to, and Enter opens the label field; each step is announced.
- *
- * Every revealed structure has its hop ends here, unseen until the line aims at
- * one, so the arrows have somewhere to go. This is an editing layer: it keeps
- * each handle at least `gapAt(zoom)` clear of every name tag, code chip and
- * hop label, and a file's drawing never includes it. The handles are drawn
- * over the structures, since they sit on their edges; the line the drag draws
- * is under the text.
- */
 export function EdgeHandles({ view }: { readonly view: View }) {
   const editor = use(EditorViewContext);
   const scene = use(EditorSceneContext);
@@ -57,10 +41,6 @@ export function EdgeHandles({ view }: { readonly view: View }) {
   const stretch = drafting?.stretch ?? null;
   const revealed = editor?.revealed;
 
-  // A pinned structure keeps its handles; else the one under the pointer.
-  // Moving from a structure onto one of its handles leaves the structure a
-  // moment before it enters the handle, so a handle entered keeps its
-  // structure as `near` until the pointer leaves the handle.
   const [near, setNear] = useState<string | null>(null);
   const owner = stretch?.from ?? selected ?? hovered ?? near;
 

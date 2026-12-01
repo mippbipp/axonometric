@@ -8,14 +8,6 @@ import {
 import { cn } from "@axonometric/ui/lib/utils";
 import { Array as Arr } from "effect";
 
-/**
- * A labelled pick of one choice from a list, on ui-sdk's Select. The label
- * names the trigger for screen readers, and `hideLabel` keeps it for them
- * alone. `onChange` only hears a choice, never the `null` ui-sdk reports for
- * nothing chosen. `value` outside the list, such as "", shows `placeholder`.
- * `trigger` carries the page's `data-*` hooks onto the button that opens the
- * list.
- */
 export function ChoiceSelect({
   choices,
   className,

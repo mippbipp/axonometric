@@ -42,7 +42,6 @@ import {
 import { structureIdsOf, structureKey } from "./structure-key.ts";
 import { Viewport } from "./viewport.tsx";
 
-/** A dashed outline around the footprint of a newly revealed structure. */
 function NewMarker({
   placed,
   view,
@@ -71,25 +70,8 @@ function NewMarker({
 
 const none: ReadonlySet<string> = new Set();
 
-/**
- * The hop whose packet is selected, or `undefined` outside a playback
- * provider or with nothing selected.
- */
 const useSelectedHop = () => use(PlaybackContext)?.selected?.hop.id;
 
-/**
- * A view of a map, the Iso view or Plan view: each revealed structure as
- * its shape with a name tag, and each hop between revealed structures as an
- * arrow along the ground, over each group's zone fitted to its revealed
- * structures, in a viewport you can pan and zoom. Everything is drawn from
- * the contracts scene, which keeps every name tag, label, zone title and
- * chip clear of each other and of the boxes. The view fits the structures
- * in `fitTo` and the hops between them, and fits again when `fitKey`
- * changes. Parts outside the spotlight are drawn faded; see
- * `SpotlightProvider`. Switching `view` keeps the viewport, with the same ground
- * point in the middle. `children` draw on top, in the same coordinates, and pan
- * and zoom with the drawing.
- */
 export function MapView({
   children,
   fitKey,
@@ -101,24 +83,14 @@ export function MapView({
   view,
 }: {
   readonly children?: ReactNode;
-  /**
-   * Names what `fit` holds, such as the chapter. A new key refits the view;
-   * other changes, such as a moved structure, keep the zoom. Defaults to the
-   * set of ids in `fitTo`.
-   */
   readonly fitKey?: string;
-  /** The structures to zoom to fit. Defaults to every revealed one. */
   readonly fitTo?: ReadonlySet<string>;
-  /** Hops whose labels get the first pick of spots, such as the chapter's. */
   readonly labelFirst?: ReadonlyArray<string>;
-  /** The structures to mark as new. */
   readonly newlyRevealed?: ReadonlySet<string>;
-  /** The structures to draw. */
   readonly revealed: ReadonlySet<string>;
   readonly state: MapState;
   readonly view: View;
 }) {
-  // useId's output can hold characters that don't belong in url(#...).
   const idPrefix = Str.replaceAll(/\W/gu, "")(useId());
   const hatch = `${idPrefix}hatch`;
   const selectedHop = useSelectedHop();
@@ -127,12 +99,10 @@ export function MapView({
   const { hoverHop } = useSpotlightActions();
   const { multiSelection, selected, setMultiSelection } = useSelection();
   const canEdit = useEditing()?.canEdit === true;
-  // CanvasItems keys structures by structureKey; the selection holds ids.
   const multiSelected = useMemo(
     () => Arr.map([...multiSelection], structureKey),
     [multiSelection]
   );
-  // The zoom the text is sized for, which the viewport reports as it zooms.
   const [textZoom, setTextZoom] = useState(1);
   const drawnShift = useRef<DragShift | undefined>(undefined);
 
@@ -153,10 +123,6 @@ export function MapView({
     view,
   });
 
-  // A hop a proposal draws or deletes stays at full strength, whichever
-  // chapter is showing: no chapter plays it, and fading it would hide the
-  // proposal. Exports read the chapter's spotlight, not this one; read_view
-  // reads this one, through DrawnSpotlightContext.
   const spotlight = useMemo(
     () =>
       chapterSpotlight === null || hopStates.size === 0

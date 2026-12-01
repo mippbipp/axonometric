@@ -16,12 +16,6 @@ import { useSelection } from "./selection-context.ts";
 import { useStructuresById } from "./structures.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/**
- * The pinned hop in the side panel: where it runs, whether its route is
- * automatic or an override, and, while the page can edit, "Reset route"
- * for an override. Dragging a segment of the hop on the map sets the
- * override.
- */
 export function HopPanel({ id }: { readonly id: string }) {
   const { state } = useWalkthrough();
   const { selectHop } = useSelection();

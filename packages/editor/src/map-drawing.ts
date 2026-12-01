@@ -23,12 +23,6 @@ import {
   useWarmFlowScenes,
 } from "./warm-flow-scenes.ts";
 
-/**
- * What a map view draws, worked out from the map it is given: the map it
- * draws now (see `useDrawnMap`), its scene at the zoom the text is sized for,
- * the fit and the key it fits by, and how the page marks the hops proposals
- * touch.
- */
 export const useMapDrawing = ({
   fitKey,
   fitTo,
@@ -49,8 +43,6 @@ export const useMapDrawing = ({
   const { play } = useSpotlight();
   const proposedHops = useProposedHopsIgnoringEdit();
 
-  // How the page marks the hops its proposals draw, relabel or delete. A
-  // file's drawing passes none.
   const hopStates = useMemo((): ReadonlyMap<string, HopState> => {
     if (proposedHops === undefined) {
       return new Map();
@@ -68,8 +60,6 @@ export const useMapDrawing = ({
     ]);
   }, [proposedHops]);
 
-  // Labels follow the play spotlight, so hovering never moves them. A hop a
-  // proposal draws or deletes is at full strength too, so no label sits on it.
   const labelled = useMemo(
     () => labelledHopsOf(play, hopStates),
     [play, hopStates]
@@ -78,14 +68,9 @@ export const useMapDrawing = ({
   const otherFlows = useOtherFlowLabels({ data: nextState.data, hopStates });
   const fittedSize = useRef<CanvasSize | undefined>(undefined);
 
-  // The new structure's footprint counts in the fit while the form is open,
-  // so it is never off the canvas.
   const candidate = useDraftOutline();
   const candidateSpot = candidate?.spot;
 
-  // The view fits again when the form opens and when it picks a new default
-  // spot. A spot the engineer picked doesn't move the map under their hand.
-  // While a spot is being found the last one stays, so typing doesn't refit.
   const candidateKey =
     candidate === null
       ? ""
@@ -95,8 +80,6 @@ export const useMapDrawing = ({
 
   const bearers = useNoteBearers();
 
-  // What the fit counts besides the map, as plain data the worker's fit
-  // counts too, so both try the same zooms.
   const extras = useMemo(
     () => fitExtrasOf(bearers, candidateSpot),
     [bearers, candidateSpot]
@@ -116,8 +99,6 @@ export const useMapDrawing = ({
 
   const { revealed, state } = drawn;
 
-  // The scene at the zoom the text is sized for. It's the one the fit drew
-  // when the viewport is at the fitted zoom, as the cache returns it.
   const scene = useMemo(
     () =>
       cachedSceneOf({

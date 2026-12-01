@@ -30,21 +30,12 @@ import { DropOutlinesContext } from "./outlines-context.ts";
 import type { DropOutlines } from "./outlines-context.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/** How long a drag rests before its warnings are worked out. */
 const settle = Duration.millis(120);
 
-/**
- * A browser test sets this global before the page loads to measure a drag
- * with no check. Nothing on the page, in its URL or in its storage sets it.
- */
 const checkOffGlobal = "axonometricDragCheckOff";
 
 const none: ReadonlyArray<LayoutChange> = [];
 
-/**
- * What the drag's check has found so far for one step: the problems, and
- * whether every chapter is in yet.
- */
 interface Checked {
   readonly complete: boolean;
   readonly problems: ReadonlyArray<DraggedProblem>;
@@ -55,10 +46,6 @@ const unchecked: Checked = { complete: true, problems: [], step: -1 };
 
 const decodeAnswer = Schema.decodeUnknownResult(CheckAnswer);
 
-/**
- * A number for each map state the page holds, so the checker can tell a step
- * on the map it has from a step on one it hasn't heard of yet.
- */
 const mapIds = { next: 0, of: new WeakMap<MapState, number>() };
 
 const mapIdOf = (state: MapState) => {
@@ -74,12 +61,6 @@ const mapIdOf = (state: MapState) => {
   return mapIds.next;
 };
 
-/**
- * Runs the drag check in a worker, off the page's main thread. `map` sends
- * the map a drag is on, once per map; `step` asks about a step on it, and
- * `answer` hears what the chapters checked so far find. Where the browser
- * has no workers the check runs on the page instead, a chapter at a time.
- */
 interface DragChecker {
   readonly close: () => void;
   readonly map: (map: CheckMap) => void;
@@ -101,7 +82,6 @@ const startChecker = (answer: (found: CheckAnswer) => void): DragChecker => {
     }
   });
 
-  // A dedicated worker's postMessage takes no target origin.
   const send = (message: CheckMap | CheckStep) => {
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a Worker, not a window
     worker.postMessage(message);
@@ -116,21 +96,6 @@ const startChecker = (answer: (found: CheckAnswer) => void): DragChecker => {
   };
 };
 
-/**
- * Holds what the drag in progress would leave. A refused drop is reported at
- * once, with its reason. Otherwise the check is the one `check` runs
- * (`dragCheckOf`), on the layout the page shows with the drag's changes
- * applied.
- *
- * The check routes and draws every chapter, which takes seconds on a big map,
- * so it runs in a worker and the drag keeps up with the pointer. It starts
- * once the pointer has rested for a moment, draws the chapter on screen
- * first, and the panel grows as each other chapter comes in. A new step of
- * the drag starts again from its chapter on screen, and the worker drops the
- * old one. Chapters a drag doesn't change are remembered, not drawn again.
- * Once every chapter is in, the list is every problem `check` would report,
- * with the ones the drag adds marked.
- */
 export function DragPreviewProvider({
   children,
   state,
@@ -141,13 +106,10 @@ export function DragPreviewProvider({
   const [drag, setDrag] = useState<DragPreviewInput | undefined>();
   const [checked, setChecked] = useState(unchecked);
 
-  // The step the panel waits on, so an answer to an older one is dropped.
   const [waitingOn, setWaitingOn] = useState(0);
   const { stop } = useWalkthrough();
   const checker = useRef<DragChecker | undefined>(undefined);
   const steps = useRef(0);
-  // Only a page that can edit drags, so only it starts the worker. The
-  // read-only file loads nothing.
   const live =
     useEditing()?.canEdit === true && !Reflect.has(globalThis, checkOffGlobal);
 
@@ -168,9 +130,6 @@ export function DragPreviewProvider({
     };
   }, [live]);
 
-  // The checker gets the map whenever it changes, such as after a drop is
-  // saved, and draws its chapters while nothing is dragged. A checker that
-  // starts when Edit turns on hears it too.
   useEffect(() => {
     if (!live) {
       return;
@@ -221,7 +180,6 @@ export function DragPreviewProvider({
 
   const [change, setChange] = useState<ChangePreviewInput | undefined>();
 
-  // A drag in progress is what the panel shows; with none, the last change.
   const report = useMemo((): DragReport => {
     if (drag === undefined) {
       return change === undefined
@@ -237,7 +195,6 @@ export function DragPreviewProvider({
       return { problems: [], refusal: drag.refusal, source: "drag" };
     }
 
-    // The last step's answer stays up while this step is checked.
     return {
       complete: checked.complete && checked.step === waitingOn,
       problems: checked.problems,
@@ -285,17 +242,6 @@ export function DragPreviewProvider({
   );
 }
 
-/**
- * What the drag in progress would leave, beside the map and never over it.
- *
- * - A drop that would be refused shows its reason, in words, with the fix.
- * - Otherwise it lists every warning `check` would report for the layout
- *   the drop makes, each as `check` words it: the message is the main text,
- *   and the file and field it's about sit small beneath it. The ones the
- *   drag adds are marked new.
- *
- * Nothing shows when there is nothing to say.
- */
 export function DragWarnings({ className }: { readonly className?: string }) {
   const { complete = true, problems, refusal, source } = useDragReport();
 

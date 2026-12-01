@@ -27,13 +27,11 @@ const snap = (value: number) => Math.round(value * 2) / 2;
 const clamp = (value: number) =>
   Math.max(-maxRouteReach, Math.min(maxRouteReach, snap(value)));
 
-/** `point` on the half-unit grid, kept within the reach a spot may have. */
 const onGrid = ({ x, y }: GridPoint): GridPoint => ({
   x: clamp(x),
   y: clamp(y),
 });
 
-/** How far an arrow key moves the cursor, and how far with Shift, in grid units. */
 const step = 0.5;
 
 const bigStep = 5;
@@ -45,7 +43,6 @@ const arrows = {
   ArrowUp: { x: 0, y: -1 },
 } as const satisfies Readonly<Record<string, GridPoint>>;
 
-/** Which way an arrow key moves the cursor, or nothing for any other key. */
 const directionOf = (key: string): GridPoint | undefined => {
   switch (key) {
     case "ArrowRight":
@@ -61,7 +58,6 @@ const directionOf = (key: string): GridPoint | undefined => {
   }
 };
 
-/** The middle of the revealed structures on the grid: where the cursor starts. */
 const middleOf = (
   placements: Readonly<Record<string, Placement>>,
   revealed: ReadonlySet<string>
@@ -84,12 +80,6 @@ const middleOf = (
       });
 };
 
-/**
- * Holds the Note tool and the spot it picked. Put it inside a
- * `SelectionProvider`: selecting a structure or a hop closes the spot's panel.
- * While the tool is armed, the arrow keys move its cursor and Enter picks the
- * spot. `useEscapeKey` disarms it, and closes the spot's panel.
- */
 export function NoteToolProvider({
   children,
 }: {
@@ -101,12 +91,10 @@ export function NoteToolProvider({
   const [spot, setSpot] = useState<GridPoint | null>(null);
   const armed = cursor !== null;
 
-  // A spot's panel lasts while nothing else is selected.
   if ((selected !== null || selectedHop !== null) && spot !== null) {
     setSpot(null);
   }
 
-  /** Opens the panel of `next`, which takes the selection's place. */
   const pick = useCallback(
     (next: GridPoint | null) => {
       if (next !== null) {
@@ -183,10 +171,6 @@ export function NoteToolProvider({
   return <NoteToolContext value={value}>{children}</NoteToolContext>;
 }
 
-/**
- * The toolbar's Note button. Pressing it arms the tool; pressing it again, or
- * Escape, disarms it. Only a page that can write has it.
- */
 export function NoteToolButton() {
   const review = useReview();
   const tool = useNoteTool();
@@ -216,7 +200,6 @@ export function NoteToolButton() {
   );
 }
 
-/** What the Note tool asks for while it is armed. */
 export function NoteToolHint() {
   const tool = useNoteTool();
 
@@ -237,12 +220,6 @@ export function NoteToolHint() {
   ) : null;
 }
 
-/**
- * A transparent sheet over the map's ground while the Note tool is armed. A
- * click on it picks the spot under the pointer, on the half-unit grid.
- * Structures and route segments sit above it, so they keep their own clicks.
- * It is an editing layer: a file's drawing never includes it.
- */
 export function SpotPicker({ view }: { readonly view: View }) {
   const tool = useNoteTool();
   const sheet = useRef<SVGRectElement>(null);
@@ -276,11 +253,6 @@ export function SpotPicker({ view }: { readonly view: View }) {
   );
 }
 
-/**
- * The grid cursor of the Note tool: a crosshair on the ground at the spot the
- * arrow keys picked, and a live readout of its position for a screen reader.
- * It is an editing layer: a file's drawing never includes it.
- */
 export function SpotCursor({ view }: { readonly view: View }) {
   const tool = useNoteTool();
 

@@ -26,15 +26,8 @@ import { groundAt } from "./ground-at.ts";
 import { toPoints } from "./projection.ts";
 import { useSelection } from "./selection-context.ts";
 
-/** How wide a segment's invisible hit line is, in drawing units. */
 const hitWidth = 10;
 
-/**
- * The cursor for dragging a segment, which shows the axis it moves along. A
- * segment along x moves along y. Plan view draws x across and y down. The
- * Iso view draws x down and to the right and y down and to the left, so a
- * drag along y runs on the "/" diagonal and a drag along x on the "\".
- */
 const cursorOf = (view: View, axis: SegmentGuide["axis"]) => {
   if (view === "plan") {
     return axis === "x" ? "cursor-ns-resize" : "cursor-ew-resize";
@@ -43,11 +36,9 @@ const cursorOf = (view: View, axis: SegmentGuide["axis"]) => {
   return axis === "x" ? "cursor-nesw-resize" : "cursor-nwse-resize";
 };
 
-/** A press past the threshold, and the route it would leave. */
 interface Drag {
   readonly hop: string;
   readonly points: ReadonlyArray<GridPoint>;
-  /** Why dropping here would be refused, or nothing when it wouldn't. */
   readonly refusal: string | undefined;
 }
 
@@ -59,10 +50,6 @@ const samePoints = (a: ReadonlyArray<GridPoint>, b: ReadonlyArray<GridPoint>) =>
     return other !== undefined && other.x === point.x && other.y === point.y;
   });
 
-/**
- * The segments of one hop, each a wide invisible line over the place the
- * view draws it, which is its lane when the hop shares a grid line.
- */
 function Segments({
   onHover,
   routed,
@@ -115,10 +102,6 @@ function Segments({
   );
 }
 
-/**
- * The route of each hop with a pending reroute, drawn in the pending blue
- * whether or not Edit is on, as the structures' pending look is.
- */
 function PendingRoutes({ hops }: { readonly hops: ReadonlyArray<SceneHop> }) {
   const editing = useEditingIgnoringEdit();
   const rerouted = pendingHops(editing);
@@ -142,7 +125,6 @@ function PendingRoutes({ hops }: { readonly hops: ReadonlyArray<SceneHop> }) {
   );
 }
 
-/** What a press on a segment drags. */
 interface Press {
   readonly axis: SegmentGuide["axis"];
   readonly ends: { readonly from: Placement; readonly to: Placement };
@@ -151,7 +133,6 @@ interface Press {
   readonly segment: number;
 }
 
-/** The route a stroke from `from` to `to` leaves, square to the segment. */
 const pointsOf = (
   { axis, ends, route, segment }: Press,
   from: GridPoint,
@@ -164,19 +145,6 @@ const pointsOf = (
     segment,
   });
 
-/**
- * Reroutes hops by dragging their segments, while the page can edit. It
- * wraps the hops' drawing (`children`), inside the viewport's transformed
- * group, and lays a wide invisible line over each segment.
- *
- * - Dragging a segment moves it square to itself on the half-unit grid, and
- *   the segments either side stretch to stay joined (`dragSegment`). The
- *   new route is previewed dashed, and turns red with the reason in its
- *   title while dropping it would be refused. Dropping saves a route
- *   override as a pending reroute.
- * - A click on a segment picks the hop, which opens its panel.
- * - The warnings the new route would add show as the drag goes.
- */
 export function RouteEditor({
   hops,
   onHover,
@@ -184,9 +152,7 @@ export function RouteEditor({
   view,
 }: {
   readonly hops: ReadonlyArray<SceneHop>;
-  /** Called with the hop's id while the pointer is on it, else null. */
   readonly onHover: (hop: string | null) => void;
-  /** Where each structure is shown now. */
   readonly placements: Readonly<Partial<Record<string, Placement>>>;
   readonly view: View;
 }) {

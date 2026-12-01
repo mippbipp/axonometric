@@ -6,13 +6,6 @@ import { useEditOn } from "./edit-context.ts";
 import { agentProposalOf, useEditingIgnoringEdit } from "./editing-context.ts";
 import { useSideTab } from "./side-tab-context.ts";
 
-/**
- * What the page says while Edit is off and the agent has layout changes
- * pending: how many, why, and a button to the Pending tab. The changes are
- * drawn in the pending look either way. Accepting them still needs Edit on.
- * The notice is an `output`, so a screen reader hears it appear and hears it
- * again when the count or the reasons change.
- */
 export function AgentProposalNotice() {
   const proposal = agentProposalOf(useEditingIgnoringEdit());
   const editOn = useEditOn();

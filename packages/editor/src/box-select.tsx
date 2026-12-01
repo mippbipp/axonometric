@@ -21,7 +21,6 @@ const messageOf = (count: number) =>
 const sameIds = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
   a.size === b.size && [...a].every((id) => b.has(id));
 
-/** Whether a Shift-press on `target` starts a box, not a press on an item. */
 const onEmptyCanvas = (target: EventTarget | null) =>
   !(target instanceof Element) ||
   target.closest(
@@ -53,7 +52,6 @@ export function BoxSelect({
   view,
 }: {
   readonly placements: Readonly<Partial<Record<string, Placement>>>;
-  /** The structures that are on the map now. */
   readonly revealed: ReadonlySet<string>;
   readonly view: View;
 }) {

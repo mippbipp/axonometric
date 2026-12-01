@@ -4,10 +4,8 @@ import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 export default defineConfig({
+  plugins: [tailwindcss(), react(), viteSingleFile()],
   resolve: {
     tsconfigPaths: true,
   },
-  // One self-contained HTML file: `axonometric build` inlines the map state
-  // into it, and it must open from disk with no other files.
-  plugins: [tailwindcss(), react(), viteSingleFile()],
 });

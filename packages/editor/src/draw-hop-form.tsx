@@ -14,18 +14,10 @@ import { useSelection } from "./selection-context.ts";
 import { useStructuresById } from "./structures.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/** Focuses the label field when the form opens: the next thing typed is the label. */
 const focusOnOpen = (field: HTMLInputElement | null) => {
   field?.focus();
 };
 
-/**
- * The form that finishes a hop: the structure it ends at, picked from a list
- * when the hop was started from "Draw hop from here", and its label. It lives
- * in the side panel under the tabs, never over the drawing. Sending proposes
- * the hop and selects it; cancelling draws nothing, and so does Escape
- * (`useEscapeKey`).
- */
 export function DrawHopForm() {
   const drafting = useHopDraft();
   const connections = useConnections();

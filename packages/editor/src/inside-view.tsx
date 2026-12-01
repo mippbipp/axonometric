@@ -31,16 +31,10 @@ import {
 } from "./projection.ts";
 import type { ScreenPoint } from "./projection.ts";
 
-/** Height of a step's box above the ground, in screen units. */
 const boxHeight = 34;
 
-/** Space around the drawing, in screen units. */
 const margin = 56;
 
-/**
- * Where step `index` sits: along a diagonal, each a little further right and
- * down, as system-atlas drew them.
- */
 const placementOf = (index: number): Placement => ({
   d: 2,
   w: 2,
@@ -83,11 +77,6 @@ function StepBox({
   );
 }
 
-/**
- * A step's name tag where the placement put it: under its front corner when
- * that's clear. Tags draw after every box, so the next step's box doesn't
- * hide them.
- */
 function StepTag({
   index,
   label,
@@ -97,7 +86,6 @@ function StepTag({
   readonly label: string;
   readonly rect: ScreenRect;
 }) {
-  // The tag's rect is sized for its text, grown to stay readable.
   const grow = (rect.bottom - rect.top) / textSizes.tag.height;
 
   return (
@@ -125,7 +113,6 @@ function StepTag({
 
 const labelOf = (step: Step, index: number) => `${index + 1} · ${step.name}`;
 
-/** A step box's outline on screen, clockwise from the top back corner. */
 const stepOutline = (index: number) => {
   const ground = corners(placementOf(index), 0);
   const top = corners(placementOf(index), boxHeight);
@@ -140,11 +127,6 @@ const stepOutline = (index: number) => {
   ];
 };
 
-/**
- * Where each step's tag goes at the size it's drawn at `zoom`: under its
- * front corner, or the nearest spot clear of every step's box and the
- * tags before it.
- */
 const stepTagsAt = (steps: ReadonlyArray<Step>, zoom: number) =>
   placeMovingNameTags({
     boxes: Arr.map(steps, (step, index) => ({
@@ -155,7 +137,6 @@ const stepTagsAt = (steps: ReadonlyArray<Step>, zoom: number) =>
     zoom,
   });
 
-/** The routes between consecutive steps, on screen. */
 const routesOf = (steps: ReadonlyArray<Step>) =>
   Arr.map(steps.slice(1), (_, index) =>
     Arr.map(
@@ -185,7 +166,6 @@ const viewBoxOf = (points: ReadonlyArray<ScreenPoint>): ViewBox => {
   };
 };
 
-/** Every point the steps' boxes and `tags` reach. */
 const extentOf = (
   steps: ReadonlyArray<Step>,
   tags: ReadonlyArray<ScreenRect>
@@ -202,12 +182,6 @@ const extentOf = (
   ]),
 ];
 
-/**
- * The inside view's drawing in a canvas of `size`: its viewBox, and where
- * the step tags go at the zoom that viewBox draws them, grown to stay
- * readable. The view has no viewport to read a zoom from, so it settles on
- * one the way a viewport's fit does (see `settledScale`).
- */
 const insideLayoutOf = (
   steps: ReadonlyArray<Step>,
   size: { readonly height: number; readonly width: number }
@@ -229,7 +203,6 @@ const insideLayoutOf = (
   return layoutAt(settledScale(scaleAt));
 };
 
-/** The size of `element` on screen, kept up to date as it's resized. */
 const useSizeOf = (element: RefObject<Element | null>) => {
   const [size, setSize] = useState({ height: 0, width: 0 });
 
@@ -267,7 +240,6 @@ interface InsideClock {
   readonly playing: boolean;
 }
 
-/** The inside packet's clock. It plays unless motion is reduced. */
 const useInsideClock = (hops: number) => {
   const reducedMotion = useReducedMotion();
 
@@ -304,10 +276,6 @@ const useInsideClock = (hops: number) => {
   };
 };
 
-/**
- * The inside view of a structure: its steps in order along a diagonal, with
- * one packet walking from each step to the next.
- */
 export function InsideView({ structure }: { readonly structure: Structure }) {
   const idPrefix = Str.replaceAll(/\W/gu, "")(useId());
   const hatch = `${idPrefix}hatch`;

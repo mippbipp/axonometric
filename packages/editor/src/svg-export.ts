@@ -1,18 +1,12 @@
 import { Effect, Schema } from "effect";
 import { dual } from "effect/Function";
 
-// What the page does with an SVG file once `svgFileOf` has drawn it: turn it
-// into a PNG and save it. The drawing itself is shared with the `export`
-// command, in @axonometric/drawing.
-
-/** An SVG file's text and its size in pixels. */
 export interface SvgFile {
   readonly height: number;
   readonly text: string;
   readonly width: number;
 }
 
-/** An export couldn't be made, for a reason the engineer can read. */
 export class ExportFailed extends Schema.TaggedError<
   ExportFailed,
   { readonly brand: unique symbol }
@@ -20,11 +14,6 @@ export class ExportFailed extends Schema.TaggedError<
   reason: Schema.String,
 }) {}
 
-/**
- * Draws an SVG file to a canvas at `scale` and returns it as a PNG. The SVG
- * goes to the image as a `data:` URL, which doesn't taint the canvas the way
- * a `blob:` URL can on a page opened from disk.
- */
 export const pngOf: {
   (scale: number): (svg: SvgFile) => Effect.Effect<Blob, ExportFailed>;
   (svg: SvgFile, scale: number): Effect.Effect<Blob, ExportFailed>;
@@ -66,13 +55,8 @@ export const pngOf: {
   })
 );
 
-/** How long a download link's object URL lives, so the save can start. */
 const revokeAfterMs = 10_000;
 
-/**
- * Saves `blob` as `name` through a download link, which works in the
- * read-only file opened from disk as well as the served page.
- */
 export const download: {
   (name: string): (blob: Blob) => void;
   (blob: Blob, name: string): void;

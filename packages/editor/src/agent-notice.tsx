@@ -1,7 +1,3 @@
-/**
- * Says what the agent just did to the engineer's view, such as "Agent went
- * to chapter 4". Shows nothing without a notice.
- */
 export function AgentNotice({ notice }: { readonly notice: string | null }) {
   if (notice === null) {
     return null;

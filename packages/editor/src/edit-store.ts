@@ -2,7 +2,6 @@ import { editStorage } from "@axonometric/contracts";
 import { Option } from "effect";
 import { useSyncExternalStore } from "react";
 
-/** Kept for the page's life when `localStorage` can't be used. */
 const remembered = { on: false };
 
 const listeners = new Set<() => void>();
@@ -40,6 +39,5 @@ const write = (on: boolean) => {
   }
 };
 
-/** Edit as this browser last left it, off at first, and a way to change it. */
 export const useStoredEdit = () =>
   [useSyncExternalStore(subscribe, read), write] as const;

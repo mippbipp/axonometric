@@ -4,7 +4,6 @@ import { useMemo } from "react";
 
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/** The map's structures by id. */
 export const useStructuresById = (): ReadonlyMap<string, Structure> => {
   const { state } = useWalkthrough();
 
@@ -14,6 +13,5 @@ export const useStructuresById = (): ReadonlyMap<string, Structure> => {
   );
 };
 
-/** Whether a structure has steps, so its inside view can open. */
 export const hasSteps = (structure: Structure | undefined) =>
   (structure?.steps?.length ?? 0) > 0;

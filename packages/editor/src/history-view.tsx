@@ -14,30 +14,16 @@ import type { RestoreReport } from "./restore-dialog.tsx";
 import { RevisionBanner } from "./revision-banner.tsx";
 import type { ServedView, ServedStore } from "./served-store.ts";
 
-/** What the page does with a past revision that is open. */
 export interface HistoryViewState {
-  /** The banner over the canvas while a revision is open. */
   readonly banner: ReactNode;
-  /** The map to draw: the revision when one is open, else the current map. */
   readonly drawn: MapState;
   readonly handleCloseReport: () => void;
-  /** What Compare highlights, or `null` when it is off. */
   readonly marks: CompareMarks | null;
   readonly panel: HistoryPanel;
-  /** Whether a past revision is open, which turns editing off. */
   readonly past: boolean;
-  /** Said by the restore dialog, or `null` when it is closed. */
   readonly report: RestoreReport | null;
 }
 
-/**
- * Opens past revisions, compares them with the accepted map and restores
- * them as pending changes. A revision is an accepted state, so the compare
- * is against the accepted layout and leaves pending changes out.
- *
- * `shown` is the map the page draws when no revision is open: the accepted
- * layout with the pending changes applied.
- */
 export const useHistoryView = ({
   shown,
   store,

@@ -17,13 +17,6 @@ import { CheckedProblem } from "./drag-check.ts";
 import { newStructureFootprint } from "./new-structure.ts";
 import { structureItem } from "./proposal-items.ts";
 
-/**
- * The map the add form's draft goes on. `layout` is the map as proposed,
- * where the spot search looks. `shown` is that map with the frozen layout
- * changes applied, as the page draws it, which the warnings compare with.
- * The page sends it once per map, so the checker keeps the same objects and
- * remembers the chapters it has drawn.
- */
 export const DraftMap = Schema.Struct({
   kind: Schema.Literal("draft map"),
   data: MapData,
@@ -31,11 +24,6 @@ export const DraftMap = Schema.Struct({
   shown: Layout,
 });
 
-/**
- * The add form as it stands. `ask` names it, so the page can drop answers to
- * a draft it has moved past. `picked` is the spot the engineer picked or
- * typed; with none, the checker finds one.
- */
 export const DraftAsk = Schema.Struct({
   kind: Schema.Literal("draft ask"),
   ask: Schema.Int,
@@ -48,10 +36,6 @@ export const DraftAsk = Schema.Struct({
   picked: Schema.NullOr(GridPoint),
 });
 
-/**
- * The add form closed: stop the ask being checked. The map stays held, so
- * the next opening of the form doesn't send it again.
- */
 export const DraftStop = Schema.Struct({
   kind: Schema.Literal("draft stop"),
 });
@@ -88,7 +72,6 @@ export const DraftAnswer = Schema.Union([
 
 export type DraftAnswer = typeof DraftAnswer.Type;
 
-/** How long the checker works before it gives the thread back. */
 const sliceMillis = 10;
 
 /**
@@ -116,20 +99,14 @@ const runTurns = Effect.fnUntraced(function* <A>(turns: Turns<A>) {
   }
 });
 
-/** What the spot search depends on in a draft: not its status. */
 export const searchKeyOf = (draft: DraftAsk["draft"]) =>
   // oxlint-disable-next-line effecttsgo/global-json -- a cache key, never decoded
   JSON.stringify([draft.group, draft.shape, draft.name.trim()]);
 
-/** The last spot found on the map held, and the search it answers. */
 type LastSearch =
   | { readonly found: DefaultSpot; readonly key: string }
   | undefined;
 
-/**
- * Finds the spot `defaultSpotFor` would for the draft, and tells the page. A
- * draft that differs only in its status reuses the last search.
- */
 const findSpot = Effect.fnUntraced(function* ({
   answer,
   ask: { ask, draft },
@@ -174,8 +151,6 @@ const checkDraft = Effect.fnUntraced(function* ({
   readonly held: Held;
   readonly map: DraftMap;
 }) {
-  // Keys typed while a chapter was drawing are queued behind it. Yielding
-  // first lets them stop this ask before it draws anything.
   yield* Effect.yieldNow;
 
   const spot =
@@ -199,13 +174,6 @@ const checkDraft = Effect.fnUntraced(function* ({
   answer({ kind: "problems", ask: ask.ask, spot, problems });
 });
 
-/**
- * Draws the map as proposed and as shown, which every spot the search tries
- * and every warnings check compares with. Each chapter drawn is remembered,
- * and a chapter that doesn't reveal the new structure draws as it does
- * without it, so the first search after the map arrives draws only the
- * chapters that do.
- */
 const warmUp = Effect.fnUntraced(function* ({ data, layout, shown }: DraftMap) {
   for (const drawn of [layout, shown]) {
     yield* runTurns(
@@ -214,7 +182,6 @@ const warmUp = Effect.fnUntraced(function* ({ data, layout, shown }: DraftMap) {
   }
 });
 
-/** What a checker holds between messages: the map, and the ask it checks. */
 interface Held {
   checking: Fiber.Fiber<void> | undefined;
   map: DraftMap | undefined;

@@ -7,7 +7,6 @@ export type InlineState =
   | { readonly ok: true; readonly state: MapState }
   | { readonly message: string; readonly ok: false };
 
-/** Reads the map state that `axonometric build` inlined into the page. */
 export const readInlineState = (document: Document): InlineState => {
   const element = document.querySelector(`#${mapStateElementId}`);
 

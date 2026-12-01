@@ -11,24 +11,8 @@ import { useChapterMarks } from "./chapter-marks-context.ts";
 import { OutlineLines } from "./outline-paths.tsx";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/**
- * How far the ring reaches past a structure's footprint, in grid units. It is
- * wider than the accepted outline's, so a structure that is both moved and
- * revealed by a proposal keeps both rings apart.
- */
 const ringGap = 0.45;
 
-/**
- * The chapter proposals' pending look, in the current chapter only: a dashed
- * ring on the ground round each structure the chapter would reveal, a solid
- * refused-colour ring round each it would hide, and a pending-colour line along
- * each hop it would play, a refused-colour dotted one along each it would stop
- * playing. They are outlines and tints only, and every one is drawn as separate
- * lines that stop short of the scene's text, so none crosses a name tag, a code
- * chip, a zone title or a hop label.
- *
- * It is an editing layer: a file's drawing never includes it.
- */
 export function ChapterPendingLook({
   scene,
   view,

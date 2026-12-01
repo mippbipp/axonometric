@@ -10,12 +10,10 @@ import { WalkthroughContext } from "./walkthrough-context.ts";
 import type { Walkthrough } from "./walkthrough-context.ts";
 
 interface Position {
-  /** `null` until someone uses the flow picker in this chapter. */
   readonly choice: FlowChoice | null;
   readonly index: number;
 }
 
-/** Holds the current chapter and the flow picker's choice. */
 export function WalkthroughProvider({
   children,
   state,
@@ -25,9 +23,6 @@ export function WalkthroughProvider({
 }) {
   const always = useProposedAdds();
 
-  // A structure the engineer proposed shows in every chapter, and is not "new"
-  // in any of them. Chapter data is left alone: the agent decides where it is
-  // revealed when it accepts the structure.
   const stops = useMemo(
     () =>
       Arr.map(chapterStopsOf(state), (stop): ChapterStop => ({

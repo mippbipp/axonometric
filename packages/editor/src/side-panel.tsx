@@ -43,7 +43,6 @@ import { InsidePanel, StructurePanel } from "./structure-panel.tsx";
 import { useStructuresById } from "./structures.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/** Structure names by id, for showing ids as names. */
 const useStructureNames = () => {
   const { state } = useWalkthrough();
 
@@ -151,16 +150,6 @@ function PacketDetails({ packet }: { readonly packet: SelectedPacket }) {
   );
 }
 
-/**
- * What the side panel's Details tab shows, in the order they win: the open
- * inside view, then a selected packet, then the pinned structure, then the
- * chapter story. A packet clicked while a structure is pinned shows until
- * it's closed or playback resumes, then the pinned structure returns.
- *
- * To add a kind of content: add a member here, return it from
- * `panelContentOf` in the order it should win, and render it in
- * `renderContent`, whose match fails to compile until every kind is handled.
- */
 export type PanelContent =
   | { readonly kind: "chapter" }
   | { readonly hop: string; readonly kind: "hop" }
@@ -244,7 +233,6 @@ function Panel(props: Omit<ComponentProps<typeof TabsPanel>, "className">) {
   return <TabsPanel className={panelClass} tabIndex={-1} {...props} />;
 }
 
-/** The tabs to show: Pending only while the page can edit, History only when served. */
 const tabsOf = ({
   flowsOff,
   hasFlows,
@@ -253,15 +241,11 @@ const tabsOf = ({
   pendingCount,
   pendingOff,
 }: {
-  /** Whether the Flows tab is shown but can't be used, as while a past revision is open. */
   readonly flowsOff: boolean;
-  /** Whether the page shows the Flows tab: it can propose changes to flows and Edit is on, or a past revision is open. */
   readonly hasFlows: boolean;
   readonly hasHistory: boolean;
   readonly openCount: number;
-  /** How many changes are pending, or `undefined` on a page that can't edit. */
   readonly pendingCount: number | undefined;
-  /** Whether the Pending tab is shown but can't be used, as while a past revision is open. */
   readonly pendingOff: boolean;
 }): ReadonlyArray<{
   readonly disabled: boolean;
@@ -287,11 +271,6 @@ const tabsOf = ({
     : []),
 ];
 
-/**
- * How many review items the Pending tab counts beside the pending layout
- * changes: open notes, suggestions, answers and questions, and everything waiting on the agent or turned
- * down.
- */
 const useWaitingCount = () =>
   Arr.filter(
     useReview()?.entries ?? [],
@@ -303,12 +282,6 @@ const useWaitingCount = () =>
         status.verdict.verdict === "rejected")
   ).length;
 
-/**
- * The forms docked at the foot of the side panel, below the warnings, so the
- * add form and the draw-hop form never cover the drawing. The warnings sit
- * above the forms so that one appearing as a check finishes grows upward and
- * leaves the form's buttons where they were.
- */
 function DockedForms() {
   const placing = usePlacing();
   const drafting = useHopDraft();
@@ -360,13 +333,11 @@ function DockedForms() {
   );
 }
 
-/** How many questions are open across the groups. */
 const openQuestionCount = (
   groups: ReadonlyArray<{ readonly questions: ReadonlyArray<unknown> }>
 ): number =>
   Arr.reduce(groups, 0, (sum, group) => sum + group.questions.length);
 
-/** The Pending tab's count, or `undefined` on a page that can't edit. */
 const pendingCountOf = ({
   editing,
   past,
@@ -381,12 +352,6 @@ const pendingCountOf = ({
   return layout === undefined ? undefined : layout + waiting;
 };
 
-/**
- * The side panel next to the view. Details shows one of the `PanelContent`
- * kinds; Open questions lists every question revealed so far; on a page
- * `serve` serves, Pending lists the pending layout changes and History lists
- * the revisions. Selecting a structure anywhere switches back to Details.
- */
 export function SidePanel() {
   const { selected: packet } = usePlayback();
   const { inside, selected, selectedGroup, selectedHop } = useSelection();
@@ -403,8 +368,6 @@ export function SidePanel() {
   const waiting = useWaitingCount();
   const connections = useConnections();
 
-  // While a past revision is open there is no editing, but the tab strip
-  // keeps its Pending tab and count, so it doesn't move.
   const pendingCount = pendingCountOf({
     editing: editing?.pending.length,
     past: history?.pendingCount,
@@ -420,7 +383,6 @@ export function SidePanel() {
     pendingOff: editing === null,
   });
 
-  // A tab other than Details stays open until the selection changes.
   const { choose, chosen } = useSideTab();
 
   const tab: Tab = Arr.some(

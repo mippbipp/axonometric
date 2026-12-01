@@ -5,14 +5,11 @@ import { dual } from "effect/Function";
 const spot = ({ x, y }: { readonly x: number; readonly y: number }) =>
   `${x}, ${y}`;
 
-/** How a change names what it acts on. */
 export interface Names {
-  /** A hop by the structures at its ends, such as "Page to Server". */
   readonly hop: (id: string) => string;
   readonly structure: (id: string) => string;
 }
 
-/** Each structure or hop a change acts on, named, and what happens to it. */
 export const describeChange: {
   (
     accepted: Layout,

@@ -12,7 +12,6 @@ import { useEditOn } from "./edit-context.ts";
 import { useChapterPropose } from "./use-chapter-propose.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
-/** `list` with the item at `from` moved to `to`. */
 const moved = (
   list: ReadonlyArray<string>,
   from: number,
@@ -29,23 +28,12 @@ const moved = (
   return [...rest.slice(0, to), item, ...rest.slice(to)];
 };
 
-/** What a row says about a proposal that changes it. */
 const proposedWords = {
   order: "Proposed order",
   play: "Proposed to play",
   unplay: "Proposed to stop playing",
 } as const;
 
-/**
- * The side panel's chapter editing, under the chapter's story: which hops the
- * chapter plays, in what order, and the structures it hasn't revealed yet.
- * Every change is a chapter proposal, which changes this chapter and nothing
- * else, and the diagram not at all. The map shows it in the pending look in
- * this chapter only.
- *
- * Hops reorder by dragging a row, or with the move up and move down buttons,
- * which are the keyboard's way to do the same.
- */
 export function ChapterEditor() {
   const { revealed, state, stop } = useWalkthrough();
   const { canPropose, failure, send, sending } = useChapterPropose();
@@ -81,9 +69,6 @@ export function ChapterEditor() {
     return Arr.filter(Arr.dedupe(ends), (end) => !revealed.has(end));
   };
 
-  // A hop the proposals add is in `plays` already; one they stop is still
-  // there; one an order moved is in a different place than the accepted
-  // chapter has it.
   const pendingOf = (
     hop: string,
     index: number

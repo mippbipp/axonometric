@@ -43,11 +43,6 @@ import { ReviewContext } from "./review-context.ts";
 import type { Review } from "./review-context.ts";
 import type { Rejection, SavedRevision, ServedStore } from "./served-store.ts";
 
-/**
- * The served page's notices. The page shows them under the chapter rail, over
- * the canvas, so they never change its size: a resize refits the view and
- * loses the zoom. A long list of problems scrolls inside the banner.
- */
 function ServedNotices({
   notice,
   rejection,
@@ -121,20 +116,6 @@ function ServedNotices({
 
 const none: ReadonlyArray<string> = [];
 
-/**
- * The map page as `axonometric serve` serves it, kept up to date. It shows
- * the accepted layout with the pending changes applied, and edits them
- * while the server is up.
- *
- * Editing is off until the engineer turns Edit on, and the browser remembers
- * the choice. With it off the page hides every editing control and keeps
- * what it draws, such as pending changes and proposals.
- *
- * Opening a revision from the History tab swaps the map for that revision's
- * and takes editing away, under the same providers, so the chapter, the
- * selection, the view and the zoom stay. `useHistoryView` holds that, the
- * compare and the restore.
- */
 export function ServedApp({ store }: { readonly store: ServedStore }) {
   const view = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const accepted = view.state.layout;
@@ -143,9 +124,6 @@ export function ServedApp({ store }: { readonly store: ServedStore }) {
   const proposals = view.state.proposals ?? emptyProposals;
   const frozen = useMemo(() => frozenLayoutChanges(proposals), [proposals]);
 
-  // Frozen items wait for the agent. They stay drawn as pending, under the
-  // open ones. Layout changes land on the accepted layout last, so a
-  // structure that is only proposed can be dragged like any other.
   const proposed = useMemo(
     () =>
       proposedMap({
@@ -174,8 +152,6 @@ export function ServedApp({ store }: { readonly store: ServedStore }) {
 
   const renames = useMemo(() => committedRenames(proposals), [proposals]);
 
-  // What an export saves: the map as it was before proposals, with the
-  // pending layout changes it always showed.
   const exported = useMemo(
     () => ({
       ...view.state,
