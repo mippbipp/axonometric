@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Launch, check and tear down an isolated axonometric serve for verification.
-# Usage:
-#   verify.sh launch [fixture]   # default fixture: flake-pipeline
-#   verify.sh doctor <run-dir>
-#   verify.sh cleanup <run-dir>
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"

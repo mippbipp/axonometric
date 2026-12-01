@@ -1,9 +1,3 @@
-# Tests scripts/install.ps1 against a folder of release files: the Windows
-# archive and its SHA256SUMS. A good install must succeed and print the PATH
-# hint, and a bad checksum must stop the install.
-#
-# Usage: pwsh scripts/test-install.ps1 <release folder>
-#
 # The script ends with an explicit exit code. The bad-checksum run leaves
 # $LASTEXITCODE at 1 on purpose, and GitHub's pwsh shell exits with
 # $LASTEXITCODE at the end of a step.
@@ -16,8 +10,6 @@ $installer = Join-Path $PSScriptRoot 'install.ps1'
 $work = Join-Path ([System.IO.Path]::GetTempPath()) "axonometric-test-$([System.Guid]::NewGuid())"
 $server = $null
 
-# Runs the installer in a new PowerShell, the way `irm | iex` would, and
-# returns its exit code and output.
 function Invoke-Installer([string] $downloadUrl, [string] $installDir) {
   $env:AXONOMETRIC_DOWNLOAD_URL = $downloadUrl
   $env:AXONOMETRIC_INSTALL_DIR = $installDir
@@ -28,8 +20,6 @@ function Invoke-Installer([string] $downloadUrl, [string] $installDir) {
 }
 
 try {
-  # Serve a good copy of the release and one with a bad checksum over HTTP,
-  # the way the installer downloads from GitHub.
   $good = Join-Path $work 'served\good'
   $tampered = Join-Path $work 'served\tampered'
   New-Item -ItemType Directory -Path $good, $tampered | Out-Null

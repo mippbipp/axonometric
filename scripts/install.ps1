@@ -19,8 +19,6 @@ function Fail([string] $message) {
   throw "axonometric install: $message"
 }
 
-# Copies $source (a URL, or a path when AXONOMETRIC_DOWNLOAD_URL is a folder)
-# to $destination.
 function Get-ReleaseFile([string] $source, [string] $destination) {
   try {
     if ($source -match '^(https?|file)://') {
@@ -84,14 +82,10 @@ try {
     Fail "the checksum of $asset is $actual, but SHA256SUMS says $expected. install.ps1 installed nothing."
   }
 
-  # ZipFile works in Windows PowerShell 5.1 and in PowerShell 7, with or
-  # without the Archive module.
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   [System.IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $work $asset), (Join-Path $work 'unpacked'))
 
-  # Run the new binary before it replaces anything, so a broken download
-  # leaves an existing install as it was. A native command that fails doesn't
-  # throw, so check its exit code.
+  # A native command that fails doesn't throw, so check its exit code.
   $unpacked = Join-Path $work 'unpacked\axonometric.exe'
   try {
     $version = & $unpacked --version

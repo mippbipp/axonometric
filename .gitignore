@@ -1,27 +1,19 @@
-# nix
 .direnv
 /result
 
-# Dependencies
 node_modules
 
-# Build outputs
 dist
 *.tsbuildinfo
 
-# Turbo
 .turbo
 
-# Testing
 coverage
 
-# Logs
 *.log
 
-# Editors and OS
 .idea
 *.swp
 .DS_Store
 
-# Standalone binaries (packages/cli/scripts/build-binary.ts)
 /packages/cli/release

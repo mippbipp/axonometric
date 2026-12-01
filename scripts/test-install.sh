@@ -1,9 +1,4 @@
 #!/bin/sh
-# Tests scripts/install.sh against a folder of release files: the archive for
-# this machine and its SHA256SUMS. A good install must succeed and print the
-# PATH hint, and a bad checksum must stop the install.
-#
-# Usage: scripts/test-install.sh <release folder>
 set -eu
 
 release=$(cd "$1" && pwd)
@@ -18,8 +13,6 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-# Serve a good copy of the release and one with a bad checksum over HTTP, the
-# way the installer downloads from GitHub.
 mkdir -p "$work/served/good" "$work/served/tampered"
 cp "$release"/*.tar.gz "$release/SHA256SUMS" "$work/served/good/"
 cp "$release"/*.tar.gz "$work/served/tampered/"

@@ -1,9 +1,5 @@
 name: Stress
 
-# Runs one CLI test file many times on one OS, several copies at once, to
-# reproduce a flaky test or show that a fix holds. Start it from the Actions
-# tab or with `gh workflow run stress.yml`. CONTRIBUTING.md says how.
-
 on:
   workflow_dispatch:
     inputs:
@@ -82,8 +78,6 @@ jobs:
 
       - run: bunx turbo run build --filter=axonometric
 
-      # Vitest runs directly, not through turbo, because turbo replays a
-      # cached result after the first round.
       - name: Run ${{ inputs.file }}, ${{ inputs.copies }} at once, ${{ inputs.rounds }} rounds
         shell: bash
         working-directory: packages/cli
