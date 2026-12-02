@@ -1,5 +1,9 @@
-import { droppedIntoGroup } from "@axonometric/contracts";
-import type { Placement, StructureChange } from "@axonometric/contracts";
+import { droppedIntoGroup, nudgeMoves } from "@axonometric/contracts";
+import type {
+  GridPoint,
+  Placement,
+  StructureChange,
+} from "@axonometric/contracts";
 import { Option, Result } from "effect";
 
 import { useChangePreview } from "./drag-preview-context.ts";
@@ -42,22 +46,26 @@ export const useDrop = () => {
     });
   };
 
+  const showRefusal = (outcome: Result.Result<unknown, string>) => {
+    const why = Option.getOrUndefined(Result.getFailure(outcome));
+
+    if (why !== undefined) {
+      panel?.show({ problems: [], refusal: why });
+    }
+  };
+
+  const shownRefusal = (refused: string | undefined) => {
+    if (refused !== undefined) {
+      panel?.show({ problems: [], refusal: refused });
+    }
+
+    return refused;
+  };
+
   return {
     drop: (id: string, next: Placement): string | undefined => {
       if (proposing?.isOpenAdd(id) === true) {
-        const refused = proposing.place(id, next, (outcome) => {
-          const why = Option.getOrUndefined(Result.getFailure(outcome));
-
-          if (why !== undefined) {
-            panel?.show({ problems: [], refusal: why });
-          }
-        });
-
-        if (refused !== undefined) {
-          panel?.show({ problems: [], refusal: refused });
-        }
-
-        return refused;
+        return shownRefusal(proposing.place(id, next, showRefusal));
       }
 
       const refusal = editing?.place(id, next);
@@ -82,7 +90,12 @@ export const useDrop = () => {
 
       return undefined;
     },
-    isOpenAdd: (id: string): boolean => proposing?.isOpenAdd(id) === true,
+    nudge: (id: string, delta: GridPoint): string | undefined =>
+      proposing?.isOpenAdd(id) === true
+        ? shownRefusal(proposing.nudge(id, delta, showRefusal))
+        : editing?.arrange((latest) =>
+            nudgeMoves({ delta, ids: [id], placements: latest })
+          ),
     refusalOf: (id: string, next: Placement): string | undefined =>
       proposing?.refusalOfPlace(id, next) ?? editing?.refusalOf(id, next),
   };

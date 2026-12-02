@@ -167,7 +167,7 @@ const proposedStructureRefusal = (
   return Option.map(
     Arr.findFirst(open, (id) => touched.has(id)),
     (id) =>
-      `"${id}" is a structure you proposed. Move it by dragging it, which changes the proposal.`
+      `"${id}" is a structure you proposed. Move it on its own, which changes the proposal.`
   );
 };
 

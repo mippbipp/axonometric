@@ -678,6 +678,26 @@ describe("proposing a structure", () => {
     );
   });
 
+  it("refuses to re-place a proposed structure once its batch is frozen", () => {
+    const first = unwrap(
+      proposeStructure({ change: add, id: "p1", proposals: empty, world })
+    );
+
+    const frozen = unwrap(freezeOpen({ at, proposals: first })).proposals;
+
+    const replaced = proposeStructure({
+      change: { ...add, at: { d: 2, w: 2, x: 16, y: 0 } },
+      id: "p1",
+      proposals: frozen,
+      world: proposalWorlds({ proposals: frozen, state }).structure,
+    });
+
+    assert.include(
+      Result.merge(Result.map(replaced, () => "accepted")),
+      "waiting for the agent"
+    );
+  });
+
   it("discards an open proposal, and refuses once it is frozen", () => {
     const first = unwrap(
       proposeStructure({ change: add, id: "p1", proposals: empty, world })

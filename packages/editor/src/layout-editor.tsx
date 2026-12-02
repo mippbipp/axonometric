@@ -294,7 +294,7 @@ export function LayoutEditor({
           },
           editing,
           input,
-          isOpenAdd: dropping.isOpenAdd,
+          nudgeOne: dropping.nudge,
           placements,
           to,
         })

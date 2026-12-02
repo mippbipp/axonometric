@@ -4,6 +4,7 @@ import type {
   Checkable,
   CheckScope,
   DraggedProblem,
+  GridPoint,
   Placement,
   ProposedMap,
   StructureChange,
@@ -19,6 +20,11 @@ export interface ProposedStructures {
   readonly discard: (id: ChangeId, done: ReviewDone<ChangeId>) => void;
   readonly isOpenAdd: (id: string) => boolean;
   readonly nameOf: (id: string) => string;
+  readonly nudge: (
+    id: string,
+    delta: GridPoint,
+    done: ReviewDone<ChangeId>
+  ) => string | undefined;
   readonly open: ReadonlyArray<StructureProposal>;
   readonly place: (
     id: string,

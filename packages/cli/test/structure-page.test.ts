@@ -389,7 +389,7 @@ const proposedAt = Effect.fnUntraced(function* (home: string, x: number) {
   return saved;
 });
 
-const proposedOnPlan = Effect.fnUntraced(function* () {
+const proposedOnPlan = Effect.gen(function* () {
   const opened = yield* served;
 
   yield* goToChapterPaused(opened.page, "c-all");
@@ -397,7 +397,9 @@ const proposedOnPlan = Effect.fnUntraced(function* () {
   yield* addStructure(opened.page, { name: "Build cache", x: 12, y: 12 });
 
   const saved = yield* proposedAt(opened.home, 12);
-  const id = saved?.change.action === "add" ? saved.change.structure.id : "";
+  const id = yield* Effect.fromNullishOr(
+    saved?.change.action === "add" ? saved.change.structure.id : undefined
+  ).pipe(Effect.orDie);
 
   yield* waitFor(opened.page, `[data-structure="${id}"][data-pending="true"]`);
 
@@ -409,7 +411,7 @@ describe("moving a structure the engineer proposed", () => {
     "by dragging it re-places the proposal",
     () =>
       Effect.gen(function* () {
-        const { home, id, page } = yield* proposedOnPlan();
+        const { home, id, page } = yield* proposedOnPlan;
         const unit = yield* unitOnScreen(page, "plan");
         const from = yield* centreOf(page, `[data-structure="${id}"]`);
 
@@ -427,15 +429,17 @@ describe("moving a structure the engineer proposed", () => {
   );
 
   it.live(
-    "by Alt+arrow re-places the proposal",
+    "by Alt+arrow re-places the proposal, one step per press however fast",
     () =>
       Effect.gen(function* () {
-        const { home, id, page } = yield* proposedOnPlan();
+        const { home, id, page } = yield* proposedOnPlan;
 
         yield* click(page, `[data-structure="${id}"]`);
         yield* press(page, "Alt+ArrowRight");
+        yield* press(page, "Alt+ArrowRight");
+        yield* press(page, "Alt+ArrowRight");
 
-        yield* proposedAt(home, 12.5);
+        yield* proposedAt(home, 13.5);
         yield* assertCount(page, "[data-drag-refusal]", 0);
         yield* assertCount(page, "[data-edit-notice]", 0);
       }),
