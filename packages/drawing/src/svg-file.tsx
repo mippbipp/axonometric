@@ -1,4 +1,3 @@
-/* oxlint-disable perfectionist/sort-jsx-props -- export-svg.test.ts reads the root <svg> header with width before height, so its props keep their written order */
 import {
   chapterStopsOf,
   exportFontStack,
@@ -114,15 +113,15 @@ export const svgFileOf = ({
   const markup = renderToStaticMarkup(
     <DrawingContext value={environment}>
       <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox={`${x} ${y} ${width} ${height}`}
-        width={width}
-        height={height}
-        role="img"
         aria-labelledby={`${prefix}title ${prefix}desc`}
         fontFamily={exportFontStack}
         fontSize={12}
+        height={height}
+        role="img"
         textRendering="geometricPrecision"
+        viewBox={`${x} ${y} ${width} ${height}`}
+        width={width}
+        xmlns="http://www.w3.org/2000/svg"
       >
         <title id={`${prefix}title`}>{title}</title>
         <desc id={`${prefix}desc`}>{description}</desc>

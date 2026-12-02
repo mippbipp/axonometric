@@ -25,12 +25,13 @@ const exportFile = Effect.fnUntraced(function* (page: Page, item: string) {
 });
 
 const sizeOf = (text: string) => {
-  const header =
-    /<svg[^>]* width="(?<width>\d+)" height="(?<height>\d+)"/u.exec(
-      text
-    )?.groups;
+  const header = /<svg[^>]*>/u.exec(text)?.[0] ?? "";
+  const attribute = (name: string) =>
+    Number(
+      new RegExp(` ${name}="(?<value>\\d+)"`, "u").exec(header)?.groups?.value
+    );
 
-  return { height: Number(header?.height), width: Number(header?.width) };
+  return { height: attribute("height"), width: attribute("width") };
 };
 
 describe("export --format svg", () => {
