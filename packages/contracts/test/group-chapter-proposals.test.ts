@@ -253,7 +253,7 @@ const proposeEmptyGroup = ({
     id,
     members: [],
     proposals,
-    structures: { data: world.data, layout },
+    structures: { accepted: world.base, data: world.data, layout },
     world,
   });
 
@@ -351,7 +351,7 @@ describe("proposing a group", () => {
           { id: "s-2", structure: "b" },
         ],
         proposals: empty,
-        structures: { data, layout },
+        structures: { accepted: data, data, layout },
         world: { base: data, data },
       })
     );
@@ -367,7 +367,7 @@ describe("proposing a group", () => {
         { id: "s-2", structure: "missing" },
       ],
       proposals: empty,
-      structures: { data, layout },
+      structures: { accepted: data, data, layout },
       world: { base: data, data },
     });
 

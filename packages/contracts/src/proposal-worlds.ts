@@ -48,6 +48,6 @@ export const proposalWorlds = ({
     connection: { base: base.data, data },
     group: { base: base.data, data },
     proposed,
-    structure: { data, layout: proposed.state.layout },
+    structure: { accepted: state.data, data, layout: proposed.state.layout },
   };
 };
