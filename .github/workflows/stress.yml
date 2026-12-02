@@ -97,6 +97,21 @@ jobs:
           if [ -n "$NAME" ]; then
             args+=(-t "$NAME")
           fi
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            netsh int ipv4 show dynamicport tcp
+          fi
+          (
+            start=$(date +%s)
+            while true; do
+              netstat -ano -p tcp >"$RUNNER_TEMP/netstat.txt" 2>/dev/null
+              awk -v t=$(( $(date +%s) - start )) '
+                $1 == "TCP" { states[$4]++; total++ }
+                END { line = "SAMPLE t=" t "s total=" total; for (s in states) line = line " " s "=" states[s]; print line }
+              ' "$RUNNER_TEMP/netstat.txt" | tee -a "$RUNNER_TEMP/samples.txt"
+              sleep 10
+            done
+          ) &
+          sampler=$!
           failed=0
           for round in $(seq 1 "$ROUNDS"); do
             echo "::group::round $round"
@@ -124,6 +139,10 @@ jobs:
             done
             echo "::endgroup::"
           done
+          kill "$sampler" 2>/dev/null || true
+          echo "::group::connection samples"
+          cat "$RUNNER_TEMP/samples.txt"
+          echo "::endgroup::"
           total=$((ROUNDS * COPIES))
           echo "Failed runs: $failed of $total" | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$failed" -eq 0 ]
