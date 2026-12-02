@@ -13,6 +13,9 @@ import {
   Fiber,
   FileSystem,
   Latch,
+  Layer,
+  Ref,
+  Schedule,
   Path,
   Schema,
   Stream,
@@ -20,6 +23,11 @@ import {
 } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
+import { acceptPendingLayout } from "../src/accept-writes.ts";
+import { Git } from "../src/git.ts";
+import type { HomePaths } from "../src/home-paths.ts";
+import { loadMap } from "../src/map-files.ts";
+import { writePendingLayout } from "../src/pending-writes.ts";
 import { fullMap } from "./fixtures.ts";
 import {
   makeHome,
@@ -30,7 +38,7 @@ import {
   mapIn,
   homeAt,
 } from "./harness.ts";
-import { ownOrigin, writeText } from "./revisions.ts";
+import { moveOf, ownOrigin, writeText } from "./revisions.ts";
 import type { Sent } from "./revisions.ts";
 
 const pendingLayout = "/api/proposals/layout";
@@ -53,6 +61,26 @@ const toJson = (value: typeof WriteBody.Type) =>
 const decodeProposals = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Proposals)
 );
+
+const gitServices = Layer.merge(
+  NodeServices.layer,
+  Git.layer.pipe(Layer.provide(NodeServices.layer))
+);
+
+const tellAfterDelay = (told: Ref.Ref<ReadonlyArray<string>>, name: string) =>
+  Effect.sleep(name === "A" ? "300 millis" : "0 millis").pipe(
+    Effect.andThen(Ref.update(told, (names) => [...names, name]))
+  );
+
+const lockTaken = (paths: HomePaths) =>
+  FileSystem.FileSystem.use((fs) => fs.exists(paths.lockFile)).pipe(
+    Effect.filterOrFail(
+      (exists) => exists,
+      () => "the lock is not taken yet"
+    ),
+    Effect.retry({ schedule: Schedule.spaced("5 millis"), times: 400 }),
+    Effect.orDie
+  );
 
 const decodeUnreadable = Schema.decodeUnknownEffect(
   Schema.fromJsonString(
@@ -637,55 +665,84 @@ describe("writing pending layout changes over HTTP", () => {
   );
 
   it.live(
-    "tells open pages about two writes sent back to back in the order they were made",
+    "tells open pages about a pending-layout write before the next write takes the lock",
     () =>
       Effect.gen(function* () {
-        const { url } = yield* served;
-        const open = yield* Latch.make();
+        const fullMap_1 = yield* fullMap;
+        const root = yield* makeHome(fullMap_1);
+        const paths = mapIn(root, "review");
+        const { data } = yield* loadMap({ command: "test", paths });
+        const told = yield* Ref.make<ReadonlyArray<string>>([]);
 
-        const response = yield* HttpClient.HttpClient.use((client) =>
-          client.execute(HttpClientRequest.get(new URL("/api/events", url)))
-        ).pipe(Effect.orDie);
+        const writeAt = (baseFileRevision: number, x: number, name: string) =>
+          writePendingLayout(
+            paths,
+            {
+              data,
+              hops: data.hops,
+              write: { baseFileRevision, layout: [pageAt(x)] },
+            },
+            () => tellAfterDelay(told, name)
+          );
 
-        const seen = yield* response.stream.pipe(
-          Stream.decodeText(),
-          Stream.splitLines,
-          Stream.filter(Str.startsWith("data:")),
-          Stream.mapEffect((line) =>
-            decodeEvent(Str.trim(Str.slice("data:".length)(line)))
-          ),
-          Stream.flatMap((event) =>
-            ServerEvent.match(event, {
-              Connected: () => Stream.empty,
-              Heartbeat: () => Stream.empty,
-              HistoryUpdated: () => Stream.empty,
-              MapRejected: () => Stream.empty,
-              MapUpdated: ({ state }) =>
-                Stream.make(state.proposals?.revision ?? 0),
-              PendingUpdated: () => Stream.empty,
-            })
-          ),
-          Stream.tap(() => open.open),
-          Stream.takeUntil((revision) => revision === 2),
-          Stream.runCollect,
-          Effect.timeout("10 seconds"),
-          Effect.forkChild
+        const first = yield* Effect.forkChild(writeAt(0, 4, "A"));
+
+        yield* lockTaken(paths);
+
+        const second = yield* Effect.forkChild(writeAt(1, 6, "B"));
+
+        yield* Fiber.join(first);
+        yield* Fiber.join(second);
+
+        const value_1 = yield* Ref.get(told);
+        assert.deepStrictEqual(value_1, ["A", "B"]);
+      }).pipe(Effect.scoped, Effect.provide(gitServices)),
+    30_000
+  );
+
+  it.live(
+    "tells open pages about an accept before the next accept takes the lock",
+    () =>
+      Effect.gen(function* () {
+        const fullMap_1 = yield* fullMap;
+        const root = yield* makeHome(fullMap_1);
+        const paths = mapIn(root, "review");
+        const { data } = yield* loadMap({ command: "test", paths });
+        const told = yield* Ref.make<ReadonlyArray<string>>([]);
+
+        yield* writePendingLayout(
+          paths,
+          {
+            data,
+            hops: data.hops,
+            write: {
+              baseFileRevision: 0,
+              layout: [pageAt(4), moveOf("m2", "engineer", { x: 0, y: 4 })],
+            },
+          },
+          () => Effect.void
         );
 
-        yield* open.await;
+        const acceptAt = (baseFileRevision: number, id: string, name: string) =>
+          acceptPendingLayout(
+            paths,
+            { baseFileRevision, changeIds: [id] },
+            () => tellAfterDelay(told, name)
+          );
 
-        const first = yield* put(url, ownOrigin(url), moveBody(0, 4));
-        const second = yield* put(url, ownOrigin(url), moveBody(1, 6));
+        const first = yield* Effect.forkChild(acceptAt(1, "m1", "A"));
 
-        assert.strictEqual(first.status, 200, first.body);
-        assert.strictEqual(second.status, 200, second.body);
-        const revisions = yield* Fiber.join(seen);
-        assert.deepStrictEqual(revisions, [0, 1, 2]);
-      }).pipe(
-        Effect.scoped,
-        Effect.orDie,
-        Effect.provide(NodeHttpClient.layerNodeHttp)
-      )
+        yield* lockTaken(paths);
+
+        const second = yield* Effect.forkChild(acceptAt(2, "m2", "B"));
+
+        yield* Fiber.join(first);
+        yield* Fiber.join(second);
+
+        const value_1 = yield* Ref.get(told);
+        assert.deepStrictEqual(value_1, ["A", "B"]);
+      }).pipe(Effect.scoped, Effect.provide(gitServices)),
+    30_000
   );
 
   it.live(
