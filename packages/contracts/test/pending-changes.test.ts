@@ -1108,7 +1108,7 @@ const firstWrite = (outcome: PendingOutcome): LayoutWrite => {
     : assert.fail("expected a layout write");
 };
 
-describe("pending changes rules the code relies on", () => {
+describe("notices and retries across writes that cross", () => {
   it.effect(
     "a retry that goes stale again conflicts instead of retrying a third time",
     () =>
@@ -1155,7 +1155,7 @@ describe("pending changes rules the code relies on", () => {
   );
 
   it.effect(
-    "a late answer to an earlier write keeps a refusal shown since",
+    "keeps a refusal notice when an earlier write's answer arrives after it",
     () =>
       Effect.gen(function* () {
         const { data, layout } = yield* fixture("review");
