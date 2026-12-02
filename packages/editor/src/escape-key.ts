@@ -38,8 +38,8 @@ export const useEscapeKey = () => {
       [tool?.armed === true, () => tool?.arm(false)],
       [tool !== null && tool.spot !== null, () => tool?.pick(null)],
     ]) ??
-    // ui-sdk's shortcuts hear Escape before an open tooltip does. The
-    // tooltip takes it, as it did before these keys moved to ui-sdk.
+    // The drafting Escape outranks an open tooltip. It leaves the steps
+    // below to the Escapes after the tooltip has closed.
     (tooltipOpen()
       ? undefined
       : firstOpen([
