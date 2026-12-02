@@ -1260,9 +1260,9 @@ describe("the default spot for a new structure", () => {
       },
     };
 
-    const walledSpot = (checked: number) =>
+    const walledSpot = (checkedSpotsMax: number) =>
       defaultSpotFor({
-        checked,
+        checkedSpotsMax,
         data: walled,
         group: "g1",
         layout: map,
@@ -1273,7 +1273,7 @@ describe("the default spot for a new structure", () => {
     const { added, spot } = walledSpot(12);
     const nearest = walledSpot(1);
 
-    assert.isAbove(nearest.added, 1);
+    assert.isAbove(nearest.added, added);
     assert.strictEqual(added, 1);
     assert.lengthOf(
       newWarnings({ group: "g1", map, mapData: walled, spot }),
