@@ -5,6 +5,7 @@ import type { Page } from "playwright";
 import {
   assertCount,
   attributeOf,
+  attributesOf,
   assertTextIncludes,
   centreOf,
   click,
@@ -458,7 +459,7 @@ describe("a chapter proposal", () => {
   );
 
   it.live(
-    "disables the grips once the server stops",
+    "disables the grips once the server stops, putting back a row picked up",
     () =>
       Effect.gen(function* () {
         const { page, serve } = yield* served;
@@ -470,9 +471,20 @@ describe("a chapter proposal", () => {
           3
         );
 
+        const before = yield* playRows(page);
+
+        yield* keysOnGrip(page, "h-store", ["Space", "ArrowUp"]);
+        yield* waitFor(page, '[data-play="h-store"][data-grabbed]');
         yield* serve.stop;
         yield* waitFor(page, "[data-server-stopped]");
         yield* waitFor(page, "[data-play] [data-sort-grip][disabled]");
+        yield* waitFor(page, '[data-play="h-store"]:not([data-grabbed])');
+
+        const order = yield* attributesOf(page, "[data-play]", "data-play");
+        const after = yield* playRows(page);
+
+        assert.deepStrictEqual(order, ["h-note", "h-save", "h-store"]);
+        assert.deepStrictEqual(after, before);
         yield* assertCount(
           page,
           "[data-play] [data-sort-grip]:not([disabled])",
