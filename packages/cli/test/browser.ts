@@ -45,7 +45,7 @@ export class GotoFailed extends Schema.TaggedError<
 
 // Windows CI runners now and then fail page.goto with WSAENOBUFS. The
 // cause is not known yet (#308).
-const noBufferSpace = /net::ERR_NO_BUFFER_SPACE/u;
+const noBufferSpace = "page.goto: net::ERR_NO_BUFFER_SPACE ";
 
 const gotoRetries = 2;
 
@@ -53,16 +53,24 @@ const gotoRetryGap = "1 second";
 
 export const goTo = Effect.fnUntraced(function* (
   page: Pick<Page, "goto">,
-  url: string
+  url: string,
+  beforeEachTry: () => void = () => {}
 ) {
   return yield* Effect.tryPromise({
-    catch: (cause) => GotoFailed.make({ message: String(cause) }),
-    try: () => page.goto(url),
+    catch: (cause) =>
+      GotoFailed.make({
+        message: cause instanceof Error ? cause.message : String(cause),
+      }),
+    try: () => {
+      beforeEachTry();
+
+      return page.goto(url);
+    },
   }).pipe(
     Effect.retry({
       schedule: Schedule.spaced(gotoRetryGap),
       times: gotoRetries,
-      while: ({ message }) => noBufferSpace.test(message),
+      while: ({ message }) => Str.startsWith(noBufferSpace)(message),
     })
   );
 });
@@ -109,7 +117,10 @@ export const openUrl = Effect.fnUntraced(function* (
     errors.push(error.message);
   });
 
-  yield* goTo(page, url).pipe(Effect.orDie);
+  yield* goTo(page, url, () => {
+    requests.splice(0);
+    errors.splice(0);
+  }).pipe(Effect.orDie);
 
   yield* Effect.promise(() =>
     page.locator("[data-structure]").first().waitFor({ state: "attached" })

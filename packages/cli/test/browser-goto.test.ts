@@ -28,23 +28,34 @@ const pageThatFailsWith = (messages: ReadonlyArray<string>) => {
 
 const goToWith = Effect.fnUntraced(function* (messages: ReadonlyArray<string>) {
   const { page, tries } = pageThatFailsWith(messages);
-  const fiber = yield* Effect.forkChild(goTo(page, "http://127.0.0.1:1/"));
+  let resets = 0;
+  const fiber = yield* Effect.forkChild(
+    goTo(page, "http://127.0.0.1:1/", () => {
+      resets += 1;
+    })
+  );
 
   yield* TestClock.adjust("10 seconds");
 
   const exit = yield* Fiber.await(fiber);
 
-  return { exit, tries: tries.length };
+  return { exit, resets, tries: tries.length };
 });
 
 describe("going to a page", () => {
-  it.effect("tries again when Windows has no socket buffer left", () =>
-    Effect.gen(function* () {
-      const { exit, tries } = yield* goToWith([noBufferSpace, noBufferSpace]);
+  it.effect(
+    "tries again from a clean slate when Windows has no socket buffer left",
+    () =>
+      Effect.gen(function* () {
+        const { exit, resets, tries } = yield* goToWith([
+          noBufferSpace,
+          noBufferSpace,
+        ]);
 
-      assert.isTrue(Exit.isSuccess(exit));
-      assert.strictEqual(tries, 3);
-    })
+        assert.isTrue(Exit.isSuccess(exit));
+        assert.strictEqual(tries, 3);
+        assert.strictEqual(resets, 3);
+      })
   );
 
   it.effect("gives up after three tries with no socket buffer", () =>
@@ -60,10 +71,10 @@ describe("going to a page", () => {
     })
   );
 
-  it.effect("fails at once on any other error", () =>
+  it.effect("fails at once on another error, whatever its URL holds", () =>
     Effect.gen(function* () {
       const { exit, tries } = yield* goToWith([
-        "page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:1/",
+        "page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:1/?q=net::ERR_NO_BUFFER_SPACE ",
       ]);
 
       assert.deepStrictEqual(
