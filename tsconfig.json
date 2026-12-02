@@ -4,6 +4,6 @@
     "noEmit": true
   },
   // Root-owned files only, and the strobe benches
-  "include": ["*.config.ts", "scripts/*.ts", "perf/*.ts"],
+  "include": ["*.config.ts", "scripts/*.ts", "perf/*.ts", "lint/*.ts"],
   "exclude": ["node_modules"]
 }

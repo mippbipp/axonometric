@@ -35,13 +35,22 @@ export default defineConfig({
     ".windsurf/**",
     "**/test/fixtures/**",
   ],
-  jsPlugins: ["eslint-plugin-turbo", "@shadcn/lint"],
+  jsPlugins: [
+    "eslint-plugin-turbo",
+    "@shadcn/lint",
+    "./lint/spotlight-sets.ts",
+  ],
   options: {
     denyWarnings: true,
     typeAware: true,
     typeCheck: true,
   },
   overrides: [
+    {
+      excludeFiles: ["packages/drawing/src/fading.ts"],
+      files: ["packages/drawing/src/**"],
+      rules: { "axonometric/spotlight-sets": "error" },
+    },
     {
       files: ["*.config.ts"],
       rules: {

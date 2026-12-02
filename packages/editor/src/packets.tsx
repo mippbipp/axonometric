@@ -85,11 +85,13 @@ export function PacketLayer() {
   const { playing, runs } = usePlayback();
   const scene = use(EditorSceneContext);
 
+  if (scene === null) {
+    throw new Error("PacketLayer needs a MapView above it.");
+  }
+
   const lines = useMemo(
     (): HopLines =>
-      new Map(
-        Arr.map(scene?.hops ?? [], ({ hop, points }) => [hop.id, points])
-      ),
+      new Map(Arr.map(scene.hops, ({ hop, points }) => [hop.id, points])),
     [scene]
   );
 
