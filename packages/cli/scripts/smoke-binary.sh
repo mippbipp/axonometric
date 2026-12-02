@@ -70,7 +70,16 @@ run_binary export "$map" --format png --view plan --output "$out/plan.png"
 
 # The SVG says how big it is, and the PNG is drawn at twice that. od reads the
 # PNG's IHDR (width at byte 16, height at byte 20) the same on every OS.
-svg_size=$(sed -n '1,3s/.*<svg[^>]* width="\([0-9]*\)" height="\([0-9]*\)".*/\1 \2/p' "$out/plan.svg")
+svg_tag=$(sed -n '1,3s/.*\(<svg[^>]*>\).*/\1/p' "$out/plan.svg")
+svg_attribute() {
+  printf '%s\n' "$svg_tag" | sed -n "s/.* $1=\"\([0-9]*\)\".*/\1/p"
+}
+svg_width=$(svg_attribute width)
+svg_height=$(svg_attribute height)
+svg_size=""
+if [ -n "$svg_width" ] && [ -n "$svg_height" ]; then
+  svg_size="$svg_width $svg_height"
+fi
 png_size=$(od -An -tu1 -j16 -N8 "$out/plan.png" | tr -s ' \n' ' ' | awk '{ print $1*16777216 + $2*65536 + $3*256 + $4, $5*16777216 + $6*65536 + $7*256 + $8 }')
 expected=$(printf '%s\n' "$svg_size" | awk '{ print $1*2, $2*2 }')
 if [ -z "$svg_size" ] || [ "$png_size" != "$expected" ]; then
