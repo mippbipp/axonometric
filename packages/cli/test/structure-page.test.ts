@@ -312,6 +312,60 @@ describe.each(["iso", "plan"] as const)(
   }
 );
 
+describe("a structure the engineer proposed", () => {
+  it.live(
+    "goes into a group proposed earlier in the same session",
+    () =>
+      Effect.gen(function* () {
+        const { home, page } = yield* served;
+
+        yield* goToChapterPaused(page, "c-all");
+        yield* click(page, '[data-control="add-group"]');
+        yield* waitFor(page, "[data-new-group]");
+        yield* Effect.promise(() =>
+          page.locator("[data-new-group-title]").fill("Cache tier")
+        );
+        yield* click(page, "[data-new-group-submit]");
+
+        const grouped = yield* readProposals(home).pipe(
+          Effect.map((proposals) => proposals.groups ?? []),
+          Effect.filterOrFail(
+            (held) => held.length === 1,
+            () => "proposals.json never held the new group"
+          ),
+          Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }),
+          Effect.orDie
+        );
+
+        const [group] = grouped;
+        const groupId =
+          group?.change.action === "add" ? group.change.group.id : "";
+
+        yield* click(page, '[data-control="add-structure"]');
+        yield* waitFor(page, "[data-add-structure]");
+        yield* Effect.promise(() =>
+          page.locator('[data-add="name"]').fill("Build cache")
+        );
+        yield* choose(page, '[data-add="shape"]', "store");
+        yield* choose(page, '[data-add="group"]', groupId);
+        yield* choose(page, '[data-add="status"]', "planned");
+        yield* Effect.promise(() => page.locator('[data-add="x"]').fill("12"));
+        yield* Effect.promise(() => page.locator('[data-add="y"]').fill("12"));
+        yield* waitForAddForm(page);
+        yield* click(page, '[data-add="submit"]');
+
+        const [saved] = yield* savedStructures(home, 1);
+
+        assert.strictEqual(saved?.change.action, "add");
+
+        if (saved?.change.action === "add") {
+          assert.strictEqual(saved.change.structure.group, groupId);
+        }
+      }),
+    90_000
+  );
+});
+
 describe("deleting a structure", () => {
   it.live(
     "is drawn crossed out in both views until reviewed, with no text on the mark",
