@@ -39,6 +39,12 @@ const sortableList = definePrimitive({
       slot: "item",
     });
 
+    context.onOptions((next) => {
+      if (next.disabled === true) {
+        reorder.cancel();
+      }
+    });
+
     return { reorder };
   },
   controlled: ["value"],
