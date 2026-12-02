@@ -6,7 +6,7 @@ import { Array as Arr, Effect, FileSystem, Path, String as Str } from "effect";
 
 describe("view titles", () => {
   it.effect(
-    "are headings of the glossary, one per view",
+    "are each view's heading in the glossary",
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -21,13 +21,12 @@ describe("view titles", () => {
 
           return heading === undefined ? [] : [heading];
         });
-        const titles = Arr.map(views, (view) => viewDrawings[view].title);
+        for (const view of views) {
+          const heading = `${Str.capitalize(view)} view`;
 
-        assert.deepStrictEqual(
-          Arr.filter(titles, (title) => !Arr.contains(headings, title)),
-          []
-        );
-        assert.strictEqual(new Set(titles).size, titles.length);
+          assert.include(headings, heading);
+          assert.strictEqual(viewDrawings[view].title, heading);
+        }
       }).pipe(Effect.orDie, Effect.provide(NodeServices.layer)),
     10_000
   );
