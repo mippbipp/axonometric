@@ -437,6 +437,7 @@ describe("moving a structure the engineer proposed", () => {
 
         yield* proposedAt(home, 12.5);
         yield* assertCount(page, "[data-drag-refusal]", 0);
+        yield* assertCount(page, "[data-edit-notice]", 0);
       }),
     90_000
   );

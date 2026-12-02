@@ -294,6 +294,7 @@ export function LayoutEditor({
           },
           editing,
           input,
+          isOpenAdd: dropping.isOpenAdd,
           placements,
           to,
         })

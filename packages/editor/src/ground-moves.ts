@@ -39,12 +39,14 @@ export const saveMove = ({
   dropOne,
   editing,
   input,
+  isOpenAdd,
   placements,
   to,
 }: {
   readonly dropOne?: (id: string, next: Placement) => string | undefined;
   readonly editing: Editing | null;
   readonly input: GroundInput;
+  readonly isOpenAdd?: (id: string) => boolean;
   readonly placements: Readonly<Partial<Record<string, Placement>>>;
   readonly to: Readonly<Record<string, GridPoint>>;
 }) => {
@@ -62,7 +64,10 @@ export const saveMove = ({
     return false;
   }
 
-  if (input === "keyboard") {
+  const placesProposal =
+    ids.length === 1 && dropOne !== undefined && isOpenAdd?.(id) === true;
+
+  if (input === "keyboard" && !placesProposal) {
     const delta = { x: at.x - start.x, y: at.y - start.y };
 
     return (

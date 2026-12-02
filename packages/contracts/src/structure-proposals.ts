@@ -43,7 +43,8 @@ const hasGroup = (world: StructureWorld, group: string) =>
 
 const worldRefusal = (
   world: StructureWorld,
-  change: StructureChange
+  change: StructureChange,
+  ownAdd: (structure: string) => boolean
 ): Option.Option<string> => {
   if (change.action === "group") {
     return hasGroup(world, change.group)
@@ -57,7 +58,10 @@ const worldRefusal = (
 
   const { at, structure: made } = change;
 
-  if (Arr.some(world.data.structures, ({ id }) => id === made.id)) {
+  if (
+    !ownAdd(made.id) &&
+    Arr.some(world.data.structures, ({ id }) => id === made.id)
+  ) {
     return Option.some(
       `The map already has a structure with the id "${made.id}".`
     );
@@ -129,7 +133,8 @@ const editedAdd = (
 };
 
 const structureKind = (
-  world: StructureWorld
+  world: StructureWorld,
+  ownAdd: (structure: string) => boolean
 ): ProposalKind<StructureChange> => ({
   edited: editedAdd,
   isAdd: (change) => change.action === "add",
@@ -145,7 +150,7 @@ const structureKind = (
       ? Option.some(
           `No structure in the map has the id "${structureOf(change)}", so there is nothing to ${change.action}.`
         )
-      : worldRefusal(world, change);
+      : worldRefusal(world, change, ownAdd);
   },
   sameChange: sameStructureChange,
   sameSubject,
@@ -177,7 +182,20 @@ export const proposeStructure = ({
   readonly proposals: Proposals;
   readonly world: StructureWorld;
 }): Result.Result<Proposals, string> =>
-  proposeInto({ change, id, kind: structureKind(world), proposals });
+  proposeInto({
+    change,
+    id,
+    kind: structureKind(world, (structure) =>
+      Arr.some(
+        openOf(proposals),
+        (held) =>
+          held.id === id &&
+          held.change.action === "add" &&
+          held.change.structure.id === structure
+      )
+    ),
+    proposals,
+  });
 
 /** A fresh provisional id for a structure called `name`, such as `build-cache-4f2a`. */
 export const newProvisionalId = (name: string): string =>
