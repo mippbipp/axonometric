@@ -601,6 +601,10 @@ export {
 
 export type { Mappable, MarkQuery, ProposedMap } from "./proposed-map.ts";
 
+export { proposalWorlds } from "./proposal-worlds.ts";
+
+export type { ProposalWorlds } from "./proposal-worlds.ts";
+
 export { namesOf } from "./review-names.ts";
 
 export {

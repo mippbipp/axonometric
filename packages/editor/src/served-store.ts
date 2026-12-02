@@ -24,7 +24,7 @@ import {
   pendingView,
   ProposalRefused,
   Proposals,
-  proposedMap,
+  proposalWorlds,
   proposeFlow,
   proposeHop,
   proposeStructure,
@@ -1007,24 +1007,20 @@ export const connectServed = ({
       ({ change }) => change.action === "add" && change.structure.id === id
     );
 
-  /**
-   * What a structure proposal is checked against on the page: the map with
-   * every pending change shown, as the server checks it.
-   */
-  const structureWorld = () => ({
-    data: view.state.data,
-    layout: proposedMap({
+  /** What a proposal is checked against on the page, as the server checks it. */
+  const worlds = () =>
+    proposalWorlds({
+      pending: view.pending,
+      proposals: proposalsOf(view.state),
       state: view.state,
-      proposals: { ...proposalsOf(view.state), layout: view.pending },
-    }).state.layout,
-  });
+    });
 
   const proposed = (id: string, change: StructureChange) =>
     proposeStructure({
       proposals: proposalsOf(view.state),
       id,
       change,
-      world: structureWorld(),
+      world: worlds().structure,
     });
 
   const structureRefusal = (
@@ -1120,24 +1116,6 @@ export const connectServed = ({
     );
   };
 
-  /**
-   * What a hop or flow proposal is checked against on the page: the map as
-   * proposed with every pending change shown, and the map the frozen items
-   * alone make, as the server checks them.
-   */
-  const connectionWorld = () => {
-    const proposals = proposalsOf(view.state);
-
-    return {
-      data: proposedMap({
-        state: view.state,
-        proposals: { ...proposals, layout: view.pending },
-      }).state.data,
-      base: proposedMap({ state: view.state, proposals, open: false }).state
-        .data,
-    };
-  };
-
   const hops: HopOps = {
     propose: (change, done) => {
       sendHop(newChangeId(), change, done);
@@ -1148,7 +1126,7 @@ export const connectServed = ({
           proposals: proposalsOf(view.state),
           id: newChangeId(),
           change,
-          world: connectionWorld(),
+          world: worlds().connection,
         })
       ),
   };
@@ -1163,7 +1141,7 @@ export const connectServed = ({
           proposals: proposalsOf(view.state),
           id: newChangeId(),
           change,
-          world: connectionWorld(),
+          world: worlds().connection,
         })
       ),
   };
