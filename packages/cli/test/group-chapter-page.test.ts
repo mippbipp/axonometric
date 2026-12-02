@@ -450,8 +450,34 @@ describe("a chapter proposal", () => {
         const { page } = yield* served;
 
         yield* goToChapterPaused(page, "c-page");
+        yield* waitFor(page, "[data-play] [data-sort-grip][disabled]");
         yield* assertCount(page, "[data-play] [data-sort-grip]", 1);
         yield* assertCount(page, "[data-play] [data-sort-grip][disabled]", 1);
+      }),
+    90_000
+  );
+
+  it.live(
+    "disables the grips once the server stops",
+    () =>
+      Effect.gen(function* () {
+        const { page, serve } = yield* served;
+
+        yield* goToChapterPaused(page, "c-save");
+        yield* assertCount(
+          page,
+          "[data-play] [data-sort-grip]:not([disabled])",
+          3
+        );
+
+        yield* serve.stop;
+        yield* waitFor(page, "[data-server-stopped]");
+        yield* waitFor(page, "[data-play] [data-sort-grip][disabled]");
+        yield* assertCount(
+          page,
+          "[data-play] [data-sort-grip]:not([disabled])",
+          0
+        );
       }),
     90_000
   );

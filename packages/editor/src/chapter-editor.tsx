@@ -18,7 +18,7 @@ const proposedWords = {
   unplay: "Proposed to stop playing",
 } as const;
 
-type Pending = "play" | "unplay" | "order" | undefined;
+type Pending = keyof typeof proposedWords | undefined;
 
 const pendingBorderClass =
   "border-ink data-[play-pending=order]:border-pending data-[play-pending=play]:border-pending data-[play-pending=unplay]:border-refused data-[play-pending=unplay]:border-dashed text-xs";
@@ -28,17 +28,17 @@ interface PlayRow {
   readonly hop: string;
   readonly label: string;
   readonly lacks: string;
-  readonly number: number;
   readonly pending: Pending;
+  readonly position: number;
   readonly to: string;
 }
 
 function PlayContent({ row }: { readonly row: PlayRow }) {
-  const { from, label, lacks, number, pending, to } = row;
+  const { from, label, lacks, pending, position, to } = row;
 
   return (
     <>
-      <span className="w-4 shrink-0 opacity-70">{number}</span>
+      <span className="w-4 shrink-0 opacity-70">{position}</span>
       <span className="min-w-0 flex-1 break-words">
         <b className="font-medium">{label}</b>
         <span className="opacity-70">
@@ -90,42 +90,52 @@ function PlayToggle({
   );
 }
 
-function PlaysList({
+const gripName = ({ from, label, pending, to }: PlayRow) => {
+  const ends = `${label}, ${from} to ${to}`;
+
+  return pending === undefined ? ends : `${ends}, ${proposedWords[pending]}`;
+};
+
+function PlaysReadList({
+  describe,
+  plays,
+}: {
+  readonly describe: (hop: string) => PlayRow;
+  readonly plays: ReadonlyArray<string>;
+}) {
+  return (
+    <ol className="flex flex-col gap-1" data-plays>
+      {Arr.map(plays, (hop) => {
+        const row = describe(hop);
+
+        return (
+          <li
+            className={`${pendingBorderClass} flex items-center gap-1.5 border px-1.5 py-1`}
+            data-play={hop}
+            data-play-pending={row.pending}
+            key={hop}
+          >
+            <PlayContent row={row} />
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function PlaysSortList({
   canPropose,
   describe,
-  editOn,
   onMove,
   onToggle,
   plays,
 }: {
   readonly canPropose: boolean;
   readonly describe: (hop: string) => PlayRow;
-  readonly editOn: boolean;
   readonly onMove: (order: ReadonlyArray<string>) => void;
   readonly onToggle: (hop: string, pending: Pending) => void;
   readonly plays: ReadonlyArray<string>;
 }) {
-  if (!editOn) {
-    return (
-      <ol className="flex flex-col gap-1" data-plays>
-        {Arr.map(plays, (hop) => {
-          const row = describe(hop);
-
-          return (
-            <li
-              className={`${pendingBorderClass} flex items-center gap-1.5 border px-1.5 py-1`}
-              data-play={hop}
-              data-play-pending={row.pending}
-              key={hop}
-            >
-              <PlayContent row={row} />
-            </li>
-          );
-        })}
-      </ol>
-    );
-  }
-
   return (
     <SortableList
       data-plays
@@ -134,12 +144,11 @@ function PlaysList({
       label="Hops it plays"
       onMove={onMove}
       order={plays}
-      spoken={(hop) => describe(hop).label}
+      spoken={(hop) => gripName(describe(hop))}
     >
       {(live) =>
         Arr.map(live, (hop) => {
           const row = describe(hop);
-          const ends = `${row.label}, ${row.from} to ${row.to}`;
 
           return (
             <SortableRow
@@ -149,14 +158,7 @@ function PlaysList({
               key={hop}
               value={hop}
             >
-              <SortableGrip
-                name={
-                  row.pending === undefined
-                    ? ends
-                    : `${ends}, ${proposedWords[row.pending]}`
-                }
-                value={hop}
-              />
+              <SortableGrip name={gripName(row)} value={hop} />
               <PlayContent row={row} />
               <PlayToggle
                 canPropose={canPropose}
@@ -168,6 +170,24 @@ function PlaysList({
         })
       }
     </SortableList>
+  );
+}
+
+function Plays(list: Parameters<typeof PlaysSortList>[0]) {
+  const editOn = useEditOn();
+
+  if (list.plays.length === 0) {
+    return (
+      <p className="text-xs opacity-70" data-plays-empty>
+        This chapter plays no hops.
+      </p>
+    );
+  }
+
+  return editOn ? (
+    <PlaysSortList {...list} />
+  ) : (
+    <PlaysReadList describe={list.describe} plays={list.plays} />
   );
 }
 
@@ -239,8 +259,8 @@ export function ChapterEditor() {
       hop,
       label: labelOf(hop),
       lacks: Arr.join(Arr.map(lacking(hop), nameOf), " or "),
-      number: plays.indexOf(hop) + 1,
       pending: pendingOf(hop),
+      position: plays.indexOf(hop) + 1,
       to: nameOf(found?.to ?? ""),
     };
   };
@@ -252,26 +272,19 @@ export function ChapterEditor() {
         <h3 className="text-xs tracking-widest uppercase opacity-70">
           Hops it plays
         </h3>
-        {plays.length === 0 ? (
-          <p className="text-xs opacity-70" data-plays-empty>
-            This chapter plays no hops.
-          </p>
-        ) : (
-          <PlaysList
-            canPropose={canPropose}
-            describe={describe}
-            editOn={editOn}
-            onMove={order}
-            onToggle={(hop, pending) => {
-              send({
-                action: pending === "unplay" ? "play" : "unplay",
-                chapter: stop.id,
-                hop,
-              });
-            }}
-            plays={plays}
-          />
-        )}
+        <Plays
+          canPropose={canPropose}
+          describe={describe}
+          onMove={order}
+          onToggle={(hop, pending) => {
+            send({
+              action: pending === "unplay" ? "play" : "unplay",
+              chapter: stop.id,
+              hop,
+            });
+          }}
+          plays={plays}
+        />
         {!editOn || playable.length === 0 ? null : (
           <form
             className="flex gap-1.5"
