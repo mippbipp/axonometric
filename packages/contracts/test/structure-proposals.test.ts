@@ -22,6 +22,7 @@ import {
   newProvisionalId,
   noKnownIds,
   proposalProblems,
+  proposalWorlds,
   proposedMap,
   proposeStructure,
   removedMark,
@@ -633,14 +634,48 @@ describe("proposing a structure", () => {
         change: { ...add, at: { d: 2, w: 2, x: 16, y: 0 } },
         id: "p1",
         proposals: first,
-        world: {
-          data,
-          layout: proposedMap({ proposals: first, state }).state.layout,
-        },
+        world: proposalWorlds({ proposals: first, state }).structure,
       })
     );
 
+    assert.strictEqual(moved.structures?.length, 1);
     assert.deepStrictEqual(addedBy(moved).at, { d: 2, w: 2, x: 16, y: 0 });
+  });
+
+  it("refuses, against the proposed map, an add that takes another's id or footprint", () => {
+    const first = unwrap(
+      proposeStructure({ change: add, id: "p1", proposals: empty, world })
+    );
+
+    const onProposed = proposalWorlds({ proposals: first, state }).structure;
+
+    const refusalOf = (change: StructureChange, id: string) =>
+      Result.merge(
+        Result.map(
+          proposeStructure({ change, id, proposals: first, world: onProposed }),
+          () => "accepted"
+        )
+      );
+
+    assert.strictEqual(
+      refusalOf({ ...add, at: { d: 2, w: 2, x: 16, y: 0 } }, "p2"),
+      'Another proposal already adds a structure with the id "new-1".'
+    );
+    assert.strictEqual(
+      refusalOf(
+        {
+          ...add,
+          at: { d: 2, w: 2, x: 16, y: 0 },
+          structure: { ...add.structure, id: "a" },
+        },
+        "p2"
+      ),
+      'The map already has a structure with the id "a".'
+    );
+    assert.include(
+      refusalOf({ ...add, at: { d: 2, w: 2, x: 4, y: 0 } }, "p1"),
+      'would overlap "b"'
+    );
   });
 
   it("discards an open proposal, and refuses once it is frozen", () => {
