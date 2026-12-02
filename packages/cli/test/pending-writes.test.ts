@@ -1,4 +1,9 @@
-import { MapState, Proposals, ServerEvent } from "@axonometric/contracts";
+import {
+  MapFilesUnreadable,
+  MapState,
+  Proposals,
+  ServerEvent,
+} from "@axonometric/contracts";
 import type { LayoutChange } from "@axonometric/contracts";
 import { NodeHttpClient, NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
@@ -47,6 +52,12 @@ const toJson = (value: typeof WriteBody.Type) =>
 
 const decodeProposals = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Proposals)
+);
+
+const decodeUnreadable = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(
+    Schema.Struct({ problems: MapFilesUnreadable.fields.problems })
+  )
 );
 
 const decodeStale = Schema.decodeUnknownEffect(
@@ -623,6 +634,82 @@ describe("writing pending layout changes over HTTP", () => {
         Effect.orDie,
         Effect.provide(NodeHttpClient.layerNodeHttp)
       )
+  );
+
+  it.live(
+    "tells open pages about two writes sent back to back in the order they were made",
+    () =>
+      Effect.gen(function* () {
+        const { url } = yield* served;
+        const open = yield* Latch.make();
+
+        const response = yield* HttpClient.HttpClient.use((client) =>
+          client.execute(HttpClientRequest.get(new URL("/api/events", url)))
+        ).pipe(Effect.orDie);
+
+        const seen = yield* response.stream.pipe(
+          Stream.decodeText(),
+          Stream.splitLines,
+          Stream.filter(Str.startsWith("data:")),
+          Stream.mapEffect((line) =>
+            decodeEvent(Str.trim(Str.slice("data:".length)(line)))
+          ),
+          Stream.flatMap((event) =>
+            ServerEvent.match(event, {
+              Connected: () => Stream.empty,
+              Heartbeat: () => Stream.empty,
+              HistoryUpdated: () => Stream.empty,
+              MapRejected: () => Stream.empty,
+              MapUpdated: ({ state }) =>
+                Stream.make(state.proposals?.revision ?? 0),
+              PendingUpdated: () => Stream.empty,
+            })
+          ),
+          Stream.tap(() => open.open),
+          Stream.takeUntil((revision) => revision === 2),
+          Stream.runCollect,
+          Effect.timeout("10 seconds"),
+          Effect.forkChild
+        );
+
+        yield* open.await;
+
+        const first = yield* put(url, ownOrigin(url), moveBody(0, 4));
+        const second = yield* put(url, ownOrigin(url), moveBody(1, 6));
+
+        assert.strictEqual(first.status, 200, first.body);
+        assert.strictEqual(second.status, 200, second.body);
+        const value_1 = yield* Fiber.join(seen);
+        assert.deepStrictEqual(value_1, [0, 1, 2]);
+      }).pipe(
+        Effect.scoped,
+        Effect.orDie,
+        Effect.provide(NodeHttpClient.layerNodeHttp)
+      )
+  );
+
+  it.live(
+    "names proposals.json when proposals.json and layout.json are both unreadable",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const { home, url } = yield* served;
+        const paths = homeAt(home);
+
+        yield* fs.writeFileString(paths.proposalsFile, "{ not json");
+        yield* fs.writeFileString(paths.layoutFile, "{ not json");
+
+        const sent = yield* put(url, ownOrigin(url), moveBody(0, 4));
+
+        assert.strictEqual(sent.status, 409, sent.body);
+
+        const { problems } = yield* decodeUnreadable(sent.body);
+
+        assert.deepStrictEqual(
+          Arr.map(problems, ({ file }) => file),
+          ["proposals.json"]
+        );
+      }).pipe(Effect.provide(NodeServices.layer))
   );
 
   it.live(

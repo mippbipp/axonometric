@@ -1,4 +1,4 @@
-import { layoutAfterChanges } from "@axonometric/contracts";
+import { dragCheckOffGlobal, layoutAfterChanges } from "@axonometric/contracts";
 import type {
   DraggedProblem,
   LayoutChange,
@@ -31,8 +31,6 @@ import type { DropOutlines } from "./outlines-context.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
 const settle = Duration.millis(120);
-
-const checkOffGlobal = "axonometricDragCheckOff";
 
 const none: ReadonlyArray<LayoutChange> = [];
 
@@ -111,7 +109,8 @@ export function DragPreviewProvider({
   const checker = useRef<DragChecker | undefined>(undefined);
   const steps = useRef(0);
   const live =
-    useEditing()?.canEdit === true && !Reflect.has(globalThis, checkOffGlobal);
+    useEditing()?.canEdit === true &&
+    !Reflect.has(globalThis, dragCheckOffGlobal);
 
   useEffect(() => {
     const started = live
