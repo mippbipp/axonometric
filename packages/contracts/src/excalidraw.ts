@@ -38,7 +38,7 @@ interface ElementBase {
   readonly locked: false;
   readonly opacity: number;
   readonly roughness: 0;
-  readonly roundness: { readonly type: typeof proportionalRadius } | null;
+  readonly roundness: { readonly type: typeof adaptiveRadius } | null;
   readonly seed: number;
   readonly strokeColor: string;
   readonly strokeStyle: "solid" | "dashed";
@@ -114,7 +114,7 @@ export interface ExcalidrawSource {
 
 const { face, ink, paper } = palette.light;
 
-const proportionalRadius = 3;
+const adaptiveRadius = 3;
 
 /** Cascadia, Excalidraw's monospace font, closest to the map's. */
 const monospace = 3;
@@ -455,7 +455,7 @@ export const excalidrawOf = ({
         ...arrows,
       ],
       opacity: opacities[structure.status],
-      roundness: { type: proportionalRadius },
+      roundness: { type: adaptiveRadius },
       strokeStyle: strokeStyles[structure.status],
       type: "rectangle",
     };
