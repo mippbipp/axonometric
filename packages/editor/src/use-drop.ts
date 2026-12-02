@@ -82,6 +82,7 @@ export const useDrop = () => {
 
       return undefined;
     },
+    isOpenAdd: (id: string): boolean => proposing?.isOpenAdd(id) === true,
     refusalOf: (id: string, next: Placement): string | undefined =>
       proposing?.refusalOfPlace(id, next) ?? editing?.refusalOf(id, next),
   };
