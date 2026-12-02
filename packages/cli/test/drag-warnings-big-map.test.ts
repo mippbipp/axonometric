@@ -1,3 +1,4 @@
+import { dragCheckOffGlobal } from "@axonometric/contracts";
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import { Array as Arr, Clock, Effect } from "effect";
@@ -11,7 +12,7 @@ const factor = 5;
 
 const floorMillis = 300;
 
-const checkOff = "globalThis.axonometricDragCheckOff = true;";
+const checkOff = `globalThis.${dragCheckOffGlobal} = true;`;
 
 const served = (options?: { readonly initScript?: string }) =>
   Effect.gen(function* () {

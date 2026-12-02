@@ -84,7 +84,7 @@ export {
   spanOf,
 } from "./layout-checks.ts";
 
-export { dragCheckOf } from "./drag-check.ts";
+export { dragCheckOf, dragCheckOffGlobal } from "./drag-check.ts";
 
 export type { DragAnswer, DragCheck, DragStep } from "./drag-check.ts";
 
