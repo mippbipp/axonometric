@@ -119,41 +119,40 @@ export const writeAll = Effect.fnUntraced(function* (
       onSome: ([{ file }]) => OutputExists.make({ file }),
     });
 
-    const renamed: Array<number> = [];
+    const started: Array<number> = [];
+
+    const restore = (index: number) => {
+      const target = staged[index];
+      const old = before[index];
+
+      if (target === undefined || old === undefined) {
+        return Effect.succeedNone;
+      }
+
+      const putBackOne = Option.match(old, {
+        onNone: () => fs.remove(target.file),
+        onSome: (text) =>
+          fs
+            .writeFileString(target.temporary, text)
+            .pipe(Effect.andThen(renameInto(target.temporary, target.file))),
+      });
+
+      return fs.exists(target.temporary).pipe(
+        Effect.flatMap((untouched) => (untouched ? Effect.void : putBackOne)),
+        Effect.as(Option.none<string>()),
+        Effect.catchTag("PlatformError", () => Effect.succeedSome(target.file))
+      );
+    };
 
     const putBack = Effect.suspend(() =>
-      Effect.forEach(
-        Arr.reverse(renamed),
-        (index) => {
-          const target = staged[index];
-          const old = before[index];
-
-          return target === undefined || old === undefined
-            ? Effect.succeedNone
-            : Option.match(old, {
-                onNone: () => fs.remove(target.file),
-                onSome: (text) =>
-                  fs
-                    .writeFileString(target.temporary, text)
-                    .pipe(
-                      Effect.andThen(renameInto(target.temporary, target.file))
-                    ),
-              }).pipe(
-                Effect.as(Option.none<string>()),
-                Effect.catchTag("PlatformError", () =>
-                  Effect.succeedSome(target.file)
-                )
-              );
-        },
-        { concurrency: 1 }
-      )
+      Effect.forEach(Arr.reverse(started), restore, { concurrency: 1 })
     ).pipe(Effect.map(Arr.getSomes), Effect.uninterruptible);
 
     yield* Effect.forEach(
       staged,
       ({ file, temporary }, index) =>
-        renameInto(temporary, file).pipe(
-          Effect.tap(() => Effect.sync(() => renamed.push(index)))
+        Effect.sync(() => started.push(index)).pipe(
+          Effect.andThen(renameInto(temporary, file))
         ),
       { concurrency: 1, discard: true }
     ).pipe(
