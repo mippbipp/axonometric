@@ -338,6 +338,9 @@ describe("a structure the engineer proposed", () => {
         );
 
         const [group] = grouped;
+
+        assert.strictEqual(group?.change.action, "add", group?.id);
+
         const groupId =
           group?.change.action === "add" ? group.change.group.id : "";
 

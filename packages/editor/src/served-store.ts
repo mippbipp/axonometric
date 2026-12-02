@@ -59,6 +59,7 @@ import type {
   StructureMove,
   TextField,
   WriteAnswer,
+  ProposalWorlds,
 } from "@axonometric/contracts";
 import {
   Array as Arr,
@@ -1007,13 +1008,31 @@ export const connectServed = ({
       ({ change }) => change.action === "add" && change.structure.id === id
     );
 
-  /** What a proposal is checked against on the page, as the server checks it. */
-  const worlds = () =>
-    proposalWorlds({
-      pending: view.pending,
-      proposals: proposalsOf(view.state),
-      state: view.state,
-    });
+  let worldsFor:
+    | {
+        readonly pending: typeof view.pending;
+        readonly state: typeof view.state;
+        readonly worlds: ProposalWorlds;
+      }
+    | undefined;
+
+  const worlds = () => {
+    const { pending, state } = view;
+
+    if (worldsFor?.state !== state || worldsFor.pending !== pending) {
+      worldsFor = {
+        pending,
+        state,
+        worlds: proposalWorlds({
+          pending,
+          proposals: proposalsOf(state),
+          state,
+        }),
+      };
+    }
+
+    return worldsFor.worlds;
+  };
 
   const proposed = (id: string, change: StructureChange) =>
     proposeStructure({

@@ -1,8 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array as Arr, Result, String as Str } from "effect";
+import { Array as Arr, Record as Rec, Result, String as Str } from "effect";
 
 import {
-  freezeOpen,
   proposalWorlds,
   proposeFlow,
   proposeGroupWithMembers,
@@ -84,7 +83,7 @@ const withProposed = (): Proposals => {
     },
   };
 
-  const open = Result.getOrThrow(
+  return Result.getOrThrow(
     proposeStructure({
       change: cache,
       id: "c-cache",
@@ -92,10 +91,6 @@ const withProposed = (): Proposals => {
       world: proposalWorlds({ proposals: grouped, state }).structure,
     })
   );
-
-  return Result.getOrThrow(
-    freezeOpen({ at: "2026-12-01T09:00:00.000Z", proposals: open })
-  ).proposals;
 };
 
 const moveB: LayoutChange = {
@@ -175,7 +170,7 @@ const flowChanges: ReadonlyArray<readonly [string, FlowChange]> = [
   ],
 ];
 
-describe("the proposed map a proposal is checked against, with a group and a structure frozen for review", () => {
+describe("the proposed map a proposal is checked against, with a group and a structure proposed", () => {
   const proposals = withProposed();
 
   it.each([
@@ -228,21 +223,33 @@ describe("the proposed map a proposal is checked against, with a group and a str
     }
   );
 
-  it("accepts an add into a proposed group, and refuses an id a proposed structure holds", () => {
-    const { structure: world } = proposalWorlds({ proposals, state });
+  const structureAnswers = (pending?: ReadonlyArray<LayoutChange>) => {
+    const { structure: world } = proposalWorlds({ pending, proposals, state });
 
-    const [intoGroup, takenId] = Arr.map(
-      structureChanges.slice(0, 2),
-      ([, change]) =>
-        answer(
-          proposeStructure({ change, id: "c-new", proposals: empty, world })
-        )
+    return Rec.fromEntries(
+      Arr.map(structureChanges, ([label, change]) => [
+        label,
+        answer(proposeStructure({ change, id: "c-new", proposals, world })),
+      ])
     );
+  };
 
-    assert.strictEqual(intoGroup, "accepted");
+  it("accepts an add into a proposed group, and refuses an id a proposed structure holds", () => {
+    assert.deepInclude(structureAnswers(), {
+      "an add into a proposed group": "accepted",
+      "an id a proposed structure holds":
+        'Another proposal already adds a structure with the id "cache".',
+    });
+  });
+
+  it("frees a spot for an add once a pending move takes its structure away", () => {
+    assert.include(
+      structureAnswers()["a spot a pending move frees"],
+      'would overlap "b"'
+    );
     assert.strictEqual(
-      takenId,
-      'The map already has a structure with the id "cache".'
+      structureAnswers([moveB])["a spot a pending move frees"],
+      "accepted"
     );
   });
 });

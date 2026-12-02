@@ -7,7 +7,6 @@ import {
   MapFilesUnreadable,
   namesOf,
   proposalWorlds,
-  proposedMap,
   ProposalRefused,
   proposeChapter,
   proposeFlow,
@@ -90,18 +89,18 @@ const writeProposals = Effect.fnUntraced(
     const now = DateTime.formatIso(currentTime);
 
     const state = { data: map.data, layout: map.layout };
-    const proposed = proposedMap({ proposals: map.proposals, state });
+    const worlds = proposalWorlds({ proposals: map.proposals, state });
+    const { proposed } = worlds;
 
     const changed = change({
       data: map.data,
       hops: map.data.hops,
-      layout: proposedMap({ open: false, proposals: map.proposals, state })
-        .state.layout,
+      layout: worlds.base.layout,
       now,
       proposals: map.proposals,
       proposed,
       structures: structureNames(proposed.state.data),
-      worlds: proposalWorlds({ proposals: map.proposals, state }),
+      worlds,
     });
 
     if (Result.isFailure(changed)) {
