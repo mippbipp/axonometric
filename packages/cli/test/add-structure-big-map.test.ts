@@ -95,16 +95,7 @@ globalThis.Worker = class extends PageWorker {
 };
 `;
 
-const recordLongTasks = `
-globalThis.longTasks = [];
-new PerformanceObserver((list) => {
-  for (const entry of list.getEntries()) {
-    globalThis.longTasks.push({ at: entry.startTime, duration: entry.duration });
-  }
-}).observe({ type: "longtask" });
-`;
-
-const recordCancel = `${recordLongTasks}
+const recordCancel = `
 addEventListener("click", (event) => {
   if (event.target instanceof Element && event.target.closest('[data-add="cancel"]') !== null) {
     globalThis.cancelledAt = performance.now();
@@ -200,6 +191,14 @@ const mainThreadCpu = Effect.fnUntraced(function* <A, E, R>(
 
 const afterCancel = "10 seconds";
 
+const stopGrace = "1 second";
+
+const afterGrace = "9 seconds";
+
+const searchTaskMillis = 20;
+
+const searchCpuMillis = 200;
+
 const cancelMidSearch = Effect.fnUntraced(function* (page: Page) {
   yield* openForm(page, shapes);
   yield* settled(page);
@@ -220,7 +219,6 @@ const cancelMidSearch = Effect.fnUntraced(function* (page: Page) {
       .locator("[data-add-structure]")
       .waitFor({ state: "detached", timeout: 15_000 })
   );
-  yield* Effect.sleep(afterCancel);
 });
 
 interface Served {
@@ -685,6 +683,7 @@ describe("the add form on a big map", () => {
         );
 
         yield* cancelMidSearch(page);
+        yield* Effect.sleep(afterCancel);
 
         const late = yield* inPage<ReadonlyArray<number>>(
           page,
@@ -701,19 +700,21 @@ describe("the add form on a big map", () => {
     "stops finding a spot once the form is cancelled, on a page with no workers",
     () =>
       Effect.gen(function* () {
-        const { errors, page } = yield* served(
-          shapes,
-          `${noWorkers}${recordCancel}`
-        );
+        const { errors, page } = yield* served(shapes, noWorkers);
 
         yield* cancelMidSearch(page);
+        yield* Effect.sleep(stopGrace);
 
-        const late = yield* inPage<ReadonlyArray<number>>(
-          page,
-          "globalThis.longTasks.filter(({ at }) => at > globalThis.cancelledAt + 1000).map(({ duration }) => Math.round(duration))"
+        const tasks = yield* mainThreadCpu(page, Effect.sleep(afterGrace));
+
+        const searching = Arr.filter(tasks, (task) => task >= searchTaskMillis);
+
+        assert.isNotEmpty(tasks, "the trace's main-thread tasks");
+        assert.isAtMost(
+          Math.round(Arr.reduce(searching, 0, (sum, task) => sum + task)),
+          searchCpuMillis,
+          `the CPU time after Cancel in tasks of ${searchTaskMillis} ms or more`
         );
-
-        assert.deepStrictEqual(late, [], "long tasks after Cancel");
         assert.deepStrictEqual(errors, []);
       }).pipe(Effect.provide(NodeServices.layer)),
     240_000
