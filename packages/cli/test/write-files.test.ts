@@ -294,12 +294,19 @@ describe("writing outputs", () => {
           .rename(path.join(home, "missing"), path.join(home, "nowhere", "x"))
           .pipe(Effect.flip);
 
+        let renamesIntoOne = 0;
+
         const replacingThenFailing: FileSystem.FileSystem = {
           ...fs,
-          rename: (from, to) =>
-            to === one
+          rename: (from, to) => {
+            if (to === one) {
+              renamesIntoOne += 1;
+            }
+
+            return to === one && renamesIntoOne === 1
               ? fs.rename(from, to).pipe(Effect.andThen(Effect.fail(refused)))
-              : fs.rename(from, to),
+              : fs.rename(from, to);
+          },
         };
 
         const failure = yield* writeAll([
