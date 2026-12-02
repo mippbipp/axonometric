@@ -6,6 +6,7 @@ import {
   assertCount,
   attributeOf,
   assertTextIncludes,
+  centreOf,
   click,
   goToChapterPaused,
   showViewFitted,
@@ -45,6 +46,27 @@ const middleOf = Effect.fnUntraced(function* (page: Page, selector: string) {
     ? { x: 0, y: 0 }
     : { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 });
+
+const keysOnGrip = Effect.fnUntraced(function* (
+  page: Page,
+  hop: string,
+  keys: ReadonlyArray<string>
+) {
+  yield* Effect.promise(() =>
+    page.locator(`[data-play="${hop}"] [data-sort-grip]`).focus()
+  );
+
+  for (const key of keys) {
+    yield* Effect.promise(() => page.keyboard.press(key));
+  }
+});
+
+const playRows = (page: Page) =>
+  Effect.promise(() =>
+    page.evaluate<ReadonlyArray<string>>(
+      `[...document.querySelectorAll("[data-play]")].map((row) => row.getAttribute("data-play") + "|" + row.querySelector("span")?.textContent + "|" + row.getAttribute("data-play-pending")).sort()`
+    )
+  );
 
 const unpin = Effect.fnUntraced(function* (page: Page) {
   yield* Effect.promise(() => page.keyboard.press("Escape"));
@@ -316,11 +338,20 @@ describe("a chapter proposal", () => {
         const { home, page } = yield* served;
 
         yield* goToChapterPaused(page, "c-save");
-        yield* Effect.promise(() =>
-          page
-            .locator('[data-play="h-store"]')
-            .dragTo(page.locator('[data-play="h-note"]'))
+
+        const from = yield* centreOf(
+          page,
+          '[data-play="h-store"] [data-sort-grip]'
         );
+
+        const to = yield* centreOf(page, '[data-play="h-note"]');
+
+        yield* Effect.promise(() => page.mouse.move(from.x, from.y));
+        yield* Effect.promise(() => page.mouse.down());
+        yield* Effect.promise(() =>
+          page.mouse.move(to.x, to.y - 12, { steps: 8 })
+        );
+        yield* Effect.promise(() => page.mouse.up());
 
         const held = yield* waitForChapters(page, home, 1);
 
@@ -341,10 +372,7 @@ describe("a chapter proposal", () => {
         const { home, page } = yield* served;
 
         yield* goToChapterPaused(page, "c-save");
-        yield* Effect.promise(() =>
-          page.locator('[data-play-down="h-note"]').focus()
-        );
-        yield* Effect.promise(() => page.keyboard.press("Enter"));
+        yield* keysOnGrip(page, "h-note", ["Space", "ArrowDown", "Space"]);
 
         const held = yield* waitForChapters(page, home, 1);
 
@@ -354,10 +382,76 @@ describe("a chapter proposal", () => {
           ),
           [["h-save", "h-note", "h-store"]]
         );
-        yield* waitFor(
-          page,
-          '[data-chapter-mark="order"], [data-play-up="h-note"]'
+        yield* waitFor(page, '[data-play-pending="order"]');
+      }),
+    90_000
+  );
+
+  it.live(
+    "keeps the other rows' numbers and pending state while a row is picked up",
+    () =>
+      Effect.gen(function* () {
+        const { page } = yield* served;
+
+        yield* goToChapterPaused(page, "c-save");
+
+        const before = yield* playRows(page);
+
+        yield* keysOnGrip(page, "h-note", ["Space", "ArrowDown"]);
+        yield* waitFor(page, '[data-play="h-note"][data-grabbed]');
+
+        const during = yield* playRows(page);
+
+        assert.deepStrictEqual(during, before);
+
+        yield* Effect.promise(() => page.keyboard.press("Escape"));
+        yield* waitFor(page, '[data-play="h-note"]:not([data-grabbed])');
+
+        const after = yield* playRows(page);
+
+        assert.deepStrictEqual(after, before);
+      }),
+    90_000
+  );
+
+  it.live(
+    "names the hop on the grip, with its ends and pending words",
+    () =>
+      Effect.gen(function* () {
+        const { page } = yield* served;
+
+        yield* goToChapterPaused(page, "c-save");
+
+        const grip = '[data-play="h-note"] [data-sort-grip]';
+        const named = yield* attributeOf(page, grip, "aria-label");
+
+        assert.strictEqual(
+          named,
+          "Reorder pins a note, Engineer to Map page. Press Space to pick up, arrow keys to move, Space to drop."
         );
+
+        yield* keysOnGrip(page, "h-note", ["Space", "ArrowDown", "Space"]);
+        yield* waitFor(page, '[data-play-pending="order"]');
+
+        const pending = yield* attributeOf(page, grip, "aria-label");
+
+        assert.strictEqual(
+          pending,
+          "Reorder pins a note, Engineer to Map page, Proposed order. Press Space to pick up, arrow keys to move, Space to drop."
+        );
+      }),
+    90_000
+  );
+
+  it.live(
+    "disables the grip when the chapter plays one hop",
+    () =>
+      Effect.gen(function* () {
+        const { page } = yield* served;
+
+        yield* goToChapterPaused(page, "c-page");
+        yield* assertCount(page, "[data-play] [data-sort-grip]", 1);
+        yield* assertCount(page, "[data-play] [data-sort-grip][disabled]", 1);
       }),
     90_000
   );
@@ -598,7 +692,7 @@ describe("the chapter details for a proposal", () => {
         const { page } = yield* served;
 
         yield* goToChapterPaused(page, "c-save");
-        yield* click(page, '[data-play-down="h-note"]');
+        yield* keysOnGrip(page, "h-note", ["Space", "ArrowDown", "Space"]);
         yield* waitFor(page, '[data-play-pending="order"]');
 
         const moved = yield* Effect.promise(() =>

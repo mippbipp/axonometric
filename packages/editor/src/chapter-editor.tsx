@@ -2,37 +2,174 @@ import { wholeMapChapterId } from "@axonometric/contracts";
 import { Button } from "@axonometric/ui/components/button";
 import { Array as Arr, Option } from "effect";
 import { useState } from "react";
-import type { DragEvent } from "react";
 
 import { ChapterLegend } from "./chapter-legend.tsx";
 import { useAcceptedPlays, useChapterMarks } from "./chapter-marks-context.ts";
 import { ChoiceSelect } from "./choice-select.tsx";
 import { uiControlClass } from "./control-class.ts";
 import { useEditOn } from "./edit-context.ts";
+import { SortableGrip, SortableList, SortableRow } from "./sortable-list.tsx";
 import { useChapterPropose } from "./use-chapter-propose.ts";
 import { useWalkthrough } from "./walkthrough-context.ts";
-
-const moved = (
-  list: ReadonlyArray<string>,
-  from: number,
-  to: number
-): ReadonlyArray<string> => {
-  const item = list[from];
-
-  if (item === undefined || from === to) {
-    return list;
-  }
-
-  const rest = Arr.filter(list, (_other, index) => index !== from);
-
-  return [...rest.slice(0, to), item, ...rest.slice(to)];
-};
 
 const proposedWords = {
   order: "Proposed order",
   play: "Proposed to play",
   unplay: "Proposed to stop playing",
 } as const;
+
+type Pending = "play" | "unplay" | "order" | undefined;
+
+const pendingBorderClass =
+  "border-ink data-[play-pending=order]:border-pending data-[play-pending=play]:border-pending data-[play-pending=unplay]:border-refused data-[play-pending=unplay]:border-dashed text-xs";
+
+interface PlayRow {
+  readonly from: string;
+  readonly hop: string;
+  readonly label: string;
+  readonly lacks: string;
+  readonly number: number;
+  readonly pending: Pending;
+  readonly to: string;
+}
+
+function PlayContent({ row }: { readonly row: PlayRow }) {
+  const { from, label, lacks, number, pending, to } = row;
+
+  return (
+    <>
+      <span className="w-4 shrink-0 opacity-70">{number}</span>
+      <span className="min-w-0 flex-1 break-words">
+        <b className="font-medium">{label}</b>
+        <span className="opacity-70">
+          {" "}
+          {from} → {to}
+        </span>
+        {pending === undefined ? null : (
+          <span className="block opacity-70" data-play-state>
+            {proposedWords[pending]}
+          </span>
+        )}
+        {lacks === "" ? null : (
+          <span className="block opacity-70" data-play-lacks>
+            This chapter hasn&rsquo;t revealed {lacks}.
+          </span>
+        )}
+      </span>
+    </>
+  );
+}
+
+function PlayToggle({
+  canPropose,
+  onToggle,
+  row,
+}: {
+  readonly canPropose: boolean;
+  readonly onToggle: (hop: string, pending: Pending) => void;
+  readonly row: PlayRow;
+}) {
+  const { hop, label, pending } = row;
+
+  return (
+    <Button
+      aria-label={
+        pending === "unplay"
+          ? `Keep ${label} in this chapter`
+          : `Remove ${label} from this chapter`
+      }
+      className={uiControlClass}
+      data-play-toggle={hop}
+      disabled={!canPropose}
+      onClick={() => {
+        onToggle(hop, pending);
+      }}
+    >
+      {pending === "unplay" ? "Keep" : "Remove"}
+    </Button>
+  );
+}
+
+function PlaysList({
+  canPropose,
+  describe,
+  editOn,
+  onMove,
+  onToggle,
+  plays,
+}: {
+  readonly canPropose: boolean;
+  readonly describe: (hop: string) => PlayRow;
+  readonly editOn: boolean;
+  readonly onMove: (order: ReadonlyArray<string>) => void;
+  readonly onToggle: (hop: string, pending: Pending) => void;
+  readonly plays: ReadonlyArray<string>;
+}) {
+  if (!editOn) {
+    return (
+      <ol className="flex flex-col gap-1" data-plays>
+        {Arr.map(plays, (hop) => {
+          const row = describe(hop);
+
+          return (
+            <li
+              className={`${pendingBorderClass} flex items-center gap-1.5 border px-1.5 py-1`}
+              data-play={hop}
+              data-play-pending={row.pending}
+              key={hop}
+            >
+              <PlayContent row={row} />
+            </li>
+          );
+        })}
+      </ol>
+    );
+  }
+
+  return (
+    <SortableList
+      data-plays
+      dataList="plays"
+      disabled={!canPropose || plays.length < 2}
+      label="Hops it plays"
+      onMove={onMove}
+      order={plays}
+      spoken={(hop) => describe(hop).label}
+    >
+      {(live) =>
+        Arr.map(live, (hop) => {
+          const row = describe(hop);
+          const ends = `${row.label}, ${row.from} to ${row.to}`;
+
+          return (
+            <SortableRow
+              className={pendingBorderClass}
+              data-play={hop}
+              data-play-pending={row.pending}
+              key={hop}
+              value={hop}
+            >
+              <SortableGrip
+                name={
+                  row.pending === undefined
+                    ? ends
+                    : `${ends}, ${proposedWords[row.pending]}`
+                }
+                value={hop}
+              />
+              <PlayContent row={row} />
+              <PlayToggle
+                canPropose={canPropose}
+                onToggle={onToggle}
+                row={row}
+              />
+            </SortableRow>
+          );
+        })
+      }
+    </SortableList>
+  );
+}
 
 export function ChapterEditor() {
   const { revealed, state, stop } = useWalkthrough();
@@ -43,8 +180,6 @@ export function ChapterEditor() {
   const revealing = useChapterMarks(stop.id, "reveal");
   const hiding = useChapterMarks(stop.id, "hide");
   const acceptedPlays = useAcceptedPlays(stop.id);
-  const [dragging, setDragging] = useState<number | undefined>();
-  const [over, setOver] = useState<number | undefined>();
   const [addHop, setAddHop] = useState("");
 
   const chapter = Arr.findFirst(
@@ -69,10 +204,9 @@ export function ChapterEditor() {
     return Arr.filter(Arr.dedupe(ends), (end) => !revealed.has(end));
   };
 
-  const pendingOf = (
-    hop: string,
-    index: number
-  ): "play" | "unplay" | "order" | undefined => {
+  const pendingOf = (hop: string): Pending => {
+    const index = plays.indexOf(hop);
+
     if (adding.has(hop)) {
       return "play";
     }
@@ -97,13 +231,18 @@ export function ChapterEditor() {
     send({ action: "order", chapter: stop.id, plays: [...next] });
   };
 
-  const drop = (to: number) => {
-    if (dragging !== undefined) {
-      order(moved(plays, dragging, to));
-    }
+  const describe = (hop: string): PlayRow => {
+    const found = hops.get(hop);
 
-    setDragging(undefined);
-    setOver(undefined);
+    return {
+      from: nameOf(found?.from ?? ""),
+      hop,
+      label: labelOf(hop),
+      lacks: Arr.join(Arr.map(lacking(hop), nameOf), " or "),
+      number: plays.indexOf(hop) + 1,
+      pending: pendingOf(hop),
+      to: nameOf(found?.to ?? ""),
+    };
   };
 
   return (
@@ -118,114 +257,20 @@ export function ChapterEditor() {
             This chapter plays no hops.
           </p>
         ) : (
-          <ol className="flex flex-col gap-1" data-plays>
-            {Arr.map(plays, (hop, index) => {
-              const missing = lacking(hop);
-              const pending = pendingOf(hop, index);
-
-              return (
-                // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- dragging a row is a pointer shortcut; the move up and move down buttons in the row do the same from the keyboard.
-                <li
-                  className="border-ink data-[play-pending=order]:border-pending data-[play-pending=play]:border-pending data-[play-pending=unplay]:border-refused flex items-center gap-1.5 border px-1.5 py-1 text-xs data-[play-over=true]:border-dashed data-[play-pending=unplay]:border-dashed"
-                  data-play={hop}
-                  data-play-over={over === index && dragging !== index}
-                  data-play-pending={pending}
-                  draggable={editOn && canPropose && plays.length > 1}
-                  key={hop}
-                  onDragEnd={() => {
-                    setDragging(undefined);
-                    setOver(undefined);
-                  }}
-                  onDragOver={(event) => {
-                    if (dragging !== undefined) {
-                      event.preventDefault();
-                      setOver(index);
-                    }
-                  }}
-                  onDragStart={(event: DragEvent<HTMLLIElement>) => {
-                    event.dataTransfer.effectAllowed = "move";
-                    event.dataTransfer.setData("text/plain", hop);
-                    setDragging(index);
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    drop(index);
-                  }}
-                >
-                  {editOn ? (
-                    <span aria-hidden="true" className="cursor-grab opacity-60">
-                      ⠿
-                    </span>
-                  ) : null}
-                  <span className="w-4 shrink-0 opacity-70">{index + 1}</span>
-                  <span className="min-w-0 flex-1 break-words">
-                    <b className="font-medium">{labelOf(hop)}</b>
-                    <span className="opacity-70">
-                      {" "}
-                      {nameOf(hops.get(hop)?.from ?? "")} →{" "}
-                      {nameOf(hops.get(hop)?.to ?? "")}
-                    </span>
-                    {pending === undefined ? null : (
-                      <span className="block opacity-70" data-play-state>
-                        {proposedWords[pending]}
-                      </span>
-                    )}
-                    {missing.length === 0 ? null : (
-                      <span className="block opacity-70" data-play-lacks>
-                        This chapter hasn&rsquo;t revealed{" "}
-                        {Arr.join(Arr.map(missing, nameOf), " or ")}.
-                      </span>
-                    )}
-                  </span>
-                  {editOn ? (
-                    <>
-                      <Button
-                        aria-label={`Move ${labelOf(hop)} up`}
-                        className={uiControlClass}
-                        data-play-up={hop}
-                        disabled={!canPropose || index === 0}
-                        onClick={() => {
-                          order(moved(plays, index, index - 1));
-                        }}
-                      >
-                        ↑
-                      </Button>
-                      <Button
-                        aria-label={`Move ${labelOf(hop)} down`}
-                        className={uiControlClass}
-                        data-play-down={hop}
-                        disabled={!canPropose || index === plays.length - 1}
-                        onClick={() => {
-                          order(moved(plays, index, index + 1));
-                        }}
-                      >
-                        ↓
-                      </Button>
-                      <Button
-                        aria-label={
-                          pending === "unplay"
-                            ? `Keep ${labelOf(hop)} in this chapter`
-                            : `Remove ${labelOf(hop)} from this chapter`
-                        }
-                        className={uiControlClass}
-                        data-play-toggle={hop}
-                        disabled={!canPropose}
-                        onClick={() => {
-                          send({
-                            action: pending === "unplay" ? "play" : "unplay",
-                            chapter: stop.id,
-                            hop,
-                          });
-                        }}
-                      >
-                        {pending === "unplay" ? "Keep" : "Remove"}
-                      </Button>
-                    </>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ol>
+          <PlaysList
+            canPropose={canPropose}
+            describe={describe}
+            editOn={editOn}
+            onMove={order}
+            onToggle={(hop, pending) => {
+              send({
+                action: pending === "unplay" ? "play" : "unplay",
+                chapter: stop.id,
+                hop,
+              });
+            }}
+            plays={plays}
+          />
         )}
         {!editOn || playable.length === 0 ? null : (
           <form

@@ -58,7 +58,7 @@ describe("edit, off by default", () => {
         yield* assertCount(page, '[data-tab="flows"]', 0);
         yield* assertCount(page, "[data-add-play]", 0);
         yield* assertCount(page, "[data-reveal]", 0);
-        yield* assertCount(page, "[data-play-up]", 0);
+        yield* assertCount(page, "[data-play] [data-sort-grip]", 0);
         yield* assertCount(page, '[data-layout-editor="on"]', 0);
         yield* assertCount(page, '[data-group-editor="on"]', 0);
         yield* assertCount(page, '[data-route-editor="on"]', 0);
