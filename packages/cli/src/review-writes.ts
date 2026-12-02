@@ -6,6 +6,7 @@ import {
   freezeOpen,
   MapFilesUnreadable,
   namesOf,
+  proposalWorlds,
   proposedMap,
   ProposalRefused,
   proposeChapter,
@@ -29,6 +30,7 @@ import type {
   Known,
   Mappable,
   MapData,
+  ProposalWorlds,
   ProposedMap,
   NoteAdd,
   ItemEdit,
@@ -56,6 +58,7 @@ interface Held {
   readonly proposals: Proposals;
   readonly proposed: ProposedMap<Mappable>;
   readonly structures: ReadonlyMap<string, string>;
+  readonly worlds: ProposalWorlds;
 }
 
 const writeProposals = Effect.fnUntraced(
@@ -95,6 +98,7 @@ const writeProposals = Effect.fnUntraced(
       proposals: map.proposals,
       proposed,
       structures: structureNames(proposed.state.data),
+      worlds: proposalWorlds({ proposals: map.proposals, state }),
     });
 
     if (Result.isFailure(changed)) {
@@ -208,23 +212,9 @@ export const discardItemWrite = editing<ItemWrite>(
 
 export const setStructureWrite = editing<StructureWrite>(
   "setStructureWrite",
-  ({ proposals, proposed }, { change, id }) =>
-    proposeStructure({
-      change,
-      id,
-      proposals,
-      world: { data: proposed.state.data, layout: proposed.state.layout },
-    })
+  ({ proposals, worlds }, { change, id }) =>
+    proposeStructure({ change, id, proposals, world: worlds.structure })
 );
-
-const connectionWorld = ({ data, proposals, proposed }: Held) => ({
-  base: proposedMap({
-    open: false,
-    proposals,
-    state: { data, layout: proposed.state.layout },
-  }).state.data,
-  data: proposed.state.data,
-});
 
 export const setHopWrite = editing<HopWrite>(
   "setHopWrite",
@@ -233,7 +223,7 @@ export const setHopWrite = editing<HopWrite>(
       change,
       id,
       proposals: held.proposals,
-      world: connectionWorld(held),
+      world: held.worlds.connection,
     })
 );
 
@@ -244,7 +234,7 @@ export const setFlowWrite = editing<FlowWrite>(
       change,
       id,
       proposals: held.proposals,
-      world: connectionWorld(held),
+      world: held.worlds.connection,
     })
 );
 
@@ -256,23 +246,15 @@ export const setGroupWrite = editing<GroupWrite>(
       id,
       members: members ?? [],
       proposals: held.proposals,
-      structures: {
-        data: held.proposed.state.data,
-        layout: held.proposed.state.layout,
-      },
-      world: connectionWorld(held),
+      structures: held.worlds.structure,
+      world: held.worlds.group,
     })
 );
 
 export const setChapterWrite = editing<ChapterWrite>(
   "setChapterWrite",
-  ({ data, proposals, proposed }, { change, id }) =>
-    proposeChapter({
-      change,
-      id,
-      proposals,
-      world: { data, proposed: proposed.state.data },
-    })
+  ({ proposals, worlds }, { change, id }) =>
+    proposeChapter({ change, id, proposals, world: worlds.chapter })
 );
 
 export const dismissWrite = editing<ItemWrite>(
