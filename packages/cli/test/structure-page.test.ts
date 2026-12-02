@@ -3,12 +3,14 @@ import { assert, describe, it } from "@effect/vitest";
 import {
   Array as Arr,
   Effect,
+  FiberSet,
   FileSystem,
+  Latch,
   Path,
   Schedule,
   String as Str,
 } from "effect";
-import type { Page } from "playwright";
+import type { Page, Route } from "playwright";
 
 import {
   assertCount,
@@ -442,6 +444,56 @@ describe("moving a structure the engineer proposed", () => {
         yield* proposedAt(home, 13.5);
         yield* assertCount(page, "[data-drag-refusal]", 0);
         yield* assertCount(page, "[data-edit-notice]", 0);
+      }),
+    90_000
+  );
+
+  it.live(
+    "drops a move still queued when another page discards the proposal",
+    () =>
+      Effect.gen(function* () {
+        const { home, id, page, serve } = yield* proposedOnPlan;
+        const before = yield* readProposals(home);
+        const held = yield* Latch.make();
+        const reached = yield* Latch.make();
+        const run = yield* FiberSet.makeRuntimePromise();
+
+        const holdOnce = (route: Route) =>
+          run(
+            Effect.gen(function* () {
+              yield* reached.open;
+              yield* held.await;
+              yield* Effect.promise(() => route.continue());
+            })
+          );
+
+        yield* Effect.promise(() =>
+          page.route("**/api/structures", holdOnce, { times: 1 })
+        );
+        yield* click(page, `[data-structure="${id}"]`);
+        yield* press(page, "Alt+ArrowDown");
+        yield* reached.await;
+
+        const discarded = yield* Effect.promise(() =>
+          page.request.post(new URL("/api/items/discard", serve.url).href, {
+            data: {
+              baseFileRevision: before.revision,
+              id: before.structures?.[0]?.id,
+            },
+            headers: {
+              "content-type": "application/json",
+              origin: serve.url,
+            },
+          })
+        );
+
+        assert.strictEqual(discarded.status(), 200);
+        yield* held.open;
+        yield* waitFor(page, "[data-drag-refusal]");
+
+        const after = yield* readProposals(home);
+
+        assert.deepStrictEqual(after.structures ?? [], []);
       }),
     90_000
   );
