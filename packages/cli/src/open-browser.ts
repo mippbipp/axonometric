@@ -1,13 +1,16 @@
 import { Effect, Schema } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+const Exited = Schema.TaggedStruct("Exited", { code: Schema.Int });
+
+const NotStarted = Schema.TaggedStruct("NotStarted", {
+  cause: Schema.Defect(),
+});
+
 export class OpenerFailed extends Schema.TaggedError<
   OpenerFailed,
   { readonly brand: unique symbol }
->()("OpenerFailed", {
-  cause: Schema.optional(Schema.Defect()),
-  code: Schema.optional(Schema.Int),
-}) {}
+>()("OpenerFailed", { reason: Schema.Union([Exited, NotStarted]) }) {}
 
 /**
  * The command that opens `url` in the system's browser. None runs through a
@@ -34,9 +37,13 @@ export const openBrowser = (url: string) =>
     Effect.flatMap((code) =>
       Number(code) === 0
         ? Effect.void
-        : Effect.fail(OpenerFailed.make({ code: Number(code) }))
+        : Effect.fail(
+            OpenerFailed.make({
+              reason: { _tag: "Exited", code: Number(code) },
+            })
+          )
     ),
     Effect.catchTag("PlatformError", (cause) =>
-      Effect.fail(OpenerFailed.make({ cause }))
+      Effect.fail(OpenerFailed.make({ reason: { _tag: "NotStarted", cause } }))
     )
   );

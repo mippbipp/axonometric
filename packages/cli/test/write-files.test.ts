@@ -8,7 +8,6 @@ import {
   Fiber,
   FileSystem,
   Path,
-  Predicate,
   Scope,
 } from "effect";
 import { CliError } from "effect/cli";
@@ -68,16 +67,16 @@ describe("writing outputs", () => {
             to === three ? Effect.fail(refused) : fs.rename(from, to),
         };
 
-        const failure = yield* writeAll([
+        const exit = yield* writeAll([
           { content: "new one", file: one },
           { content: "new two", file: two },
           { content: "new three", file: three },
         ]).pipe(
           Effect.provideService(FileSystem.FileSystem, failing),
-          Effect.flip
+          Effect.exit
         );
 
-        assert.isTrue(Predicate.isTagged(failure, "PlatformError"));
+        assert.isTrue(Exit.isFailure(exit));
         const oneText = yield* fs.readFileString(one);
         assert.strictEqual(oneText, "old one");
         const twoExists = yield* fs.exists(two);
@@ -87,6 +86,36 @@ describe("writing outputs", () => {
         const entries = yield* fs.readDirectory(home);
         assert.sameMembers(entries, ["one.json"]);
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
+  );
+
+  it.live("fails with the rename's own error when every file is put back", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* makeHome({ "one.json": "old one" });
+      const one = path.join(home, "one.json");
+      const two = path.join(home, "two.json");
+
+      const refused = yield* fs
+        .rename(path.join(home, "missing"), path.join(home, "nowhere", "x"))
+        .pipe(Effect.flip);
+
+      const failing: FileSystem.FileSystem = {
+        ...fs,
+        rename: (from, to) =>
+          to === two ? Effect.fail(refused) : fs.rename(from, to),
+      };
+
+      const failure = yield* writeAll([
+        { content: "new one", file: one },
+        { content: "new two", file: two },
+      ]).pipe(
+        Effect.provideService(FileSystem.FileSystem, failing),
+        Effect.flip
+      );
+
+      assert.strictEqual(failure, refused);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
   );
 
   it.live(
@@ -167,6 +196,89 @@ describe("writing outputs", () => {
         const oneText = yield* fs.readFileString(one);
         assert.strictEqual(oneText, "old one");
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
+  );
+
+  it.live(
+    "finishes putting the files back when it is interrupted during the put-back",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* makeHome({ "one.json": "old one" });
+        const one = path.join(home, "one.json");
+        const two = path.join(home, "two.json");
+        const reached = yield* Deferred.make<boolean>();
+        const release = yield* Deferred.make<boolean>();
+        let renamesIntoOne = 0;
+
+        const refused = yield* fs
+          .rename(path.join(home, "missing"), path.join(home, "nowhere", "x"))
+          .pipe(Effect.flip);
+
+        const stalling: FileSystem.FileSystem = {
+          ...fs,
+          rename: (from, to) => {
+            if (to === two) {
+              return Effect.fail(refused);
+            }
+
+            if (to === one) {
+              renamesIntoOne += 1;
+            }
+
+            return to === one && renamesIntoOne === 2
+              ? Deferred.succeed(reached, true).pipe(
+                  Effect.andThen(Deferred.await(release)),
+                  Effect.andThen(Effect.yieldNow),
+                  Effect.andThen(fs.rename(from, to))
+                )
+              : fs.rename(from, to);
+          },
+        };
+
+        const fiber = yield* writeAll([
+          { content: "new one", file: one },
+          { content: "new two", file: two },
+        ]).pipe(
+          Effect.provideService(FileSystem.FileSystem, stalling),
+          Effect.forkChild
+        );
+
+        yield* Deferred.await(reached);
+        const interrupting = yield* Fiber.interrupt(fiber).pipe(
+          Effect.forkChild
+        );
+        yield* Deferred.succeed(release, true);
+        yield* Fiber.join(interrupting);
+
+        const oneText = yield* fs.readFileString(one);
+        assert.strictEqual(oneText, "old one");
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
+  );
+
+  it.live("puts back the files already renamed when a rename dies", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* makeHome({ "one.json": "old one" });
+      const one = path.join(home, "one.json");
+      const two = path.join(home, "two.json");
+
+      const dying: FileSystem.FileSystem = {
+        ...fs,
+        rename: (from, to) =>
+          to === two ? Effect.die("rename broke") : fs.rename(from, to),
+      };
+
+      const exit = yield* writeAll([
+        { content: "new one", file: one },
+        { content: "new two", file: two },
+      ]).pipe(Effect.provideService(FileSystem.FileSystem, dying), Effect.exit);
+
+      assert.isTrue(Exit.isFailure(exit));
+      const oneText = yield* fs.readFileString(one);
+      assert.strictEqual(oneText, "old one");
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
   );
 
   it.live("refuses an exclusive output that exists, and changes nothing", () =>

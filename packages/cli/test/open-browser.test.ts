@@ -1,13 +1,6 @@
+import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import {
-  Console,
-  Effect,
-  Exit,
-  Layer,
-  PlatformError,
-  Sink,
-  Stream,
-} from "effect";
+import { Console, Effect, Exit, FileSystem, Layer, Sink, Stream } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 
 import { OpenerFailed, openBrowser } from "../src/open-browser.ts";
@@ -37,18 +30,16 @@ const exitingWith = (code: number) => {
   );
 };
 
-const notSpawning = Layer.succeed(ChildProcessSpawner.ChildProcessSpawner)(
-  ChildProcessSpawner.make(() =>
-    Effect.fail(
-      // @effect-diagnostics-next-line unstableApiUsage:off -- the test builds the error a failed spawn raises, and only PlatformError constructs one
-      PlatformError.systemError({
-        _tag: "NotFound",
-        method: "spawn",
-        module: "ChildProcess",
-      })
-    )
-  )
-);
+const notSpawning = Layer.effect(ChildProcessSpawner.ChildProcessSpawner)(
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const refused = yield* fs
+      .readFileString("/nonexistent/opener")
+      .pipe(Effect.flip);
+
+    return ChildProcessSpawner.make(() => Effect.fail(refused));
+  })
+).pipe(Layer.provide(NodeServices.layer));
 
 const url = "http://127.0.0.1:5178";
 
