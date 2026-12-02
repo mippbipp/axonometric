@@ -16,11 +16,43 @@ import { useState } from "react";
 import { useConnections } from "./connections-context.ts";
 import { uiControlClass } from "./control-class.ts";
 import { LabelledField } from "./labelled-field.tsx";
-import { SortableList } from "./sortable-list.tsx";
+import { SortableGrip, SortableList, SortableRow } from "./sortable-list.tsx";
 import { useWalkthrough } from "./walkthrough-context.ts";
 
 const failureOf = <A,>(outcome: Result.Result<A, string>) =>
   Option.getOrUndefined(Result.getFailure(outcome));
+
+function SortRowContent({
+  id,
+  name,
+  note,
+  prefix,
+}: {
+  readonly id: string;
+  readonly name: string;
+  readonly note?: string | undefined;
+  readonly prefix?: string;
+}) {
+  return (
+    <>
+      <SortableGrip
+        name={note === undefined ? name : `${name}, ${note}`}
+        value={id}
+      />
+      <span className="min-w-0 flex-1 break-words" data-sort-content={id}>
+        {prefix === undefined ? null : (
+          <span className="text-dim-ink">{prefix}</span>
+        )}
+        {name}
+        {note === undefined ? null : (
+          <span className="text-dim-ink" data-sort-note={id}>
+            {` · ${note}`}
+          </span>
+        )}
+      </span>
+    </>
+  );
+}
 
 function FlowEditor({ flow }: { readonly flow: Flow }) {
   const connections = useConnections();
@@ -38,6 +70,9 @@ function FlowEditor({ flow }: { readonly flow: Flow }) {
   const { hops } = connections.proposed.state.data;
   const labelOf = hopLabelOf(hops);
   const removed = marked(connections.proposed, removedHopMark);
+
+  const noteOf = (hop: string) =>
+    removed.has(hop) ? "proposed for deletion" : undefined;
 
   const proposedHere = !Arr.some(
     state.data.flows,
@@ -111,13 +146,34 @@ function FlowEditor({ flow }: { readonly flow: Flow }) {
             send({ action: "hops", flow: flow.id, hops: order });
           }
         }}
-        rows={Arr.map(flow.hops, (hop, index) => ({
-          id: hop,
-          name: labelOf(hop),
-          note: removed.has(hop) ? "proposed for deletion" : undefined,
-          prefix: `${index + 1}. `,
-        }))}
-      />
+        order={flow.hops}
+        spoken={(hop) => {
+          const note = noteOf(hop);
+
+          return note === undefined ? labelOf(hop) : `${labelOf(hop)}, ${note}`;
+        }}
+      >
+        {(live) =>
+          Arr.map(live, (hop) => {
+            const note = noteOf(hop);
+
+            return (
+              <SortableRow
+                data-sort-marked={note !== undefined}
+                key={hop}
+                value={hop}
+              >
+                <SortRowContent
+                  id={hop}
+                  name={labelOf(hop)}
+                  note={note}
+                  prefix={`${flow.hops.indexOf(hop) + 1}. `}
+                />
+              </SortableRow>
+            );
+          })
+        }
+      </SortableList>
       {refused?.on === "hops" ? (
         <p className="border-refused border-l-2 pl-2 text-xs" data-flow-failure>
           {refused.why}
@@ -251,6 +307,7 @@ export function FlowsTab() {
   }
 
   const { flows } = connections.proposed.state.data;
+  const flowNames = new Map(Arr.map(flows, ({ id, name }) => [id, name]));
 
   return (
     <section className="flex flex-col gap-3" data-flows-tab>
@@ -287,8 +344,17 @@ export function FlowsTab() {
                 setFailure(failureOf(outcome));
               });
             }}
-            rows={Arr.map(flows, ({ id, name }) => ({ id, name }))}
-          />
+            order={Arr.map(flows, ({ id }) => id)}
+            spoken={(id) => flowNames.get(id)}
+          >
+            {(live) =>
+              Arr.map(live, (id) => (
+                <SortableRow data-sort-marked={false} key={id} value={id}>
+                  <SortRowContent id={id} name={flowNames.get(id) ?? id} />
+                </SortableRow>
+              ))
+            }
+          </SortableList>
           {failure === undefined ? null : (
             <p
               className="border-refused border-l-2 pl-2 text-xs"
