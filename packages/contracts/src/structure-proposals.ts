@@ -27,6 +27,8 @@ import { addedIds, frozenStructureChanges } from "./structure-held.ts";
  * structure or group an earlier proposal adds is known to later ones.
  */
 export interface StructureWorld {
+  /** The structures data.mjs holds, before any proposal. */
+  readonly accepted: Pick<MapData, "structures">;
   readonly data: Pick<MapData, "structures" | "groups">;
   /** The layout open changes land on, with proposed structures placed. */
   readonly layout: Layout;
@@ -58,9 +60,12 @@ const worldRefusal = (
 
   const { at, structure: made } = change;
 
+  const holds = (structures: ReadonlyArray<{ readonly id: string }>) =>
+    Arr.some(structures, ({ id }) => id === made.id);
+
   if (
-    !isOwnAdd(made.id) &&
-    Arr.some(world.data.structures, ({ id }) => id === made.id)
+    holds(world.accepted.structures) ||
+    (!isOwnAdd(made.id) && holds(world.data.structures))
   ) {
     return Option.some(
       `The map already has a structure with the id "${made.id}".`

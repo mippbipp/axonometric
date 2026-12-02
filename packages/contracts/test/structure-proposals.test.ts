@@ -141,7 +141,7 @@ const item = (id: string, change: StructureChange): BatchItem => ({
   kind: "structure",
 });
 
-const world = { data, layout };
+const world = { accepted: data, data, layout };
 
 const proposed = (change: StructureChange) =>
   proposedMap({ proposals: withStructures(["p1", change]), state });
@@ -675,6 +675,32 @@ describe("proposing a structure", () => {
     assert.include(
       refusalOf({ ...add, at: { d: 2, w: 2, x: 4, y: 0 } }, "p1"),
       'would overlap "b"'
+    );
+  });
+
+  it("refuses to re-place a proposed structure whose id data.mjs has taken", () => {
+    const first = unwrap(
+      proposeStructure({ change: add, id: "p1", proposals: empty, world })
+    );
+
+    const taken: MapState = {
+      ...state,
+      data: {
+        ...data,
+        structures: [...data.structures, structure("new-1", { group: "g2" })],
+      },
+    };
+
+    const replaced = proposeStructure({
+      change: { ...add, at: { d: 2, w: 2, x: 16, y: 0 } },
+      id: "p1",
+      proposals: first,
+      world: proposalWorlds({ proposals: first, state: taken }).structure,
+    });
+
+    assert.strictEqual(
+      Result.merge(Result.map(replaced, () => "accepted")),
+      'The map already has a structure with the id "new-1".'
     );
   });
 

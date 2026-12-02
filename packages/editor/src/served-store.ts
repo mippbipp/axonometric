@@ -1092,6 +1092,38 @@ export const connectServed = ({
     );
   };
 
+  /**
+   * Sends the open add of structure `id` again, as `edit` makes it from the
+   * proposal held when the write goes out, so writes sent in a row build on
+   * each other and keep any edit another page made in between.
+   */
+  const sendOwnAdd = (
+    id: string,
+    edit: (change: StructureChange) => StructureChange,
+    done: ReviewDone<ChangeId>
+  ): string | undefined => {
+    const found = openAddOf(id);
+
+    if (Option.isNone(found) || found.value.change.action !== "add") {
+      return `"${id}" isn't a structure you proposed.`;
+    }
+
+    const { change: held, id: proposal } = found.value;
+    const refusal = structureRefusal(proposal, edit(held));
+
+    if (refusal === undefined) {
+      const latest = () =>
+        Option.match(openAddOf(id), {
+          onNone: () => held,
+          onSome: ({ change }) => change,
+        });
+
+      sendStructure(proposal, () => edit(latest()), done);
+    }
+
+    return refusal;
+  };
+
   const structures: StructureOps = {
     propose: (change, done) => {
       sendStructure(newChangeId(), change, done);
@@ -1105,47 +1137,15 @@ export const connectServed = ({
         ? structureRefusal(found.value.id, { ...found.value.change, at: next })
         : undefined;
     },
-    nudge: (id, delta, done) => {
-      const found = openAddOf(id);
-
-      if (Option.isNone(found) || found.value.change.action !== "add") {
-        return `"${id}" isn't a structure you proposed.`;
-      }
-
-      const proposal = found.value.id;
-      const refusal = structureRefusal(
-        proposal,
-        nudgedBy(found.value.change, delta)
-      );
-
-      if (refusal === undefined) {
-        const latest = () =>
-          Option.match(openAddOf(id), {
-            onNone: () => found.value.change,
-            onSome: ({ change }) => change,
-          });
-
-        sendStructure(proposal, () => nudgedBy(latest(), delta), done);
-      }
-
-      return refusal;
-    },
-    place: (id, next, done) => {
-      const found = openAddOf(id);
-
-      if (Option.isNone(found) || found.value.change.action !== "add") {
-        return `"${id}" isn't a structure you proposed.`;
-      }
-
-      const change: StructureChange = { ...found.value.change, at: next };
-      const refusal = structureRefusal(found.value.id, change);
-
-      if (refusal === undefined) {
-        sendStructure(found.value.id, change, done);
-      }
-
-      return refusal;
-    },
+    nudge: (id, delta, done) =>
+      sendOwnAdd(id, (change) => nudgedBy(change, delta), done),
+    place: (id, next, done) =>
+      sendOwnAdd(
+        id,
+        (change) =>
+          change.action === "add" ? { ...change, at: next } : change,
+        done
+      ),
     discard: (id, done) => {
       review.discardProposal(id, done);
     },
