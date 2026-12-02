@@ -581,8 +581,8 @@ describe("status --json", () => {
 
         yield* proposeVia(home, ["page", "--y", "3", "Tidy the loop"]);
 
-        const value_1 = yield* statusOf(home);
-        const start = nowOf(value_1);
+        const before = yield* statusOf(home);
+        const start = nowOf(before);
         const proposals = yield* readProposals(home);
         const id = yield* Effect.fromNullishOr(proposals.layout[0]?.id);
         const request = {

@@ -679,8 +679,8 @@ describe("writing pending layout changes over HTTP", () => {
 
         assert.strictEqual(first.status, 200, first.body);
         assert.strictEqual(second.status, 200, second.body);
-        const value_1 = yield* Fiber.join(seen);
-        assert.deepStrictEqual(value_1, [0, 1, 2]);
+        const revisions = yield* Fiber.join(seen);
+        assert.deepStrictEqual(revisions, [0, 1, 2]);
       }).pipe(
         Effect.scoped,
         Effect.orDie,

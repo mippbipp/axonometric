@@ -87,4 +87,4 @@ Run `gh actions-lock` after you add or change a `uses:` line, and commit the upd
 
 To release, run the Release workflow from `main` in the Actions tab and pick the version bump. Its `bump` job commits the new version to `main`, tags it, and starts the workflow again on the tag. That run builds the standalone binaries, stages the npm package and publishes the binaries as a GitHub Release. The staged npm version goes live once the maintainer approves it with 2FA. A tag pushed by hand, such as `v0.1.0-rc.1` for a pre-release, releases the same way.
 
-If the version push succeeds but the dispatch fails, run `gh workflow run release.yml --ref v<version>`. The button refuses to bump a commit that already has a `v*` tag.
+If the version push succeeds but the dispatch fails, run `gh workflow run release.yml --ref v<version>`. Running the workflow from `main` again refuses a commit that already has a release tag.

@@ -63,9 +63,9 @@ jobs:
       - name: Check that HEAD has no release tag
         run: |
           git fetch --tags --force
-          tags=$(git tag --points-at HEAD --list 'v*')
+          tags=$(git tag --points-at HEAD --list 'v[0-9]*')
           if [ -n "$tags" ]; then
-            echo "HEAD is already tagged ${tags//$'\n'/, }. Release the tag with gh workflow run release.yml --ref <tag>, not the button." >&2
+            echo "HEAD is already tagged ${tags//$'\n'/, }. To release it, run gh workflow run release.yml --ref $(printf '%s\n' "$tags" | head -n 1)." >&2
             exit 1
           fi
 
