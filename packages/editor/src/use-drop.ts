@@ -46,7 +46,7 @@ export const useDrop = () => {
     });
   };
 
-  const showRefusal = (outcome: Result.Result<unknown, string>) => {
+  const showFailedWrite = (outcome: Result.Result<unknown, string>) => {
     const why = Option.getOrUndefined(Result.getFailure(outcome));
 
     if (why !== undefined) {
@@ -54,7 +54,7 @@ export const useDrop = () => {
     }
   };
 
-  const shownRefusal = (refused: string | undefined) => {
+  const showRefused = (refused: string | undefined) => {
     if (refused !== undefined) {
       panel?.show({ problems: [], refusal: refused });
     }
@@ -65,7 +65,7 @@ export const useDrop = () => {
   return {
     drop: (id: string, next: Placement): string | undefined => {
       if (proposing?.isOpenAdd(id) === true) {
-        return shownRefusal(proposing.place(id, next, showRefusal));
+        return showRefused(proposing.place(id, next, showFailedWrite));
       }
 
       const refusal = editing?.place(id, next);
@@ -92,7 +92,7 @@ export const useDrop = () => {
     },
     nudge: (id: string, delta: GridPoint): string | undefined =>
       proposing?.isOpenAdd(id) === true
-        ? shownRefusal(proposing.nudge(id, delta, showRefusal))
+        ? showRefused(proposing.nudge(id, delta, showFailedWrite))
         : editing?.arrange((latest) =>
             nudgeMoves({ delta, ids: [id], placements: latest })
           ),

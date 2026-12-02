@@ -332,17 +332,14 @@ export interface FlowOps {
   readonly refusalOf: (change: FlowChange) => string | undefined;
 }
 
-const nudgedBy = (change: StructureChange, delta: GridPoint): StructureChange =>
-  change.action === "add"
-    ? {
-        ...change,
-        at: {
-          ...change.at,
-          x: change.at.x + delta.x,
-          y: change.at.y + delta.y,
-        },
-      }
-    : change;
+type StructureAdd = Extract<StructureChange, { readonly action: "add" }>;
+
+const notProposedOf = (id: string) => `"${id}" isn't a structure you proposed.`;
+
+const nudgedBy = (change: StructureAdd, delta: GridPoint): StructureAdd => ({
+  ...change,
+  at: { ...change.at, x: change.at.x + delta.x, y: change.at.y + delta.y },
+});
 
 /**
  * Proposing changes to structures. Like the review writes, each goes after
@@ -824,7 +821,8 @@ export const connectServed = ({
 
   /** One review write: where it goes, and how to send it and read the answer. */
   interface ReviewCall<A> {
-    readonly encode: (base: number) => Effect.Effect<string>;
+    /** The body to send on file revision `base`, or why there is none to send. */
+    readonly encode: (base: number) => Effect.Effect<string, string>;
     /** Whether the write moves layout changes, which ends undo. */
     readonly endsUndo: boolean;
     readonly read: (text: string) => Option.Option<{
@@ -847,12 +845,19 @@ export const connectServed = ({
     tries: number
   ): Effect.Effect<ReviewOutcome<A>, never, HttpClient.HttpClient> =>
     Effect.gen(function* () {
-      const body = yield* call.encode(proposalsOf(view.state).revision);
+      const body = yield* Effect.result(
+        call.encode(proposalsOf(view.state).revision)
+      );
+
+      if (Result.isFailure(body)) {
+        return Result.fail<string>(body.failure);
+      }
+
       const client = yield* HttpClient.HttpClient;
 
       const response = yield* client.execute(
         HttpClientRequest.post(new URL(call.url, document.baseURI)).pipe(
-          HttpClientRequest.bodyText(body, "application/json")
+          HttpClientRequest.bodyText(body.success, "application/json")
         )
       );
 
@@ -1028,7 +1033,10 @@ export const connectServed = ({
   const openAddOf = (id: string) =>
     Arr.findFirst(
       proposalsOf(view.state).structures ?? [],
-      ({ change }) => change.action === "add" && change.structure.id === id
+      ({ change, id: proposal }) =>
+        change.action === "add" && change.structure.id === id
+          ? Option.some({ add: change, id: proposal })
+          : Option.none()
     );
 
   let worldsFor:
@@ -1073,18 +1081,26 @@ export const connectServed = ({
 
   const sendStructure = (
     id: ChangeId,
-    change: StructureChange | (() => StructureChange),
+    /** The change to send, read when the write goes out; none drops it. */
+    change: () => Option.Option<StructureChange>,
     done: ReviewDone<ChangeId>
   ) => {
     callReview<ChangeId>(
       {
         url: served.structure,
         encode: (base) =>
-          encodeStructure({
-            baseFileRevision: base,
-            id,
-            change: Predicate.isFunction(change) ? change() : change,
-          }).pipe(Effect.orDie),
+          Option.match(change(), {
+            onNone: () =>
+              Effect.fail(
+                "The proposal was discarded, so this move wasn't saved."
+              ),
+            onSome: (made) =>
+              encodeStructure({
+                baseFileRevision: base,
+                id,
+                change: made,
+              }).pipe(Effect.orDie),
+          }),
         read: readProposalsWith(id),
         endsUndo: false,
       },
@@ -1099,26 +1115,24 @@ export const connectServed = ({
    */
   const sendOwnAdd = (
     id: string,
-    edit: (change: StructureChange) => StructureChange,
+    edit: (change: StructureAdd) => StructureAdd,
     done: ReviewDone<ChangeId>
   ): string | undefined => {
     const found = openAddOf(id);
 
-    if (Option.isNone(found) || found.value.change.action !== "add") {
-      return `"${id}" isn't a structure you proposed.`;
+    if (Option.isNone(found)) {
+      return notProposedOf(id);
     }
 
-    const { change: held, id: proposal } = found.value;
+    const { add: held, id: proposal } = found.value;
     const refusal = structureRefusal(proposal, edit(held));
 
     if (refusal === undefined) {
-      const latest = () =>
-        Option.match(openAddOf(id), {
-          onNone: () => held,
-          onSome: ({ change }) => change,
-        });
-
-      sendStructure(proposal, () => edit(latest()), done);
+      sendStructure(
+        proposal,
+        () => Option.map(openAddOf(id), ({ add }) => edit(add)),
+        done
+      );
     }
 
     return refusal;
@@ -1126,26 +1140,21 @@ export const connectServed = ({
 
   const structures: StructureOps = {
     propose: (change, done) => {
-      sendStructure(newChangeId(), change, done);
+      sendStructure(newChangeId(), () => Option.some(change), done);
     },
     refusalOf: (change) => structureRefusal(newChangeId(), change),
     isOpenAdd: (id) => Option.isSome(openAddOf(id)),
     refusalOfPlace: (id, next) => {
       const found = openAddOf(id);
 
-      return Option.isSome(found) && found.value.change.action === "add"
-        ? structureRefusal(found.value.id, { ...found.value.change, at: next })
+      return Option.isSome(found)
+        ? structureRefusal(found.value.id, { ...found.value.add, at: next })
         : undefined;
     },
     nudge: (id, delta, done) =>
       sendOwnAdd(id, (change) => nudgedBy(change, delta), done),
     place: (id, next, done) =>
-      sendOwnAdd(
-        id,
-        (change) =>
-          change.action === "add" ? { ...change, at: next } : change,
-        done
-      ),
+      sendOwnAdd(id, (change) => ({ ...change, at: next }), done),
     discard: (id, done) => {
       review.discardProposal(id, done);
     },
