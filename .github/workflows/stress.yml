@@ -100,7 +100,9 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then
             netsh int ipv4 show dynamicport tcp
           fi
+          : >"$RUNNER_TEMP/samples.txt"
           (
+            trap 'kill "$nap" 2>/dev/null; exit 0' TERM
             start=$(date +%s)
             while true; do
               t=$(( $(date +%s) - start ))
@@ -111,11 +113,14 @@ jobs:
                 netstat -ant 2>/dev/null | awk -v t="$t" 'NR > 2 { states[$6]++; total++ } END { line = "SAMPLE t=" t "s total=" total; for (s in states) line = line " " s "=" states[s]; print line }' \
                   >>"$RUNNER_TEMP/samples.txt"
               fi
-              sleep 10
+              sleep 10 &
+              nap=$!
+              wait "$nap"
             done
           ) >/dev/null 2>&1 &
           sampler=$!
           trap 'kill "$sampler" 2>/dev/null || true' EXIT
+          trap 'exit 143' TERM INT
           failed=0
           for round in $(seq 1 "$ROUNDS"); do
             echo "::group::round $round"
@@ -144,6 +149,7 @@ jobs:
             echo "::endgroup::"
           done
           kill "$sampler" 2>/dev/null || true
+          wait "$sampler" 2>/dev/null || true
           echo "::group::connection samples"
           cat "$RUNNER_TEMP/samples.txt"
           echo "::endgroup::"
