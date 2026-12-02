@@ -152,6 +152,8 @@ jobs:
 
       - run: bun run react-doctor
 
+      - run: shellcheck scripts/*.sh
+
   lockfile:
     runs-on: ubuntu-24.04
     env:
