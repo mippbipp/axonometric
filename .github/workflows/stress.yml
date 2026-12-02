@@ -103,11 +103,14 @@ jobs:
           (
             start=$(date +%s)
             while true; do
-              netstat -ano -p tcp >"$RUNNER_TEMP/netstat.txt" 2>/dev/null
-              awk -v t=$(( $(date +%s) - start )) '
-                $1 == "TCP" { states[$4]++; total++ }
-                END { line = "SAMPLE t=" t "s total=" total; for (s in states) line = line " " s "=" states[s]; print line }
-              ' "$RUNNER_TEMP/netstat.txt" | tee -a "$RUNNER_TEMP/samples.txt"
+              t=$(( $(date +%s) - start ))
+              if [ "$RUNNER_OS" = "Windows" ]; then
+                pwsh -NoProfile -Command '$c = Get-NetTCPConnection; $s = ($c | Group-Object State | ForEach-Object { "$($_.Name)=$($_.Count)" }) -join " "; $p = ($c | Group-Object OwningProcess | Sort-Object Count -Descending | Select-Object -First 3 | ForEach-Object { "$((Get-Process -Id $_.Name -ErrorAction SilentlyContinue).ProcessName)/$($_.Name)=$($_.Count)" }) -join " "; "total=$($c.Count) $s top: $p"' \
+                  | sed "s/^/SAMPLE t=${t}s /" | tee -a "$RUNNER_TEMP/samples.txt"
+              else
+                netstat -ant 2>/dev/null | awk -v t="$t" 'NR > 2 { states[$6]++; total++ } END { line = "SAMPLE t=" t "s total=" total; for (s in states) line = line " " s "=" states[s]; print line }' \
+                  | tee -a "$RUNNER_TEMP/samples.txt"
+              fi
               sleep 10
             done
           ) &
