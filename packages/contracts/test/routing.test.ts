@@ -3,6 +3,7 @@ import {
   Array as Arr,
   Effect,
   Option,
+  Order,
   Record as Rec,
   String as Str,
 } from "effect";
@@ -16,6 +17,7 @@ import type {
   Placement,
   Structure,
 } from "../src/index.ts";
+import { routingCosts } from "../src/routing.ts";
 import { layoutProblems } from "./layout-problems.ts";
 import {
   edgeOf,
@@ -626,4 +628,72 @@ describe("route checks", () => {
       assert.deepStrictEqual(layoutProblems(blocked.data, blocked.layout), []);
     })
   );
+});
+
+describe("routing costs", () => {
+  it("keep the order the router's choices rely on", () => {
+    const {
+      bendCost,
+      bendStrayCost,
+      crossCost,
+      edgeCosts,
+      tagCost,
+      zoneLineCost,
+      ...rest
+    } = routingCosts;
+
+    const { facingAside, facingAway, facingBack, full, hidden } = edgeCosts;
+
+    const facing = Arr.sort(
+      [facingAside, facingBack, facingAway, full],
+      Order.Number
+    );
+
+    const gaps = Arr.map(
+      Arr.zip(facing, Arr.drop(facing, 1)),
+      ([low, high]) => high - low
+    );
+
+    const smallestGap = Math.min(...gaps);
+
+    const perStep = [
+      rest.backEndCost,
+      rest.bendLineCost,
+      rest.offCentreCost,
+      rest.pairPointCost,
+      rest.sharedStepCost,
+      rest.siblingCrossCost,
+      rest.stepCost,
+      rest.strangerStepCost,
+      rest.zoneStepCost,
+    ];
+
+    const others = [
+      ...Rec.values(rest),
+      ...Rec.values(edgeCosts),
+      bendCost,
+      bendStrayCost,
+      tagCost,
+      zoneLineCost,
+    ];
+
+    assert.isBelow(bendStrayCost, bendCost);
+    assert.isAbove(facingAway, 2 * bendCost);
+    assert.isAbove(full, facingAway + facingBack);
+    assert.isBelow(hidden, smallestGap);
+    assert.isBelow(tagCost, crossCost);
+
+    for (const other of others) {
+      assert.isBelow(other, crossCost);
+    }
+
+    assert.isBelow(
+      Arr.reduce(others, 0, (sum, cost) => sum + cost),
+      crossCost
+    );
+
+    const largestStepBelowZoneLine = Math.max(...perStep);
+
+    assert.isAbove(zoneLineCost, 2 * bendCost + largestStepBelowZoneLine);
+  });
 });

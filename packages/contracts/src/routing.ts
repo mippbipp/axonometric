@@ -146,6 +146,25 @@ const crossCost = 1e6;
 
 const tagCost = 1e4;
 
+export const routingCosts = {
+  backEndCost,
+  bendCost,
+  bendLineCost,
+  bendStrayCost,
+  cornerCost,
+  crossCost,
+  edgeCosts,
+  offCentreCost,
+  pairPointCost,
+  sharedStepCost,
+  siblingCrossCost,
+  stepCost,
+  strangerStepCost,
+  tagCost,
+  zoneLineCost,
+  zoneStepCost,
+};
+
 const stubLengths = [2, 1] as const;
 
 const tagMargin = 3;

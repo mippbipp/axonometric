@@ -258,7 +258,7 @@ export const droppedIntoGroup = ({
     : Option.map(Arr.head(inside), ({ group }) => group.id);
 };
 
-const probeId = "__spot-probe__";
+export const spotProbeId = "__spot-probe__\n";
 
 export const defaultSpotRadius = 12;
 
@@ -301,7 +301,7 @@ export const defaultSpotTurns = function* ({
   readonly shape: Structure["shape"];
 }): Turns<DefaultSpot> {
   const probe: Structure = structureOfNew(
-    { group, id: probeId, name, shape, status: "planned" },
+    { group, id: spotProbeId, name, shape, status: "planned" },
     new Set(Arr.map(data.structures, ({ code }) => code))
   );
 
@@ -318,7 +318,7 @@ export const defaultSpotTurns = function* ({
         data: withProbe,
         layout: {
           ...layout,
-          structures: { ...layout.structures, [probeId]: spot },
+          structures: { ...layout.structures, [spotProbeId]: spot },
         },
       },
       before,
@@ -329,7 +329,7 @@ export const defaultSpotTurns = function* ({
 
   const beside: Placement = {
     ...defaultFootprint,
-    ...(placeStructures(withProbe, layout).layout.structures[probeId] ?? {
+    ...(placeStructures(withProbe, layout).layout.structures[spotProbeId] ?? {
       x: 0,
       y: 0,
     }),
