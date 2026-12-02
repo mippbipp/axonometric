@@ -281,6 +281,84 @@ describe("writing outputs", () => {
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
   );
 
+  it.live(
+    "puts back a file whose rename replaced it but still reported a failure",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* makeHome({ "one.json": "old one" });
+        const one = path.join(home, "one.json");
+
+        const refused = yield* fs
+          .rename(path.join(home, "missing"), path.join(home, "nowhere", "x"))
+          .pipe(Effect.flip);
+
+        const replacingThenFailing: FileSystem.FileSystem = {
+          ...fs,
+          rename: (from, to) =>
+            to === one
+              ? fs.rename(from, to).pipe(Effect.andThen(Effect.fail(refused)))
+              : fs.rename(from, to),
+        };
+
+        const failure = yield* writeAll([
+          { content: "new one", file: one },
+        ]).pipe(
+          Effect.provideService(FileSystem.FileSystem, replacingThenFailing),
+          Effect.flip
+        );
+
+        assert.strictEqual(failure, refused);
+        const oneText = yield* fs.readFileString(one);
+        assert.strictEqual(oneText, "old one");
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
+  );
+
+  it.live(
+    "puts back a file its rename created when interrupted before the rename returns",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const home = yield* makeHome({ "one.json": "old one" });
+        const one = path.join(home, "one.json");
+        const two = path.join(home, "two.json");
+        const reached = yield* Deferred.make<boolean>();
+
+        const renamingThenHanging: FileSystem.FileSystem = {
+          ...fs,
+          rename: (from, to) =>
+            to === two
+              ? fs
+                  .rename(from, to)
+                  .pipe(
+                    Effect.andThen(Deferred.succeed(reached, true)),
+                    Effect.andThen(Effect.never)
+                  )
+              : fs.rename(from, to),
+        };
+
+        const fiber = yield* writeAll([
+          { content: "new one", file: one },
+          { content: "new two", file: two },
+        ]).pipe(
+          Effect.provideService(FileSystem.FileSystem, renamingThenHanging),
+          Effect.forkChild
+        );
+
+        yield* Deferred.await(reached);
+        yield* Fiber.interrupt(fiber);
+
+        const oneText = yield* fs.readFileString(one);
+        assert.strictEqual(oneText, "old one");
+        const twoExists = yield* fs.exists(two);
+        assert.isFalse(twoExists);
+        const entries = yield* fs.readDirectory(home);
+        assert.sameMembers(entries, ["one.json"]);
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
+  );
+
   it.live("refuses an exclusive output that exists, and changes nothing", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
