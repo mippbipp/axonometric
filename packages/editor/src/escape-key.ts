@@ -10,8 +10,11 @@ type Step = readonly [open: boolean, letGo: () => void];
 const firstOpen = (steps: ReadonlyArray<Step>) =>
   steps.find(([open]) => open)?.[1];
 
-const tooltipOpen = () =>
-  document.querySelector('[role="tooltip"][data-open]') !== null;
+const openTooltip = () => document.querySelector('[role="tooltip"][data-open]');
+
+const tooltipOpen = () => openTooltip() !== null;
+
+const openTooltipOrPage = () => openTooltip() ?? document.body;
 
 export const useEscapeKey = () => {
   const drafting = useHopDraft();
@@ -35,8 +38,8 @@ export const useEscapeKey = () => {
       [tool?.armed === true, () => tool?.arm(false)],
       [tool !== null && tool.spot !== null, () => tool?.pick(null)],
     ]) ??
-    // ui-sdk's shortcuts hear Escape before an open tooltip does. The
-    // tooltip takes it, as it did before these keys moved to ui-sdk.
+    // The drafting Escape outranks an open tooltip. It leaves the steps
+    // below to the Escapes after the tooltip has closed.
     (tooltipOpen()
       ? undefined
       : firstOpen([
@@ -56,7 +59,7 @@ export const useEscapeKey = () => {
         firstStep()?.();
       }
     },
-    { allowInInput: true, when: () => drawing }
+    { allowInInput: true, layer: openTooltipOrPage, when: () => drawing }
   );
   usePageKey("escape", () => firstStep()?.(), {
     when: () => !drawing && firstStep() !== undefined,

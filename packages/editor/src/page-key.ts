@@ -11,6 +11,7 @@ export const usePageKey = (
   run: () => void,
   options: {
     readonly allowInInput?: boolean;
+    readonly layer?: () => Element;
     readonly when?: () => boolean;
   } = {}
 ) => {

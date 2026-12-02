@@ -34,6 +34,7 @@ import {
   waitFor,
   waitForAttributes,
   waitForScale,
+  waitGone,
   waitTimeout,
   choose,
 } from "./browser.ts";
@@ -885,9 +886,38 @@ describe("the keyboard path to drawing a hop", () => {
           page.locator('[data-draw="label"]').focus()
         );
         yield* Effect.promise(() => page.keyboard.press("Escape"));
-        yield* Effect.sleep("300 millis");
+        yield* waitGone(page, "[data-draw-hop]");
 
-        yield* assertCount(page, "[data-draw-hop]", 0);
+        assert.deepStrictEqual((yield* proposalsOrEmpty(home)).hops ?? [], []);
+      }),
+    60_000
+  );
+
+  it.live(
+    "cancels with one Escape while the structure's tooltip is open, and a second Escape closes the tooltip",
+    () =>
+      Effect.gen(function* () {
+        const { home, page } = yield* served;
+
+        yield* goToChapterPaused(page, "c-all");
+        yield* Effect.promise(() =>
+          page.locator('[data-structure="engineer"]').click({ button: "right" })
+        );
+        yield* click(page, '[data-menu="draw-hop"]');
+        yield* waitFor(page, "[data-draw-hop]");
+        yield* Effect.promise(() =>
+          page.locator('[data-structure="engineer"]').hover({ force: true })
+        );
+        yield* waitFor(page, '[role="tooltip"][data-open]');
+        yield* Effect.promise(() =>
+          page.locator('[data-draw="label"]').focus()
+        );
+        yield* Effect.promise(() => page.keyboard.press("Escape"));
+        yield* waitGone(page, "[data-draw-hop]");
+        yield* waitFor(page, '[role="tooltip"][data-open]');
+        yield* Effect.promise(() => page.keyboard.press("Escape"));
+        yield* waitGone(page, '[role="tooltip"][data-open]');
+
         assert.deepStrictEqual((yield* proposalsOrEmpty(home)).hops ?? [], []);
       }),
     60_000
