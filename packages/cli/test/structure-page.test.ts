@@ -12,16 +12,19 @@ import type { Page } from "playwright";
 
 import {
   assertCount,
+  centreOf,
   click,
   count,
   goToChapterPaused,
   inPage,
   press,
+  showView,
   showViewFitted,
   strokeOf,
   waitFor,
   waitTimeout,
   choose,
+  unitOnScreen,
   waitForAddForm,
 } from "./browser.ts";
 import { crosses, drawingReport, nameTagClashes } from "./drawing-report.ts";
@@ -364,6 +367,76 @@ describe("a structure the engineer proposed", () => {
         if (saved?.change.action === "add") {
           assert.strictEqual(saved.change.structure.group, groupId);
         }
+      }),
+    90_000
+  );
+});
+
+const proposedAt = Effect.fnUntraced(function* (home: string, x: number) {
+  const [saved] = yield* readProposals(home).pipe(
+    Effect.map((proposals) => proposals.structures ?? []),
+    Effect.filterOrFail(
+      (held) =>
+        held.length === 1 &&
+        held[0]?.change.action === "add" &&
+        held[0].change.at.x === x,
+      () => `proposals.json never held the proposed structure at x ${x}`
+    ),
+    Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }),
+    Effect.orDie
+  );
+
+  return saved;
+});
+
+const proposedOnPlan = Effect.fnUntraced(function* () {
+  const opened = yield* served;
+
+  yield* goToChapterPaused(opened.page, "c-all");
+  yield* showView(opened.page, "plan");
+  yield* addStructure(opened.page, { name: "Build cache", x: 12, y: 12 });
+
+  const saved = yield* proposedAt(opened.home, 12);
+  const id = saved?.change.action === "add" ? saved.change.structure.id : "";
+
+  yield* waitFor(opened.page, `[data-structure="${id}"][data-pending="true"]`);
+
+  return { ...opened, id };
+});
+
+describe("moving a structure the engineer proposed", () => {
+  it.live(
+    "by dragging it re-places the proposal",
+    () =>
+      Effect.gen(function* () {
+        const { home, id, page } = yield* proposedOnPlan();
+        const unit = yield* unitOnScreen(page, "plan");
+        const from = yield* centreOf(page, `[data-structure="${id}"]`);
+
+        yield* Effect.promise(() => page.mouse.move(from.x, from.y));
+        yield* Effect.promise(() => page.mouse.down());
+        yield* Effect.promise(() =>
+          page.mouse.move(from.x + unit * 2, from.y, { steps: 12 })
+        );
+        yield* Effect.promise(() => page.mouse.up());
+
+        yield* proposedAt(home, 14);
+        yield* assertCount(page, "[data-drag-refusal]", 0);
+      }),
+    90_000
+  );
+
+  it.live(
+    "by Alt+arrow re-places the proposal",
+    () =>
+      Effect.gen(function* () {
+        const { home, id, page } = yield* proposedOnPlan();
+
+        yield* click(page, `[data-structure="${id}"]`);
+        yield* press(page, "Alt+ArrowRight");
+
+        yield* proposedAt(home, 12.5);
+        yield* assertCount(page, "[data-drag-refusal]", 0);
       }),
     90_000
   );
