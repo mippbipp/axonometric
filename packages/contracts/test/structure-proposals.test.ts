@@ -1253,15 +1253,27 @@ describe("the default spot for a new structure", () => {
       ...layout,
       structures: {
         a: { d: 2, w: 2, x: 0, y: 0 },
-        g2: { d: 2, w: 2, x: 0, y: 4 },
-        g3: { d: 2, w: 2, x: 0, y: -4 },
-        g4: { d: 2, w: 2, x: -4, y: 0 },
+        g2: { d: 2, w: 2, x: 0, y: 3 },
+        g3: { d: 2, w: 2, x: 0, y: -3 },
+        g4: { d: 2, w: 2, x: -3, y: 0 },
         g5: { d: 2, w: 2, x: 4, y: 0 },
       },
     };
 
-    const { added, spot } = spotFor("g1", walled, map);
+    const walledSpot = (checked: number) =>
+      defaultSpotFor({
+        checked,
+        data: walled,
+        group: "g1",
+        layout: map,
+        name: "New",
+        shape: "box",
+      });
 
+    const { added, spot } = walledSpot(12);
+    const nearest = walledSpot(1);
+
+    assert.isAbove(nearest.added, 1);
     assert.strictEqual(added, 1);
     assert.lengthOf(
       newWarnings({ group: "g1", map, mapData: walled, spot }),

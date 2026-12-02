@@ -285,12 +285,15 @@ const centreGap = (a: Placement, b: Placement): number =>
 
 /** `defaultSpotFor`, pausing after each chapter it draws. */
 export const defaultSpotTurns = function* ({
+  checked = checkedSpots,
   data,
   group,
   layout,
   name,
   shape,
 }: {
+  /** How many of the nearest spots to try. */
+  readonly checked?: number;
   readonly data: MapData;
   readonly group: string;
   readonly layout: Layout;
@@ -366,7 +369,7 @@ export const defaultSpotTurns = function* ({
 
   let best: DefaultSpot | undefined;
 
-  for (const spot of nearest.slice(0, checkedSpots)) {
+  for (const spot of nearest.slice(0, checked)) {
     const added = yield* addedAt(spot);
 
     if (best === undefined || added < best.added) {
