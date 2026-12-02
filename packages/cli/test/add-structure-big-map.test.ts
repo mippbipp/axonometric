@@ -191,9 +191,9 @@ const mainThreadCpu = Effect.fnUntraced(function* <A, E, R>(
 
 const afterCancel = "10 seconds";
 
-const stopGrace = "1 second";
+const searchStopGrace = "1 second";
 
-const afterGrace = "9 seconds";
+const traceWindow = "9 seconds";
 
 const searchTaskMillis = 20;
 
@@ -703,9 +703,9 @@ describe("the add form on a big map", () => {
         const { errors, page } = yield* served(shapes, noWorkers);
 
         yield* cancelMidSearch(page);
-        yield* Effect.sleep(stopGrace);
+        yield* Effect.sleep(searchStopGrace);
 
-        const tasks = yield* mainThreadCpu(page, Effect.sleep(afterGrace));
+        const tasks = yield* mainThreadCpu(page, Effect.sleep(traceWindow));
 
         const searching = Arr.filter(tasks, (task) => task >= searchTaskMillis);
 
