@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array as Arr, Effect, Order } from "effect";
 import type { Page } from "playwright";
 
-import { attributesOf, showView } from "./browser.ts";
+import { attributesOf, showView, waitFor } from "./browser.ts";
 import { fullMap } from "./fixtures.ts";
 import { buildAndOpen } from "./harness.ts";
 
@@ -191,6 +191,7 @@ describe("zones in the Iso view", () => {
           assert.deepStrictEqual(inIso, shown);
 
           yield* showView(page, "plan");
+          yield* waitFor(page, "[data-zone] rect[data-zone-plate]");
 
           const inPlan = yield* casing;
           assert.deepStrictEqual(inPlan, shown);
