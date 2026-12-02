@@ -1,4 +1,10 @@
-import { Array as Arr, Option, Order, Record as Rec } from "effect";
+import {
+  Array as Arr,
+  Option,
+  Order,
+  Record as Rec,
+  String as Str,
+} from "effect";
 import { dual } from "effect/Function";
 
 import { arrowHalfWidth } from "./ends.ts";
@@ -689,7 +695,7 @@ const placeZones = ({
 
     const size = {
       grow,
-      width: zone.group.title.length * titleCharWidth * grow,
+      width: Str.toUpperCase(zone.group.title).length * titleCharWidth * grow,
     };
 
     const around = withShapes(avoid, [

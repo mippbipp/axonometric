@@ -423,6 +423,44 @@ describe("scene", () => {
   }
 
   it.effect(
+    "sizes a zone's title by the capitals it shows, which can be longer than the title",
+    () =>
+      Effect.gen(function* () {
+        const { data, layout } = yield* fixture("review");
+        const sharp = Str.repeat(10)("\u00DF");
+
+        const titleWidth = (title: string) => {
+          const scene = sceneOf({
+            data: {
+              ...data,
+              groups: Arr.map(data.groups, (group) =>
+                group.id === "people" ? { ...group, title } : group
+              ),
+            },
+            layout,
+            revealed: everything(data),
+            view: "plan",
+          });
+
+          const { title: outline } = Arr.findFirst(
+            scene.zones,
+            ({ zone }) => zone.group.id === "people"
+          ).pipe(Option.getOrThrow);
+
+          const xs = Arr.map(outline ?? [], ({ sx }) => sx);
+
+          return Math.max(...xs) - Math.min(...xs);
+        };
+
+        assert.closeTo(
+          titleWidth(sharp),
+          titleWidth(Str.repeat(20)("S")),
+          1e-9
+        );
+      })
+  );
+
+  it.effect(
     "draws Plan view's boxes, routes and zones flat from the layout",
     () =>
       Effect.gen(function* () {

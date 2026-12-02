@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array as Arr, Effect, Order } from "effect";
 import type { Page } from "playwright";
 
-import { attributesOf } from "./browser.ts";
+import { attributesOf, showView, waitFor } from "./browser.ts";
 import { fullMap } from "./fixtures.ts";
 import { buildAndOpen } from "./harness.ts";
 
@@ -54,6 +54,11 @@ const stacksOverZones = `(() => {
     return zone === -1 ? [] : [{ id, onTop: own !== -1 && own < zone }];
   });
 })()`;
+
+const titleCasing = `[...document.querySelectorAll("[data-zone] [data-zone-title]")].map((title) => [
+  title.textContent,
+  getComputedStyle(title).textTransform,
+])`;
 
 interface Spot {
   readonly id: string;
@@ -159,6 +164,37 @@ describe("zones in the Iso view", () => {
 
           assert.deepStrictEqual(titles, ["People", "The loop", "Outside"]);
           assert.deepStrictEqual(errors, []);
+        })
+      )
+  );
+
+  it.live(
+    "shows each title in capitals in both views, keeping its text as written",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const { page } = yield* reviewPage;
+
+          yield* goToLast(page);
+
+          const casing = Effect.promise(() =>
+            page.evaluate<ReadonlyArray<ReadonlyArray<string>>>(titleCasing)
+          );
+
+          const shown = [
+            ["People", "uppercase"],
+            ["The loop", "uppercase"],
+            ["Outside", "uppercase"],
+          ];
+
+          const inIso = yield* casing;
+          assert.deepStrictEqual(inIso, shown);
+
+          yield* showView(page, "plan");
+          yield* waitFor(page, "[data-zone] rect[data-zone-plate]");
+
+          const inPlan = yield* casing;
+          assert.deepStrictEqual(inPlan, shown);
         })
       )
   );
