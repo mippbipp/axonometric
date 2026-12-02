@@ -245,7 +245,7 @@ const reroute = Effect.fn("reroute")(function* (
     return yield* reject(route.failure);
   }
 
-  yield* withLock(paths, "layout");
+  const lock = yield* withLock(paths, "layout");
 
   const map = yield* loadMap({
     command: "layout",
@@ -300,7 +300,7 @@ const reroute = Effect.fn("reroute")(function* (
       ? { ...rest, revision }
       : { ...rest, revision, routes };
 
-  yield* writeAll([
+  yield* writeAll(lock, [
     {
       content: yield* encodeLayout(next),
       file: paths.layoutFile,
@@ -332,7 +332,7 @@ const layout = Effect.fn("layout")(function* (
     return yield* reject(problem.value);
   }
 
-  yield* withLock(paths, "layout");
+  const lock = yield* withLock(paths, "layout");
 
   const map = yield* loadMap({
     command: "layout",
@@ -392,7 +392,7 @@ const layout = Effect.fn("layout")(function* (
     structures: { ...map.saved.structures, [id]: after },
   };
 
-  yield* writeAll([
+  yield* writeAll(lock, [
     {
       content: yield* encodeLayout(next),
       file: paths.layoutFile,
@@ -496,7 +496,7 @@ const propose = Effect.fn("propose")(function* (
 ) {
   const paths = yield* homePaths(home);
 
-  yield* withLock(paths, "layout");
+  const lock = yield* withLock(paths, "layout");
 
   const map = yield* loadMap({ command: "layout", paths });
   const { proposals } = map;
@@ -554,7 +554,7 @@ const propose = Effect.fn("propose")(function* (
 
   const revision = proposals.revision + 1;
 
-  yield* writeAll([
+  yield* writeAll(lock, [
     {
       content: yield* encodeProposals({
         ...proposals,

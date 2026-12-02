@@ -1,11 +1,14 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array as Arr, Effect, Record as Rec } from "effect";
+import { Array as Arr, Effect, Predicate, Record as Rec } from "effect";
 
 import {
   alignMoves,
   applyLayoutChanges,
   distributeMoves,
   nudgeMoves,
+  StaleProposals,
+  startPending,
+  stepPending,
 } from "../src/index.ts";
 import type {
   Alignment,
@@ -13,10 +16,13 @@ import type {
   GridPoint,
   Layout,
   LayoutChange,
+  LayoutWrite,
+  MapState,
   PendingEdit,
+  PendingOutcome,
 } from "../src/index.ts";
 import { fixture } from "./fixture-maps.ts";
-import { idsOf, inMemoryPage } from "./in-memory-page.ts";
+import { countingIds, idsOf, inMemoryPage } from "./in-memory-page.ts";
 
 const servedReview = fixture("review").pipe(
   Effect.map(({ data, layout }) =>
@@ -1089,6 +1095,164 @@ describe("the agent's proposals beside the engineer's edits", () => {
         assert.deepStrictEqual(page.view().notice, {
           kind: "refused",
           message: `This step would bring back the agent's change ${first}, which only the agent can propose. Nothing was undone or redone.`,
+        });
+      })
+  );
+});
+
+const firstWrite = (outcome: PendingOutcome): LayoutWrite => {
+  const [write] = outcome.writes;
+
+  return Predicate.isTagged(write, "Layout")
+    ? write.write
+    : assert.fail("expected a layout write");
+};
+
+describe("notices and retries across writes that cross", () => {
+  it.effect(
+    "a retry that goes stale again conflicts instead of retrying a third time",
+    () =>
+      Effect.gen(function* () {
+        const { data, layout } = yield* fixture("review");
+        const initial = { data, layout, system: "review" } as const;
+        const other = moveOf("other", "page", { x: 4, y: 3 });
+        const first = stepPending(
+          startPending({ initial, newId: countingIds() }),
+          apply(nudge(["upstream"], { x: 0, y: 4 }))
+        );
+
+        const retried = stepPending(first.session, {
+          _tag: "Written",
+          answer: {
+            _tag: "Refused",
+            refusal: StaleProposals.make({
+              proposals: { format: 1, layout: [other], revision: 1 },
+            }),
+          },
+          write: firstWrite(first),
+        });
+
+        const retry = firstWrite(retried);
+
+        assert.deepStrictEqual(retry.made, { _tag: "Retry" });
+        assert.strictEqual(retry.base, 1);
+
+        const again = stepPending(retried.session, {
+          _tag: "Written",
+          answer: {
+            _tag: "Refused",
+            refusal: StaleProposals.make({
+              proposals: { format: 1, layout: [other], revision: 2 },
+            }),
+          },
+          write: retry,
+        });
+
+        assert.deepStrictEqual(again.writes, []);
+        assert.strictEqual(again.session.notice?.kind, "conflict");
+        assert.deepStrictEqual(idsOf(again.session.pending), ["other"]);
+      })
+  );
+
+  it.effect(
+    "keeps a refusal notice when an earlier write's answer arrives after it",
+    () =>
+      Effect.gen(function* () {
+        const { data, layout } = yield* fixture("review");
+        const initial = { data, layout, system: "review" } as const;
+        const first = stepPending(
+          startPending({ initial, newId: countingIds() }),
+          apply(nudge(["engineer"], { x: 0, y: 3 }))
+        );
+        const accepting = stepPending(first.session, {
+          _tag: "Accept",
+          ids: "all",
+          message: "",
+        });
+
+        const refused = stepPending(
+          accepting.session,
+          apply(nudge(["server"], { x: 0, y: 3 }))
+        );
+
+        const { notice } = refused.session;
+
+        assert.strictEqual(notice?.kind, "refused");
+
+        const late = stepPending(refused.session, {
+          _tag: "Written",
+          answer: {
+            _tag: "Saved",
+            value: {
+              format: 1,
+              layout: firstWrite(first).layout,
+              revision: 1,
+            },
+          },
+          write: firstWrite(first),
+        });
+
+        assert.deepStrictEqual(late.session.notice, notice);
+      })
+  );
+
+  it.effect(
+    "an accept's info notice survives when the events stream cleared undo first",
+    () =>
+      Effect.gen(function* () {
+        const { data, layout } = yield* fixture("review");
+        const before: MapState = { data, layout, system: "review" };
+        const session = startPending({ initial: before, newId: countingIds() });
+        const moved = stepPending(
+          session,
+          apply(nudge(["engineer"], { x: 0, y: 3 }))
+        );
+        const write = firstWrite(moved);
+
+        const saved = stepPending(moved.session, {
+          _tag: "Written",
+          answer: {
+            _tag: "Saved",
+            value: { format: 1, layout: write.layout, revision: 1 },
+          },
+          write,
+        });
+
+        const accepting = stepPending(saved.session, {
+          _tag: "Accept",
+          ids: "all",
+          message: "",
+        });
+
+        const moveOn = {
+          ...before,
+          layout: { ...before.layout, revision: before.layout.revision + 1 },
+          proposals: { format: 1, layout: [], revision: 2 },
+        } satisfies MapState;
+
+        const heard = stepPending(accepting.session, {
+          _tag: "Receive",
+          state: moveOn,
+        });
+
+        assert.strictEqual(heard.session.notice?.kind, "info");
+
+        const done = stepPending(heard.session, {
+          _tag: "Accepted",
+          answer: {
+            _tag: "Saved",
+            value: {
+              layout: moveOn.layout,
+              message: "",
+              proposals: moveOn.proposals,
+              revision: 1,
+            },
+          },
+        });
+
+        assert.deepStrictEqual(done.session.notice, {
+          kind: "info",
+          message: clearedHistory,
         });
       })
   );

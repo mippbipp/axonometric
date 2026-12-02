@@ -31,6 +31,7 @@ import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import type { HomePaths } from "./home-paths.ts";
 import { withLock } from "./lock.ts";
+import type { MapLock } from "./lock.ts";
 import { encodeProposals, loadLayout, loadProposals } from "./map-files.ts";
 import { writeAll } from "./write-files.ts";
 
@@ -125,9 +126,7 @@ export const loadForWrite = Effect.fnUntraced(function* <
   A extends { readonly proposals: Proposals },
   E,
   R,
->(paths: HomePaths, baseFileRevision: number, load: Effect.Effect<A, E, R>) {
-  yield* withLock(paths, "serve");
-
+>(_lock: MapLock, baseFileRevision: number, load: Effect.Effect<A, E, R>) {
   const loaded = yield* load;
 
   if (baseFileRevision !== loaded.proposals.revision) {
@@ -181,8 +180,10 @@ export const writePendingLayout = Effect.fn("writePendingLayout")(function* (
   );
   /* oxlint-enable perfectionist/sort-objects */
 
+  const lock = yield* withLock(paths, "serve");
+
   const { accepted, proposals: current } = yield* loadForWrite(
-    paths,
+    lock,
     write.baseFileRevision,
     readFiles
   );
@@ -235,7 +236,7 @@ export const writePendingLayout = Effect.fn("writePendingLayout")(function* (
     revision: current.revision + 1,
   };
 
-  yield* writeAll([
+  yield* writeAll(lock, [
     {
       content: yield* encodeProposals(next),
       file: paths.proposalsFile,

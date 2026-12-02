@@ -245,6 +245,27 @@ describe("sortable list", () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("puts a picked-up row back when the list becomes disabled", async () => {
+    expect.hasAssertions();
+
+    const onChange = vi.fn<Change>();
+    const user = userEvent.setup();
+
+    const { rerender } = render(<Rows onChange={onChange} />);
+
+    grip("Reorder Charlie").focus();
+    await user.keyboard(" {ArrowUp}");
+
+    expect(rowOrder()).toStrictEqual(["a", "c", "b"]);
+
+    rerender(<Rows disabled onChange={onChange} />);
+    await act(settle);
+
+    expect(rowOrder()).toStrictEqual(["a", "b", "c"]);
+    expect(grip("Reorder Charlie").getAttribute("aria-pressed")).toBe("false");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("announces each step with the spoken label", async () => {
     expect.hasAssertions();
 

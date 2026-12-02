@@ -3,11 +3,12 @@ import {
   Array as Arr,
   Effect,
   Option,
+  Order,
   Record as Rec,
   String as Str,
 } from "effect";
 
-import { routeHops } from "../src/index.ts";
+import { routeHops, zonesOf } from "../src/index.ts";
 import type {
   Hop,
   HopRoute,
@@ -16,6 +17,7 @@ import type {
   Placement,
   Structure,
 } from "../src/index.ts";
+import { routingCosts } from "../src/routing.ts";
 import { layoutProblems } from "./layout-problems.ts";
 import {
   edgeOf,
@@ -114,6 +116,65 @@ const blocked = mapOf({ a: at(0, 0), b: at(8, 0), m: at(4, 0) }, [
 ]);
 
 describe("routing", () => {
+  it.effect(
+    "runs along a zone's outline only when nothing else gets through",
+    () =>
+      Effect.sync(() => {
+        const base = mapOf(
+          {
+            a: sized(0, 0, { d: 1, w: 1 }),
+            b: sized(16, 0, { d: 1, w: 1 }),
+            w0: sized(8, -2, { d: 2.5, w: 1.5 }),
+            w1: sized(9, 2.5, { d: 3.5, w: 3 }),
+            w2: sized(9.5, -4, { d: 4.5, w: 2 }),
+          },
+          [hop("a", "b")]
+        );
+
+        const data: MapData = {
+          ...base.data,
+          groups: [
+            ...base.data.groups,
+            { id: "g0", title: "G0" },
+            { id: "g1", title: "G1" },
+            { id: "g2", title: "G2" },
+          ],
+          structures: Arr.map(base.data.structures, (item) =>
+            item.id === "a" || item.id === "b"
+              ? item
+              : { ...item, group: `g${Str.slice(1)(item.id)}` }
+          ),
+        };
+
+        const route = routeOf(routeHops(data, base.layout), "a-b");
+
+        const outlines = Arr.flatMap(
+          zonesOf({ data, layout: base.layout }),
+          ({ box }) => [
+            ...Arr.flatMap(Arr.range(0, box.w * 2 - 1), (index) =>
+              Arr.map([box.y, box.y + box.d], (y) => {
+                const x = box.x + index / 2;
+
+                return `${x},${y}-${x + 0.5},${y}`;
+              })
+            ),
+            ...Arr.flatMap(Arr.range(0, box.d * 2 - 1), (index) =>
+              Arr.map([box.x, box.x + box.w], (x) => {
+                const y = box.y + index / 2;
+
+                return `${x},${y}-${x},${y + 0.5}`;
+              })
+            ),
+          ]
+        );
+
+        assert.deepStrictEqual(
+          Arr.intersection(stepsOf(route.points), outlines),
+          []
+        );
+      })
+  );
+
   it.effect("goes around a footprint in the way", () =>
     Effect.sync(() => {
       const route = routeOf(routeHops(blocked.data, blocked.layout), "a-b");
@@ -626,4 +687,72 @@ describe("route checks", () => {
       assert.deepStrictEqual(layoutProblems(blocked.data, blocked.layout), []);
     })
   );
+});
+
+describe("routing costs", () => {
+  it("keep the order the router's choices rely on", () => {
+    const {
+      bendCost,
+      bendStrayCost,
+      crossCost,
+      edgeCosts,
+      tagCost,
+      zoneLineCost,
+      ...rest
+    } = routingCosts;
+
+    const { facingAside, facingAway, facingBack, full, hidden } = edgeCosts;
+
+    const facing = Arr.sort(
+      [facingAside, facingBack, facingAway, full],
+      Order.Number
+    );
+
+    const gaps = Arr.map(
+      Arr.zip(facing, Arr.drop(facing, 1)),
+      ([low, high]) => high - low
+    );
+
+    const smallestGap = Math.min(...gaps);
+
+    const perStep = [
+      rest.backEndCost,
+      rest.bendLineCost,
+      rest.offCentreCost,
+      rest.pairPointCost,
+      rest.sharedStepCost,
+      rest.siblingCrossCost,
+      rest.stepCost,
+      rest.strangerStepCost,
+      rest.zoneStepCost,
+    ];
+
+    const others = [
+      ...Rec.values(rest),
+      ...Rec.values(edgeCosts),
+      bendCost,
+      bendStrayCost,
+      tagCost,
+      zoneLineCost,
+    ];
+
+    assert.isBelow(bendStrayCost, bendCost);
+    assert.isAbove(facingAway, 2 * bendCost);
+    assert.isAbove(full, facingAway + facingBack);
+    assert.isBelow(hidden, smallestGap);
+    assert.isBelow(tagCost, crossCost);
+
+    for (const other of others) {
+      assert.isBelow(other, crossCost);
+    }
+
+    assert.isBelow(
+      Arr.reduce(others, 0, (sum, cost) => sum + cost),
+      crossCost
+    );
+
+    const largestStepBelowZoneLine = Math.max(...perStep);
+
+    assert.isAbove(zoneLineCost, 2 * bendCost + largestStepBelowZoneLine);
+  });
 });

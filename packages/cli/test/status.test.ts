@@ -1,5 +1,9 @@
 import { RecordedServer, ServerStatus } from "@axonometric/contracts";
-import type { LayoutChange } from "@axonometric/contracts";
+import type {
+  AcceptWrite,
+  LayoutChange,
+  PendingLayoutWrite,
+} from "@axonometric/contracts";
 import {
   NodeHttpClient,
   NodeHttpServer,
@@ -13,6 +17,7 @@ import {
   Effect,
   Option,
   Fiber,
+  FileSystem,
   Ref,
   Stream,
   Schedule,
@@ -542,6 +547,73 @@ describe("status --json", () => {
         const after = yield* statusOf(home, start);
 
         assert.deepStrictEqual(after.decisions, []);
+      }).pipe(Effect.provide(NodeServices.layer)),
+    60_000
+  );
+
+  it.live.each([
+    {
+      body: (revision: number, _id: string): PendingLayoutWrite => ({
+        baseFileRevision: revision,
+        layout: [],
+      }),
+      decision: "discarded",
+      method: "put",
+      name: "discards",
+      target: "/api/proposals/layout",
+    },
+    {
+      body: (revision: number, id: string): AcceptWrite => ({
+        baseFileRevision: revision,
+        changeIds: [id],
+      }),
+      decision: "accepted",
+      method: "post",
+      name: "accepts",
+      target: "/api/proposals/accept",
+    },
+  ] as const)(
+    "lists nothing for an agent change the server $name until the files are saved",
+    ({ body, decision, method, target }) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const { home, paths, url } = yield* serveReviewMap({}, []);
+
+        yield* proposeVia(home, ["page", "--y", "3", "Tidy the loop"]);
+
+        const before = yield* statusOf(home);
+        const start = nowOf(before);
+        const proposals = yield* readProposals(home);
+        const id = yield* Effect.fromNullishOr(proposals.layout[0]?.id);
+        const request = {
+          body: body(proposals.revision, id),
+          method,
+          target,
+        };
+        const blocked = `${paths.proposalsFile}.${process.pid}.tmp`;
+
+        yield* fs.makeDirectory(blocked);
+
+        const failed = yield* write(url, request);
+
+        assert.strictEqual(failed.status, 500, failed.body);
+        assert.deepStrictEqual((yield* statusOf(home, start)).decisions, []);
+
+        yield* fs.remove(blocked, { recursive: true });
+
+        const saved = yield* write(url, request);
+
+        assert.strictEqual(saved.status, 200, saved.body);
+
+        const after = yield* statusOf(home, start);
+
+        assert.deepStrictEqual(
+          Arr.map(after.decisions ?? [], (entry) => [
+            entry.change.id,
+            entry.decision,
+          ]),
+          [[id, decision]]
+        );
       }).pipe(Effect.provide(NodeServices.layer)),
     60_000
   );

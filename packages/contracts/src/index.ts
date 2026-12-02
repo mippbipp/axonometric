@@ -84,7 +84,7 @@ export {
   spanOf,
 } from "./layout-checks.ts";
 
-export { dragCheckOf } from "./drag-check.ts";
+export { dragCheckOf, dragCheckOffGlobal } from "./drag-check.ts";
 
 export type { DragAnswer, DragCheck, DragStep } from "./drag-check.ts";
 
@@ -600,6 +600,10 @@ export {
 } from "./proposed-map.ts";
 
 export type { Mappable, MarkQuery, ProposedMap } from "./proposed-map.ts";
+
+export { proposalWorlds } from "./proposal-worlds.ts";
+
+export type { ProposalWorlds } from "./proposal-worlds.ts";
 
 export { namesOf } from "./review-names.ts";
 

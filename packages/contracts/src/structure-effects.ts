@@ -258,7 +258,7 @@ export const droppedIntoGroup = ({
     : Option.map(Arr.head(inside), ({ group }) => group.id);
 };
 
-const probeId = "__spot-probe__";
+export const spotProbeId = "__spot-probe__\n";
 
 export const defaultSpotRadius = 12;
 
@@ -285,12 +285,15 @@ const centreGap = (a: Placement, b: Placement): number =>
 
 /** `defaultSpotFor`, pausing after each chapter it draws. */
 export const defaultSpotTurns = function* ({
+  checkedSpotsMax = checkedSpots,
   data,
   group,
   layout,
   name,
   shape,
 }: {
+  /** How many of the nearest spots to try, 300 unless a test asks for fewer. */
+  readonly checkedSpotsMax?: number | undefined;
   readonly data: MapData;
   readonly group: string;
   readonly layout: Layout;
@@ -298,7 +301,7 @@ export const defaultSpotTurns = function* ({
   readonly shape: Structure["shape"];
 }): Turns<DefaultSpot> {
   const probe: Structure = structureOfNew(
-    { group, id: probeId, name, shape, status: "planned" },
+    { group, id: spotProbeId, name, shape, status: "planned" },
     new Set(Arr.map(data.structures, ({ code }) => code))
   );
 
@@ -315,7 +318,7 @@ export const defaultSpotTurns = function* ({
         data: withProbe,
         layout: {
           ...layout,
-          structures: { ...layout.structures, [probeId]: spot },
+          structures: { ...layout.structures, [spotProbeId]: spot },
         },
       },
       before,
@@ -326,7 +329,7 @@ export const defaultSpotTurns = function* ({
 
   const beside: Placement = {
     ...defaultFootprint,
-    ...(placeStructures(withProbe, layout).layout.structures[probeId] ?? {
+    ...(placeStructures(withProbe, layout).layout.structures[spotProbeId] ?? {
       x: 0,
       y: 0,
     }),
@@ -366,7 +369,7 @@ export const defaultSpotTurns = function* ({
 
   let best: DefaultSpot | undefined;
 
-  for (const spot of nearest.slice(0, checkedSpots)) {
+  for (const spot of nearest.slice(0, checkedSpotsMax)) {
     const added = yield* addedAt(spot);
 
     if (best === undefined || added < best.added) {
@@ -387,9 +390,9 @@ export const defaultSpotTurns = function* ({
  * the half-unit grid, where the proposed map gains no `check` warning. A
  * spot inside the zone's bounds is the best. The search is the one the
  * warnings panel makes: it adds the structure to `data` and `layout`, the
- * map as proposed, and asks `changedProblems` what is new. When no spot
- * within `defaultSpotRadius` adds nothing, it is the one that adds the
- * fewest, and `added` says how many.
+ * map as proposed, and asks `changedProblems` what is new. When none of the
+ * `checkedSpotsMax` nearest spots within `defaultSpotRadius` adds nothing,
+ * it is the one that adds the fewest, and `added` says how many.
  */
 export const defaultSpotFor = (
   args: Parameters<typeof defaultSpotTurns>[0]

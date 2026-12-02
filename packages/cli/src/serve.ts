@@ -700,7 +700,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
   const bound = hostName(urlHost(host));
 
   const state = yield* Effect.gen(function* () {
-    yield* withLock(paths, "serve");
+    const lock = yield* withLock(paths, "serve");
 
     const raced = yield* sameReleaseServer(paths);
 
@@ -748,7 +748,7 @@ export const serve = Effect.fn("serve")(function* (options: ServeOptions) {
       version: cliRelease,
     };
 
-    yield* recordServer(paths, recorded).pipe(Scope.provide(scope));
+    yield* recordServer(lock, paths, recorded).pipe(Scope.provide(scope));
 
     return recorded;
   }).pipe(Effect.scoped);

@@ -14,7 +14,9 @@ import { sceneFactsOf } from "./scene-facts.ts";
 import type { Scene } from "./scene.ts";
 import { grown, outsideHoles } from "./strike.ts";
 
-const probeId = "__hop-preview__";
+export const hopPreviewId = "__hop-preview__\n";
+
+const probeLabel = "__hop-preview__";
 
 /**
  * The line a hop from `from` to `to` would be drawn along, in `view`, if it
@@ -38,10 +40,10 @@ export const previewRoute = ({
   readonly to: string;
   readonly view: View;
 }): Option.Option<ReadonlyArray<ScreenPoint>> => {
-  const probe = { from, id: probeId, label: probeId, to };
+  const probe = { from, id: hopPreviewId, label: probeLabel, to };
   const withProbe: MapData = { ...data, hops: [...data.hops, probe] };
   const routes = routeRevealed({ data: withProbe, layout, revealed });
-  const route = routes[probeId];
+  const route = routes[hopPreviewId];
 
   if (route === undefined) {
     return Option.none();
@@ -59,7 +61,7 @@ export const previewRoute = ({
     view,
   });
 
-  return Option.map(Option.fromNullishOr(lines[probeId]), (line) =>
+  return Option.map(Option.fromNullishOr(lines[hopPreviewId]), (line) =>
     Arr.map(line, groundProjections[view].toScreen)
   );
 };

@@ -1,4 +1,9 @@
-import { MapState, Proposals, ServerEvent } from "@axonometric/contracts";
+import {
+  MapFilesUnreadable,
+  MapState,
+  Proposals,
+  ServerEvent,
+} from "@axonometric/contracts";
 import type { LayoutChange } from "@axonometric/contracts";
 import { NodeHttpClient, NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
@@ -8,6 +13,9 @@ import {
   Fiber,
   FileSystem,
   Latch,
+  Layer,
+  Ref,
+  Schedule,
   Path,
   Schema,
   Stream,
@@ -15,6 +23,11 @@ import {
 } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
+import { acceptPendingLayout } from "../src/accept-writes.ts";
+import { Git } from "../src/git.ts";
+import type { HomePaths } from "../src/home-paths.ts";
+import { loadMap } from "../src/map-files.ts";
+import { writePendingLayout } from "../src/pending-writes.ts";
 import { fullMap } from "./fixtures.ts";
 import {
   makeHome,
@@ -25,7 +38,7 @@ import {
   mapIn,
   homeAt,
 } from "./harness.ts";
-import { ownOrigin, writeText } from "./revisions.ts";
+import { moveOf, ownOrigin, writeText } from "./revisions.ts";
 import type { Sent } from "./revisions.ts";
 
 const pendingLayout = "/api/proposals/layout";
@@ -47,6 +60,32 @@ const toJson = (value: typeof WriteBody.Type) =>
 
 const decodeProposals = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Proposals)
+);
+
+const gitServices = Layer.merge(
+  NodeServices.layer,
+  Git.layer.pipe(Layer.provide(NodeServices.layer))
+);
+
+const tellAfterDelay = (told: Ref.Ref<ReadonlyArray<string>>, name: string) =>
+  Effect.sleep(name === "A" ? "300 millis" : "0 millis").pipe(
+    Effect.andThen(Ref.update(told, (names) => [...names, name]))
+  );
+
+const lockTaken = (paths: HomePaths) =>
+  FileSystem.FileSystem.use((fs) => fs.exists(paths.lockFile)).pipe(
+    Effect.filterOrFail(
+      (exists) => exists,
+      () => "the lock is not taken yet"
+    ),
+    Effect.retry({ schedule: Schedule.spaced("5 millis"), times: 400 }),
+    Effect.orDie
+  );
+
+const decodeUnreadable = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(
+    Schema.Struct({ problems: MapFilesUnreadable.fields.problems })
+  )
 );
 
 const decodeStale = Schema.decodeUnknownEffect(
@@ -623,6 +662,111 @@ describe("writing pending layout changes over HTTP", () => {
         Effect.orDie,
         Effect.provide(NodeHttpClient.layerNodeHttp)
       )
+  );
+
+  it.live(
+    "tells open pages about a pending-layout write before the next write takes the lock",
+    () =>
+      Effect.gen(function* () {
+        const fullMap_1 = yield* fullMap;
+        const root = yield* makeHome(fullMap_1);
+        const paths = mapIn(root, "review");
+        const { data } = yield* loadMap({ command: "test", paths });
+        const told = yield* Ref.make<ReadonlyArray<string>>([]);
+
+        const writeAt = (baseFileRevision: number, x: number, name: string) =>
+          writePendingLayout(
+            paths,
+            {
+              data,
+              hops: data.hops,
+              write: { baseFileRevision, layout: [pageAt(x)] },
+            },
+            () => tellAfterDelay(told, name)
+          );
+
+        const first = yield* Effect.forkChild(writeAt(0, 4, "A"));
+
+        yield* lockTaken(paths);
+
+        const second = yield* Effect.forkChild(writeAt(1, 6, "B"));
+
+        yield* Fiber.join(first);
+        yield* Fiber.join(second);
+
+        const value_1 = yield* Ref.get(told);
+        assert.deepStrictEqual(value_1, ["A", "B"]);
+      }).pipe(Effect.scoped, Effect.provide(gitServices)),
+    30_000
+  );
+
+  it.live(
+    "tells open pages about an accept before the next accept takes the lock",
+    () =>
+      Effect.gen(function* () {
+        const fullMap_1 = yield* fullMap;
+        const root = yield* makeHome(fullMap_1);
+        const paths = mapIn(root, "review");
+        const { data } = yield* loadMap({ command: "test", paths });
+        const told = yield* Ref.make<ReadonlyArray<string>>([]);
+
+        yield* writePendingLayout(
+          paths,
+          {
+            data,
+            hops: data.hops,
+            write: {
+              baseFileRevision: 0,
+              layout: [pageAt(4), moveOf("m2", "engineer", { x: 0, y: 4 })],
+            },
+          },
+          () => Effect.void
+        );
+
+        const acceptAt = (baseFileRevision: number, id: string, name: string) =>
+          acceptPendingLayout(
+            paths,
+            { baseFileRevision, changeIds: [id] },
+            () => tellAfterDelay(told, name)
+          );
+
+        const first = yield* Effect.forkChild(acceptAt(1, "m1", "A"));
+
+        yield* lockTaken(paths);
+
+        const second = yield* Effect.forkChild(acceptAt(2, "m2", "B"));
+
+        yield* Fiber.join(first);
+        yield* Fiber.join(second);
+
+        const value_1 = yield* Ref.get(told);
+        assert.deepStrictEqual(value_1, ["A", "B"]);
+      }).pipe(Effect.scoped, Effect.provide(gitServices)),
+    30_000
+  );
+
+  it.live(
+    "names proposals.json when proposals.json and layout.json are both unreadable",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const { home, url } = yield* served;
+        const paths = homeAt(home);
+
+        yield* fs.writeFileString(paths.proposalsFile, "{ not json");
+        yield* fs.writeFileString(paths.layoutFile, "{ not json");
+
+        const sent = yield* put(url, ownOrigin(url), moveBody(0, 4));
+
+        assert.strictEqual(sent.status, 409, sent.body);
+
+        const { problems } = yield* decodeUnreadable(sent.body);
+
+        assert.deepStrictEqual(
+          Arr.map(problems, ({ file }) => file),
+          ["proposals.json"]
+        );
+      }).pipe(Effect.provide(NodeServices.layer))
   );
 
   it.live(

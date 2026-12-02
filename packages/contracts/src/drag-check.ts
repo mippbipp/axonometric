@@ -12,6 +12,9 @@ import type { Layout } from "./layout.ts";
 import type { MapData } from "./map-data.ts";
 import type { MapProblem } from "./problems.ts";
 
+/** The page global that, when set, turns the drag check off. */
+export const dragCheckOffGlobal = "axonometricDragCheckOff";
+
 /**
  * What a drag step's check has found so far: every problem in the chapters
  * drawn yet, in `check`'s order, and whether every chapter is in. The last

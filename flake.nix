@@ -51,6 +51,7 @@
           nativeBuildInputs = [
             pkgs.nodejs_24
             pkgs.bun
+            pkgs.shellcheck
             llm-agents.packages.${system}.agent-browser
           ];
 

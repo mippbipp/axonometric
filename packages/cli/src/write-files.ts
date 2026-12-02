@@ -12,6 +12,8 @@ import {
 } from "effect";
 import { CliError } from "effect/cli";
 
+import type { MapLock } from "./lock.ts";
+
 export class OutputExists extends Schema.TaggedError<
   OutputExists,
   { readonly brand: unique symbol }
@@ -69,6 +71,7 @@ const currentContent = (file: string) =>
   );
 
 export const writeAll = Effect.fnUntraced(function* (
+  _lock: MapLock,
   outputs: ReadonlyArray<Output>
 ) {
   const fs = yield* FileSystem.FileSystem;

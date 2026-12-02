@@ -224,6 +224,12 @@ export const attempt = Effect.fnUntraced(function* (
   }
 });
 
+const issued: unique symbol = Symbol("MapLock");
+
+export interface MapLock {
+  readonly [issued]: true;
+}
+
 export const withLock = Effect.fnUntraced(function* (
   paths: HomePaths,
   command: string,
@@ -267,4 +273,8 @@ export const withLock = Effect.fnUntraced(function* (
   yield* take.pipe(
     Effect.retry({ schedule: retries, while: Schema.is(LockHeld) })
   );
+
+  const lock: MapLock = { [issued]: true };
+
+  return lock;
 });

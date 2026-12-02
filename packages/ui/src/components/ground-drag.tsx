@@ -5,6 +5,7 @@ import {
   definePrimitive,
   live,
   type MoveDraft,
+  type MoveReason,
   type ResizeBox,
   type ResizeDraft,
 } from "@ui-sdk/core";
@@ -267,7 +268,10 @@ const groundDrag = definePrimitive({
     const moveBy = (
       keys: ReadonlyArray<string>,
       by: GroundPoint,
-      event?: Event
+      details: {
+        readonly event?: Event;
+        readonly reason: Extract<MoveReason, "drag" | "move-key">;
+      }
     ) => {
       const { boxes } = store.get();
 
@@ -280,9 +284,7 @@ const groundDrag = definePrimitive({
         }
       }
 
-      // moveBy rounds every reason but "drag" to whole units, so a nudge by
-      // half a unit says it's a drag: https://github.com/vercel-labs/ui/issues/957
-      return move.moveBy(moving, by.x, by.y, { event, reason: "drag" });
+      return move.moveBy(moving, by.x, by.y, details);
     };
 
     const round = (value: number) =>
@@ -400,7 +402,7 @@ const groundDrag = definePrimitive({
       follow(
         event,
         (by) => {
-          const { moved } = trial(() => moveBy(keys, by));
+          const { moved } = trial(() => moveBy(keys, by, { reason: "drag" }));
 
           return {
             from,
@@ -410,7 +412,7 @@ const groundDrag = definePrimitive({
           };
         },
         (by) => {
-          commitWith("pointer", () => moveBy(keys, by));
+          commitWith("pointer", () => moveBy(keys, by, { reason: "drag" }));
         }
       );
     };
@@ -506,7 +508,14 @@ const groundDrag = definePrimitive({
 
       startFrom();
       commitWith("keyboard", () =>
-        moveBy(keys, { x: arrow.x * by, y: arrow.y * by }, event)
+        moveBy(
+          keys,
+          { x: arrow.x * by, y: arrow.y * by },
+          {
+            event,
+            reason: "move-key",
+          }
+        )
       );
     };
 

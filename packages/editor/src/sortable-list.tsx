@@ -3,88 +3,93 @@ import {
   SortableListHandle,
   SortableListItem,
 } from "@axonometric/ui/components/sortable-list";
-import { Array as Arr } from "effect";
-
-export interface SortableRow {
-  readonly id: string;
-  readonly name: string;
-  readonly note?: string | undefined;
-  readonly prefix?: string;
-}
-
-const spoken = ({ name, note }: SortableRow) =>
-  note === undefined ? name : `${name}, ${note}`;
+import { cn } from "@axonometric/ui/lib/utils";
+import type { ComponentProps, ReactNode } from "react";
 
 export function SortableList({
+  children,
   dataList,
   disabled,
   label,
   onMove,
-  rows,
-}: {
+  order,
+  spoken,
+  ...rest
+}: Omit<
+  ComponentProps<typeof UiSortableList>,
+  | "aria-label"
+  | "children"
+  | "className"
+  | "disabled"
+  | "label"
+  | "onValueChange"
+  | "value"
+> & {
+  readonly children: (order: ReadonlyArray<string>) => ReactNode;
   readonly dataList: string;
   readonly disabled: boolean;
   readonly label: string;
   readonly onMove: (order: ReadonlyArray<string>) => void;
-  readonly rows: ReadonlyArray<SortableRow>;
+  readonly order: ReadonlyArray<string>;
+  readonly spoken: (id: string) => string | undefined;
 }) {
-  const byId = new Map(Arr.map(rows, (row) => [row.id, row] as const));
-  const ids = Arr.map(rows, ({ id }) => id);
-
   return (
     <UiSortableList
+      {...rest}
       aria-label={label}
       className="gap-1"
       data-sortable={dataList}
       disabled={disabled}
-      label={(id) => {
-        const row = byId.get(id);
-
-        return row === undefined ? undefined : spoken(row);
+      label={spoken}
+      onValueChange={(next) => {
+        onMove(next);
       }}
-      onValueChange={(order) => {
-        onMove(order);
-      }}
-      value={ids}
+      value={[...order]}
     >
-      {({ order }) =>
-        Arr.flatMap(order, (id) => {
-          const row = byId.get(id);
-
-          return row === undefined ? [] : [row];
-        }).map((row) => (
-          <SortableListItem
-            className="border-ink/50 data-[grabbed]:border-ink data-[sort-marked=true]:border-refused data-[grabbed]:outline-ink flex items-center gap-1.5 border px-1.5 py-1 text-sm data-[dragging]:opacity-80 data-[grabbed]:outline-2 data-[sort-marked=true]:border-dashed"
-            data-sort-marked={row.note !== undefined}
-            data-sort-row={row.id}
-            key={row.id}
-            value={row.id}
-          >
-            <SortableListHandle
-              aria-label={`Reorder ${spoken(row)}. Press Space to pick up, arrow keys to move, Space to drop.`}
-              className="px-1"
-              data-sort-grip={row.id}
-              value={row.id}
-            >
-              ⠿
-            </SortableListHandle>
-            <span
-              className="min-w-0 flex-1 break-words"
-              data-sort-content={row.id}
-            >
-              {row.prefix === undefined ? null : (
-                <span className="text-dim-ink">{row.prefix}</span>
-              )}
-              {row.name}
-              {row.note === undefined ? null : (
-                <span className="text-dim-ink" data-sort-note={row.id}>
-                  {` · ${row.note}`}
-                </span>
-              )}
-            </span>
-          </SortableListItem>
-        ))
-      }
+      {({ order: live }) => children(live)}
     </UiSortableList>
+  );
+}
+
+export function SortableRow({
+  children,
+  className,
+  value,
+  ...rest
+}: Omit<ComponentProps<typeof SortableListItem>, "className" | "value"> & {
+  readonly className?: string;
+  readonly value: string;
+}) {
+  return (
+    <SortableListItem
+      {...rest}
+      className={cn(
+        "border-ink/50 data-[grabbed]:border-ink data-[sort-marked=true]:border-refused data-[grabbed]:outline-ink flex items-center gap-1.5 border px-1.5 py-1 text-sm data-[dragging]:opacity-80 data-[grabbed]:outline-2 data-[sort-marked=true]:border-dashed",
+        className
+      )}
+      data-sort-row={value}
+      value={value}
+    >
+      {children}
+    </SortableListItem>
+  );
+}
+
+export function SortableGrip({
+  name,
+  value,
+}: {
+  readonly name: string;
+  readonly value: string;
+}) {
+  return (
+    <SortableListHandle
+      aria-label={`Reorder ${name}. Press Space to pick up, arrow keys to move, Space to drop.`}
+      className="px-1"
+      data-sort-grip={value}
+      value={value}
+    >
+      ⠿
+    </SortableListHandle>
   );
 }

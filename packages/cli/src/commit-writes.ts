@@ -57,7 +57,7 @@ export const commitOldestBatch = Effect.fn("commitOldestBatch")(function* (
     });
   }
 
-  yield* withLock(paths, "commit");
+  const lock = yield* withLock(paths, "commit");
 
   const map = yield* loadReviewMap(paths, "commit");
 
@@ -125,7 +125,7 @@ export const commitOldestBatch = Effect.fn("commitOldestBatch")(function* (
 
   const site = yield* siteOutputs(state, paths);
 
-  yield* writeAll([
+  yield* writeAll(lock, [
     {
       content: yield* encodeRevision(revision),
       exclusive: true,

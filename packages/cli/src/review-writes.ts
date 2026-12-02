@@ -6,7 +6,7 @@ import {
   freezeOpen,
   MapFilesUnreadable,
   namesOf,
-  proposedMap,
+  proposalWorlds,
   ProposalRefused,
   proposeChapter,
   proposeFlow,
@@ -29,6 +29,7 @@ import type {
   Known,
   Mappable,
   MapData,
+  ProposalWorlds,
   ProposedMap,
   NoteAdd,
   ItemEdit,
@@ -43,6 +44,7 @@ import type {
 import { Array as Arr, DateTime, Effect, Path, Result } from "effect";
 
 import type { HomePaths } from "./home-paths.ts";
+import { withLock } from "./lock.ts";
 import { encodeProposals } from "./map-files.ts";
 import { loadForWrite } from "./pending-writes.ts";
 import { loadReviewMap, structureNames } from "./review-shared.ts";
@@ -56,6 +58,7 @@ interface Held {
   readonly proposals: Proposals;
   readonly proposed: ProposedMap<Mappable>;
   readonly structures: ReadonlyMap<string, string>;
+  readonly worlds: ProposalWorlds;
 }
 
 const writeProposals = Effect.fnUntraced(
@@ -70,8 +73,10 @@ const writeProposals = Effect.fnUntraced(
     readonly paths: HomePaths;
     readonly written: (proposals: Proposals) => Effect.Effect<void>;
   }) {
+    const lock = yield* withLock(paths, "serve");
+
     const map = yield* loadForWrite(
-      paths,
+      lock,
       baseFileRevision,
       loadReviewMap(paths, "serve").pipe(
         Effect.catchTag("MapInvalid", ({ problems }) =>
@@ -84,17 +89,18 @@ const writeProposals = Effect.fnUntraced(
     const now = DateTime.formatIso(currentTime);
 
     const state = { data: map.data, layout: map.layout };
-    const proposed = proposedMap({ proposals: map.proposals, state });
+    const worlds = proposalWorlds({ proposals: map.proposals, state });
+    const { proposed } = worlds;
 
     const changed = change({
       data: map.data,
       hops: map.data.hops,
-      layout: proposedMap({ open: false, proposals: map.proposals, state })
-        .state.layout,
+      layout: worlds.base.layout,
       now,
       proposals: map.proposals,
       proposed,
       structures: structureNames(proposed.state.data),
+      worlds,
     });
 
     if (Result.isFailure(changed)) {
@@ -106,7 +112,7 @@ const writeProposals = Effect.fnUntraced(
 
     const { answer, proposals } = changed.success;
 
-    yield* writeAll([
+    yield* writeAll(lock, [
       {
         content: yield* encodeProposals(proposals),
         file: paths.proposalsFile,
@@ -208,23 +214,9 @@ export const discardItemWrite = editing<ItemWrite>(
 
 export const setStructureWrite = editing<StructureWrite>(
   "setStructureWrite",
-  ({ proposals, proposed }, { change, id }) =>
-    proposeStructure({
-      change,
-      id,
-      proposals,
-      world: { data: proposed.state.data, layout: proposed.state.layout },
-    })
+  ({ proposals, worlds }, { change, id }) =>
+    proposeStructure({ change, id, proposals, world: worlds.structure })
 );
-
-const connectionWorld = ({ data, proposals, proposed }: Held) => ({
-  base: proposedMap({
-    open: false,
-    proposals,
-    state: { data, layout: proposed.state.layout },
-  }).state.data,
-  data: proposed.state.data,
-});
 
 export const setHopWrite = editing<HopWrite>(
   "setHopWrite",
@@ -233,7 +225,7 @@ export const setHopWrite = editing<HopWrite>(
       change,
       id,
       proposals: held.proposals,
-      world: connectionWorld(held),
+      world: held.worlds.connection,
     })
 );
 
@@ -244,7 +236,7 @@ export const setFlowWrite = editing<FlowWrite>(
       change,
       id,
       proposals: held.proposals,
-      world: connectionWorld(held),
+      world: held.worlds.connection,
     })
 );
 
@@ -256,23 +248,15 @@ export const setGroupWrite = editing<GroupWrite>(
       id,
       members: members ?? [],
       proposals: held.proposals,
-      structures: {
-        data: held.proposed.state.data,
-        layout: held.proposed.state.layout,
-      },
-      world: connectionWorld(held),
+      structures: held.worlds.structure,
+      world: held.worlds.group,
     })
 );
 
 export const setChapterWrite = editing<ChapterWrite>(
   "setChapterWrite",
-  ({ data, proposals, proposed }, { change, id }) =>
-    proposeChapter({
-      change,
-      id,
-      proposals,
-      world: { data, proposed: proposed.state.data },
-    })
+  ({ proposals, worlds }, { change, id }) =>
+    proposeChapter({ change, id, proposals, world: worlds.chapter })
 );
 
 export const dismissWrite = editing<ItemWrite>(

@@ -60,6 +60,15 @@ jobs:
 
       - uses: actions/checkout@v7.0.1
 
+      - name: Check that HEAD has no release tag
+        run: |
+          git fetch --tags --force
+          tags=$(git tag --points-at HEAD --list 'v[0-9]*')
+          if [ -n "$tags" ]; then
+            echo "HEAD is already tagged ${tags//$'\n'/, }. To release it, run gh workflow run release.yml --ref $(printf '%s\n' "$tags" | head -n 1)." >&2
+            exit 1
+          fi
+
       - name: Check that CI passed on this commit
         run: |
           state=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
