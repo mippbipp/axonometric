@@ -44,7 +44,7 @@ const hasGroup = (world: StructureWorld, group: string) =>
 const worldRefusal = (
   world: StructureWorld,
   change: StructureChange,
-  ownAdd: (structure: string) => boolean
+  isOwnAdd: (structure: string) => boolean
 ): Option.Option<string> => {
   if (change.action === "group") {
     return hasGroup(world, change.group)
@@ -59,7 +59,7 @@ const worldRefusal = (
   const { at, structure: made } = change;
 
   if (
-    !ownAdd(made.id) &&
+    !isOwnAdd(made.id) &&
     Arr.some(world.data.structures, ({ id }) => id === made.id)
   ) {
     return Option.some(
@@ -134,7 +134,7 @@ const editedAdd = (
 
 const structureKind = (
   world: StructureWorld,
-  ownAdd: (structure: string) => boolean
+  isOwnAdd: (structure: string) => boolean
 ): ProposalKind<StructureChange> => ({
   edited: editedAdd,
   isAdd: (change) => change.action === "add",
@@ -150,7 +150,7 @@ const structureKind = (
       ? Option.some(
           `No structure in the map has the id "${structureOf(change)}", so there is nothing to ${change.action}.`
         )
-      : worldRefusal(world, change, ownAdd);
+      : worldRefusal(world, change, isOwnAdd);
   },
   sameChange: sameStructureChange,
   sameSubject,

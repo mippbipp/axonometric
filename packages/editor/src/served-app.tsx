@@ -221,6 +221,7 @@ export function ServedApp({ store }: { readonly store: ServedStore }) {
       discard: store.structures.discard,
       isOpenAdd: store.structures.isOpenAdd,
       nameOf: (id) => names.get(id) ?? id,
+      nudge: store.structures.nudge,
       open: proposals.structures ?? [],
       place: store.structures.place,
       problemsOf: (items, options) =>

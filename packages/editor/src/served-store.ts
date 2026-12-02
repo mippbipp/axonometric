@@ -332,6 +332,18 @@ export interface FlowOps {
   readonly refusalOf: (change: FlowChange) => string | undefined;
 }
 
+const nudgedBy = (change: StructureChange, delta: GridPoint): StructureChange =>
+  change.action === "add"
+    ? {
+        ...change,
+        at: {
+          ...change.at,
+          x: change.at.x + delta.x,
+          y: change.at.y + delta.y,
+        },
+      }
+    : change;
+
 /**
  * Proposing changes to structures. Like the review writes, each goes after
  * the layout writes already on their way, is based on the latest file
@@ -343,6 +355,17 @@ export interface StructureOps {
   readonly discard: (id: ChangeId, done: ReviewDone<ChangeId>) => void;
   /** Whether structure `id` is a new structure in an open proposal. */
   readonly isOpenAdd: (id: string) => boolean;
+  /**
+   * Moves a structure the engineer proposed by `delta`, from where its
+   * proposal stands when the write goes out, so presses sent in a row add
+   * up. Returns why it was refused, or `undefined`; `done` runs when the
+   * write ends.
+   */
+  readonly nudge: (
+    id: string,
+    delta: GridPoint,
+    done: ReviewDone<ChangeId>
+  ) => string | undefined;
   /**
    * Puts a structure the engineer proposed, and has not sent yet, at
    * `next`. Returns why it was refused, or `undefined`; `done` runs when the
@@ -1050,16 +1073,18 @@ export const connectServed = ({
 
   const sendStructure = (
     id: ChangeId,
-    change: StructureChange,
+    change: StructureChange | (() => StructureChange),
     done: ReviewDone<ChangeId>
   ) => {
     callReview<ChangeId>(
       {
         url: served.structure,
         encode: (base) =>
-          encodeStructure({ baseFileRevision: base, id, change }).pipe(
-            Effect.orDie
-          ),
+          encodeStructure({
+            baseFileRevision: base,
+            id,
+            change: Predicate.isFunction(change) ? change() : change,
+          }).pipe(Effect.orDie),
         read: readProposalsWith(id),
         endsUndo: false,
       },
@@ -1079,6 +1104,31 @@ export const connectServed = ({
       return Option.isSome(found) && found.value.change.action === "add"
         ? structureRefusal(found.value.id, { ...found.value.change, at: next })
         : undefined;
+    },
+    nudge: (id, delta, done) => {
+      const found = openAddOf(id);
+
+      if (Option.isNone(found) || found.value.change.action !== "add") {
+        return `"${id}" isn't a structure you proposed.`;
+      }
+
+      const proposal = found.value.id;
+      const refusal = structureRefusal(
+        proposal,
+        nudgedBy(found.value.change, delta)
+      );
+
+      if (refusal === undefined) {
+        const latest = () =>
+          Option.match(openAddOf(id), {
+            onNone: () => found.value.change,
+            onSome: ({ change }) => change,
+          });
+
+        sendStructure(proposal, () => nudgedBy(latest(), delta), done);
+      }
+
+      return refusal;
     },
     place: (id, next, done) => {
       const found = openAddOf(id);

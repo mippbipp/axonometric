@@ -39,14 +39,14 @@ export const saveMove = ({
   dropOne,
   editing,
   input,
-  isOpenAdd,
+  nudgeOne,
   placements,
   to,
 }: {
   readonly dropOne?: (id: string, next: Placement) => string | undefined;
   readonly editing: Editing | null;
   readonly input: GroundInput;
-  readonly isOpenAdd?: (id: string) => boolean;
+  readonly nudgeOne?: (id: string, delta: GridPoint) => string | undefined;
   readonly placements: Readonly<Partial<Record<string, Placement>>>;
   readonly to: Readonly<Record<string, GridPoint>>;
 }) => {
@@ -64,16 +64,15 @@ export const saveMove = ({
     return false;
   }
 
-  const placesProposal =
-    ids.length === 1 && dropOne !== undefined && isOpenAdd?.(id) === true;
-
-  if (input === "keyboard" && !placesProposal) {
+  if (input === "keyboard") {
     const delta = { x: at.x - start.x, y: at.y - start.y };
 
     return (
-      editing.arrange((latest) =>
-        nudgeMoves({ delta, ids, placements: latest })
-      ) === undefined
+      (ids.length === 1 && nudgeOne !== undefined
+        ? nudgeOne(id, delta)
+        : editing.arrange((latest) =>
+            nudgeMoves({ delta, ids, placements: latest })
+          )) === undefined
     );
   }
 
