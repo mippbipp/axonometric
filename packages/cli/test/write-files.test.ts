@@ -373,7 +373,7 @@ describe("writing outputs", () => {
       const home = yield* makeHome({});
       const image = path.join(home, "map.png");
       const two = path.join(home, "two.json");
-      const old = new Uint8Array([0x89, 0x50, 0xff, 0x00, 0xc3]);
+      const old = new Uint8Array([137, 80, 255, 0, 195]);
 
       yield* fs.writeFile(image, old);
 

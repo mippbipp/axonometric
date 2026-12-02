@@ -63,7 +63,7 @@ const renameInto = (temporary: string, file: string) =>
   );
 
 const currentContent = (file: string) =>
-  FileSystem.FileSystem.use((fs) => fs.readFileString(file)).pipe(
+  FileSystem.FileSystem.use((fs) => fs.readFile(file)).pipe(
     Effect.asSome,
     Effect.catchReason("PlatformError", "NotFound", () => Effect.succeedNone)
   );
@@ -131,9 +131,9 @@ export const writeAll = Effect.fnUntraced(function* (
 
       const putBackOne = Option.match(old, {
         onNone: () => fs.remove(target.file),
-        onSome: (text) =>
+        onSome: (bytes) =>
           fs
-            .writeFileString(target.temporary, text)
+            .writeFile(target.temporary, bytes)
             .pipe(Effect.andThen(renameInto(target.temporary, target.file))),
       });
 
