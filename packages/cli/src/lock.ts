@@ -226,10 +226,6 @@ export const attempt = Effect.fnUntraced(function* (
 
 const issued: unique symbol = Symbol("MapLock");
 
-/**
- * Proof that the caller holds the map lock. Only `withLock` makes one, and
- * the writes that rely on the lock take it.
- */
 export interface MapLock {
   readonly [issued]: true;
 }
