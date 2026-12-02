@@ -10,11 +10,11 @@ type Step = readonly [open: boolean, letGo: () => void];
 const firstOpen = (steps: ReadonlyArray<Step>) =>
   steps.find(([open]) => open)?.[1];
 
-const tooltipOpen = () =>
-  document.querySelector('[role="tooltip"][data-open]') !== null;
+const openTooltip = () => document.querySelector('[role="tooltip"][data-open]');
 
-const openTooltipOrPage = () =>
-  document.querySelector('[role="tooltip"][data-open]') ?? document.body;
+const tooltipOpen = () => openTooltip() !== null;
+
+const openTooltipOrPage = () => openTooltip() ?? document.body;
 
 export const useEscapeKey = () => {
   const drafting = useHopDraft();
