@@ -95,7 +95,7 @@ Run `axonometric --help` for the full list, or `axonometric <command> --help` fo
 
 ## Platforms
 
-Binaries exist for Linux x64 and arm64 (glibc only), macOS x64 and arm64, and Windows x64.
+Binaries exist for Linux x64 and arm64 (glibc only), macOS x64 and arm64, and Windows x64. Windows on Arm runs the x64 binary under emulation, which needs Windows 11.
 
 The macOS binaries have an ad-hoc signature and aren't notarized. If you download a macOS archive in a browser, macOS quarantines the binary and refuses to open it. Clear that with `xattr -d com.apple.quarantine <path to axonometric>`. The install script downloads with curl, which doesn't set the quarantine. The Windows binary isn't signed, so SmartScreen may warn the first time you run it.
 
