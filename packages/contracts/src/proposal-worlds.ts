@@ -3,13 +3,17 @@ import type { ConnectionWorld } from "./connection-proposals.ts";
 import type { GroupWorld } from "./group-proposals.ts";
 import type { LayoutChange, Proposals } from "./proposals.ts";
 import { proposedMap } from "./proposed-map.ts";
-import type { Mappable } from "./proposed-map.ts";
+import type { Mappable, ProposedMap } from "./proposed-map.ts";
 import type { StructureWorld } from "./structure-proposals.ts";
 
 export interface ProposalWorlds {
+  /** The map the frozen batches make: what an open proposal lands on. */
+  readonly base: Mappable;
   readonly chapter: ChapterWorld;
   readonly connection: ConnectionWorld;
   readonly group: GroupWorld;
+  /** The proposed map. */
+  readonly proposed: ProposedMap<Mappable>;
   readonly structure: StructureWorld;
 }
 
@@ -33,14 +37,17 @@ export const proposalWorlds = ({
     proposals:
       pending === undefined ? proposals : { ...proposals, layout: pending },
     state,
-  }).state;
+  });
 
-  const base = proposedMap({ open: false, proposals, state }).state.data;
+  const { data } = proposed.state;
+  const base = proposedMap({ open: false, proposals, state }).state;
 
   return {
-    chapter: { data: state.data, proposed: proposed.data },
-    connection: { base, data: proposed.data },
-    group: { base, data: proposed.data },
-    structure: { data: proposed.data, layout: proposed.layout },
+    base,
+    chapter: { data: state.data, proposed: data },
+    connection: { base: base.data, data },
+    group: { base: base.data, data },
+    proposed,
+    structure: { data, layout: proposed.state.layout },
   };
 };
