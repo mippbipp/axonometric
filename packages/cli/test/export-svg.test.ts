@@ -105,6 +105,36 @@ describe("export --format svg", () => {
       ),
     120_000
   );
+
+  it.live(
+    "writes zone titles in capitals, since a file has no stylesheet",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const path = yield* Path.Path;
+          const fs = yield* FileSystem.FileSystem;
+          const pipelineMapFiles = yield* pipelineMap;
+          const home = yield* makeHome(pipelineMapFiles);
+          const target = path.join(home, "zones.svg");
+
+          const exported = yield* runCli(home, [
+            "export",
+            mapIn(home, "flake-pipeline").home,
+            "-o",
+            target,
+          ]);
+
+          assert.strictEqual(exported.exitCode, 0, exported.stderr);
+
+          const fromCli = yield* fs.readFileString(target);
+
+          assert.include(fromCli, ">GITHUB ACTIONS</text>");
+          assert.include(fromCli, ">OUTSIDE</text>");
+          assert.notInclude(fromCli, ">GitHub Actions</text>");
+        }).pipe(Effect.provide(NodeServices.layer))
+      ),
+    120_000
+  );
 });
 
 const differingShare = (
