@@ -8,7 +8,7 @@ import {
   String as Str,
 } from "effect";
 
-import { routeHops } from "../src/index.ts";
+import { routeHops, zonesOf } from "../src/index.ts";
 import type {
   Hop,
   HopRoute,
@@ -116,6 +116,65 @@ const blocked = mapOf({ a: at(0, 0), b: at(8, 0), m: at(4, 0) }, [
 ]);
 
 describe("routing", () => {
+  it.effect(
+    "runs along a zone's outline only when nothing else gets through",
+    () =>
+      Effect.sync(() => {
+        const base = mapOf(
+          {
+            a: sized(0, 0, { d: 1, w: 1 }),
+            b: sized(16, 0, { d: 1, w: 1 }),
+            w0: sized(8, -2, { d: 2.5, w: 1.5 }),
+            w1: sized(9, 2.5, { d: 3.5, w: 3 }),
+            w2: sized(9.5, -4, { d: 4.5, w: 2 }),
+          },
+          [hop("a", "b")]
+        );
+
+        const data: MapData = {
+          ...base.data,
+          groups: [
+            ...base.data.groups,
+            { id: "g0", title: "G0" },
+            { id: "g1", title: "G1" },
+            { id: "g2", title: "G2" },
+          ],
+          structures: Arr.map(base.data.structures, (item) =>
+            item.id === "a" || item.id === "b"
+              ? item
+              : { ...item, group: `g${Str.slice(1)(item.id)}` }
+          ),
+        };
+
+        const route = routeOf(routeHops(data, base.layout), "a-b");
+
+        const outlines = Arr.flatMap(
+          zonesOf({ data, layout: base.layout }),
+          ({ box }) => [
+            ...Arr.flatMap(Arr.range(0, box.w * 2 - 1), (index) =>
+              Arr.map([box.y, box.y + box.d], (y) => {
+                const x = box.x + index / 2;
+
+                return `${x},${y}-${x + 0.5},${y}`;
+              })
+            ),
+            ...Arr.flatMap(Arr.range(0, box.d * 2 - 1), (index) =>
+              Arr.map([box.x, box.x + box.w], (x) => {
+                const y = box.y + index / 2;
+
+                return `${x},${y}-${x},${y + 0.5}`;
+              })
+            ),
+          ]
+        );
+
+        assert.deepStrictEqual(
+          Arr.intersection(stepsOf(route.points), outlines),
+          []
+        );
+      })
+  );
+
   it.effect("goes around a footprint in the way", () =>
     Effect.sync(() => {
       const route = routeOf(routeHops(blocked.data, blocked.layout), "a-b");

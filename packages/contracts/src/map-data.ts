@@ -9,6 +9,7 @@ import {
   requiredText,
 } from "./fields.ts";
 import { sourceSegments } from "./sources.ts";
+import { lineBreak } from "./text-schemas.ts";
 
 const optionalText = (fix: string) =>
   Schema.optionalKey(
@@ -25,6 +26,13 @@ const optionalList = <S extends Schema.Constraint>(
 ): Schema.optionalKey<Schema.$Array<S>> =>
   Schema.optionalKey(
     Schema.Array(item).annotate({ message: `expected an array. ${fix}` })
+  );
+
+const mapId = (fix: string) =>
+  requiredText(fix).check(
+    Schema.makeFilter((id: string) => !lineBreak.test(id), {
+      message: `expected an id with no line breaks. ${fix}`,
+    })
   );
 
 const idList = (fix: string) =>
@@ -203,7 +211,7 @@ export const Source = Schema.Struct({
 export type Source = typeof Source.Type;
 
 export const Structure = Schema.Struct({
-  id: requiredText("Give every structure an id."),
+  id: mapId("Give every structure an id."),
   code: requiredText(
     "Give every structure a short code of capital letters, such as G."
   ).check(
@@ -256,7 +264,7 @@ export const Structure = Schema.Struct({
 export type Structure = typeof Structure.Type;
 
 export const Hop = Schema.Struct({
-  id: requiredText("Give every hop an id."),
+  id: mapId("Give every hop an id."),
   from: requiredText("Set from to the id of the structure the hop starts at."),
   to: requiredText("Set to to the id of the structure the hop ends at."),
   label: requiredText("Give every hop a short label."),
@@ -268,7 +276,7 @@ export type Hop = typeof Hop.Type;
 
 /** A named, ordered list of hops. */
 export const Flow = Schema.Struct({
-  id: requiredText("Give every flow an id."),
+  id: mapId("Give every flow an id."),
   name: requiredText("Give every flow a name."),
   hops: idList("List the ids of the hops the flow plays, in order.").check(
     Schema.isMinLength(1, {
@@ -280,7 +288,7 @@ export const Flow = Schema.Struct({
 export type Flow = typeof Flow.Type;
 
 export const Chapter = Schema.Struct({
-  id: requiredText("Give every chapter an id."),
+  id: mapId("Give every chapter an id."),
   title: requiredText("Give every chapter a title."),
   lede: requiredText("Write the chapter's lede as one sentence."),
   story: requiredText("Write the chapter's story in two or three sentences."),
@@ -300,7 +308,7 @@ export type Chapter = typeof Chapter.Type;
 
 /** A named set of structures. Its zone is drawn around them. */
 export const Group = Schema.Struct({
-  id: requiredText("Give every group an id."),
+  id: mapId("Give every group an id."),
   title: requiredText("Give every group a title."),
 }).annotate(objectMessages("A group has only id and title."));
 
