@@ -5,6 +5,7 @@ import {
   definePrimitive,
   live,
   type MoveDraft,
+  type MoveReason,
   type ResizeBox,
   type ResizeDraft,
 } from "@ui-sdk/core";
@@ -269,7 +270,7 @@ const groundDrag = definePrimitive({
       by: GroundPoint,
       details: {
         readonly event?: Event;
-        readonly reason: "drag" | "move-key";
+        readonly reason: Extract<MoveReason, "drag" | "move-key">;
       }
     ) => {
       const { boxes } = store.get();
