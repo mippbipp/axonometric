@@ -2,7 +2,14 @@ import { pathToFileURL } from "node:url";
 
 import { editStorage } from "@axonometric/contracts";
 import { assert } from "@effect/vitest";
-import { Array as Arr, Effect, Record, Schema, String as Str } from "effect";
+import {
+  Array as Arr,
+  Effect,
+  Record,
+  Schedule,
+  Schema,
+  String as Str,
+} from "effect";
 import { chromium } from "playwright";
 import type { Browser, Page } from "playwright";
 
@@ -30,6 +37,19 @@ export const openContext = Effect.acquireRelease(
   }),
   (context) => Effect.promise(() => context.close())
 );
+
+// Windows runners now and then refuse a socket with WSAENOBUFS while the
+// test process holds a few hundred connections (#308).
+const noBufferSpace = /net::ERR_NO_BUFFER_SPACE/u;
+
+export const goTo = (page: Pick<Page, "goto">, url: string) =>
+  Effect.tryPromise({ catch: String, try: () => page.goto(url) }).pipe(
+    Effect.retry({
+      schedule: Schedule.spaced("1 second"),
+      times: 2,
+      while: (message) => noBufferSpace.test(message),
+    })
+  );
 
 export const openUrl = Effect.fnUntraced(function* (
   url: string,
@@ -73,7 +93,7 @@ export const openUrl = Effect.fnUntraced(function* (
     errors.push(error.message);
   });
 
-  yield* Effect.promise(() => page.goto(url));
+  yield* goTo(page, url).pipe(Effect.orDie);
 
   yield* Effect.promise(() =>
     page.locator("[data-structure]").first().waitFor({ state: "attached" })
