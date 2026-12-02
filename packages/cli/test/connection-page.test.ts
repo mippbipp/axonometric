@@ -894,7 +894,7 @@ describe("the keyboard path to drawing a hop", () => {
   );
 
   it.live(
-    "cancels with one Escape while the structure's tooltip is open, and closes the tooltip",
+    "cancels with one Escape while the structure's tooltip is open, and a second Escape closes the tooltip",
     () =>
       Effect.gen(function* () {
         const { home, page } = yield* served;
@@ -914,6 +914,8 @@ describe("the keyboard path to drawing a hop", () => {
         );
         yield* Effect.promise(() => page.keyboard.press("Escape"));
         yield* waitGone(page, "[data-draw-hop]");
+        yield* waitFor(page, '[role="tooltip"][data-open]');
+        yield* Effect.promise(() => page.keyboard.press("Escape"));
         yield* waitGone(page, '[role="tooltip"][data-open]');
 
         assert.deepStrictEqual((yield* proposalsOrEmpty(home)).hops ?? [], []);

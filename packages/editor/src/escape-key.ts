@@ -13,6 +13,9 @@ const firstOpen = (steps: ReadonlyArray<Step>) =>
 const tooltipOpen = () =>
   document.querySelector('[role="tooltip"][data-open]') !== null;
 
+const openTooltipOrPage = () =>
+  document.querySelector('[role="tooltip"][data-open]') ?? document.body;
+
 export const useEscapeKey = () => {
   const drafting = useHopDraft();
   const preview = useChangePreview();
@@ -56,7 +59,7 @@ export const useEscapeKey = () => {
         firstStep()?.();
       }
     },
-    { allowInInput: true, when: () => drawing }
+    { allowInInput: true, layer: openTooltipOrPage, when: () => drawing }
   );
   usePageKey("escape", () => firstStep()?.(), {
     when: () => !drawing && firstStep() !== undefined,
