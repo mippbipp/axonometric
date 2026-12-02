@@ -99,7 +99,7 @@ const verdict = Effect.fn("verdict")(function* ({
     });
   }
 
-  yield* withLock(paths, "verdict");
+  const lock = yield* withLock(paths, "verdict");
 
   const loaded = yield* loadProposals(paths);
 
@@ -125,7 +125,7 @@ const verdict = Effect.fn("verdict")(function* ({
     });
   }
 
-  yield* writeAll([
+  yield* writeAll(lock, [
     {
       content: yield* encodeProposals(recorded.success),
       file: paths.proposalsFile,

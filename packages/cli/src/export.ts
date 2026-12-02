@@ -225,7 +225,7 @@ const exportMap = Effect.fn("export")(function* (request: ExportRequest) {
   const paths = yield* homePaths(request.home);
   const { output } = paths;
 
-  yield* withLock(paths, "export");
+  const lock = yield* withLock(paths, "export");
 
   const { data, layout, sourceLinks, sourcesSkipped, warnings } =
     yield* loadMap({
@@ -285,7 +285,7 @@ const exportMap = Effect.fn("export")(function* (request: ExportRequest) {
 
   yield* fs.makeDirectory(path.dirname(target), { recursive: true });
 
-  yield* writeAll([{ content, file: target }]);
+  yield* writeAll(lock, [{ content, file: target }]);
 
   return yield* Console.log(`Wrote ${target}.`);
 }, Effect.scoped);
