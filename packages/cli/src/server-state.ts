@@ -5,6 +5,7 @@ import { dual } from "effect/Function";
 
 import type { HomePaths } from "./home-paths.ts";
 import { processIsAlive, stateFolder } from "./lock.ts";
+import type { MapLock } from "./lock.ts";
 import { cliRelease } from "./release.ts";
 import { writeAll } from "./write-files.ts";
 
@@ -94,6 +95,7 @@ export const sameReleaseServer = Effect.fnUntraced(function* (
 });
 
 export const recordServer = Effect.fnUntraced(function* (
+  lock: MapLock,
   paths: HomePaths,
   state: ServerState
 ) {
@@ -104,7 +106,7 @@ export const recordServer = Effect.fnUntraced(function* (
 
   const content = yield* encodeState(state);
 
-  yield* Effect.acquireRelease(writeAll([{ content, file }]), () =>
+  yield* Effect.acquireRelease(writeAll(lock, [{ content, file }]), () =>
     readText(file).pipe(
       Effect.flatMap((current) =>
         Option.contains(current, content) ? fs.remove(file) : Effect.void

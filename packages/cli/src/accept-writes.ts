@@ -29,6 +29,7 @@ import {
 import { siteOutputs } from "./build.ts";
 import { encodeRevision, loadHistory, nextRevision } from "./history.ts";
 import type { HomePaths } from "./home-paths.ts";
+import { withLock } from "./lock.ts";
 import { encodeLayout, encodeProposals, loadMap } from "./map-files.ts";
 import { loadForWrite } from "./pending-writes.ts";
 import { writeAll } from "./write-files.ts";
@@ -45,8 +46,10 @@ export const acceptPendingLayout = Effect.fn("acceptPendingLayout")(function* (
   write: AcceptWrite,
   written: (held: AcceptedState) => Effect.Effect<void>
 ) {
+  const lock = yield* withLock(paths, "serve");
+
   const map = yield* loadForWrite(
-    paths,
+    lock,
     write.baseFileRevision,
     loadMap({
       arrange: (data, saved) => placeStructures(data, saved).layout,
@@ -146,7 +149,7 @@ export const acceptPendingLayout = Effect.fn("acceptPendingLayout")(function* (
 
   const site = yield* siteOutputs(state, paths);
 
-  yield* writeAll([
+  yield* writeAll(lock, [
     {
       content: yield* encodeRevision(revision),
       exclusive: true,

@@ -56,7 +56,7 @@ export const rebuild = Effect.fnUntraced(function* (
   paths: HomePaths,
   command: string
 ) {
-  yield* withLock(paths, command);
+  const lock = yield* withLock(paths, command);
 
   const {
     data,
@@ -105,7 +105,7 @@ export const rebuild = Effect.fnUntraced(function* (
     ? [{ content: yield* encodeLayout(next), file: paths.layoutFile }]
     : [];
 
-  yield* writeAll([...layoutOutput, ...outputs]);
+  yield* writeAll(lock, [...layoutOutput, ...outputs]);
 
   return {
     placed,

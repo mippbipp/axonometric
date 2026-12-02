@@ -43,6 +43,7 @@ import type {
 import { Array as Arr, DateTime, Effect, Path, Result } from "effect";
 
 import type { HomePaths } from "./home-paths.ts";
+import { withLock } from "./lock.ts";
 import { encodeProposals } from "./map-files.ts";
 import { loadForWrite } from "./pending-writes.ts";
 import { loadReviewMap, structureNames } from "./review-shared.ts";
@@ -70,8 +71,10 @@ const writeProposals = Effect.fnUntraced(
     readonly paths: HomePaths;
     readonly written: (proposals: Proposals) => Effect.Effect<void>;
   }) {
+    const lock = yield* withLock(paths, "serve");
+
     const map = yield* loadForWrite(
-      paths,
+      lock,
       baseFileRevision,
       loadReviewMap(paths, "serve").pipe(
         Effect.catchTag("MapInvalid", ({ problems }) =>
@@ -106,7 +109,7 @@ const writeProposals = Effect.fnUntraced(
 
     const { answer, proposals } = changed.success;
 
-    yield* writeAll([
+    yield* writeAll(lock, [
       {
         content: yield* encodeProposals(proposals),
         file: paths.proposalsFile,

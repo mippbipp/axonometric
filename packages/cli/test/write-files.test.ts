@@ -12,8 +12,16 @@ import {
 } from "effect";
 import { CliError } from "effect/cli";
 
+import { withLock } from "../src/lock.ts";
 import { PutBackFailed, writeAll } from "../src/write-files.ts";
-import { makeHome } from "./harness.ts";
+import type { Output } from "../src/write-files.ts";
+import { homeAt, makeHome } from "./harness.ts";
+
+const writeLocked = (outputs: ReadonlyArray<Output>) =>
+  makeHome({}).pipe(
+    Effect.flatMap((lockHome) => withLock(homeAt(lockHome), "test")),
+    Effect.flatMap((lock) => writeAll(lock, outputs))
+  );
 
 describe("writing outputs", () => {
   it.live.skipIf(process.platform !== "win32")(
@@ -36,7 +44,7 @@ describe("writing outputs", () => {
           Effect.forkScoped
         );
 
-        yield* writeAll([{ content: "new", file }]);
+        yield* writeLocked([{ content: "new", file }]);
 
         const fileText = yield* fs.readFileString(file);
         assert.strictEqual(fileText, "new");
@@ -67,7 +75,7 @@ describe("writing outputs", () => {
             to === three ? Effect.fail(refused) : fs.rename(from, to),
         };
 
-        const exit = yield* writeAll([
+        const exit = yield* writeLocked([
           { content: "new one", file: one },
           { content: "new two", file: two },
           { content: "new three", file: three },
@@ -106,7 +114,7 @@ describe("writing outputs", () => {
           to === two ? Effect.fail(refused) : fs.rename(from, to),
       };
 
-      const failure = yield* writeAll([
+      const failure = yield* writeLocked([
         { content: "new one", file: one },
         { content: "new two", file: two },
       ]).pipe(
@@ -141,7 +149,7 @@ describe("writing outputs", () => {
             to === three ? Effect.fail(refused) : fs.rename(from, to),
         };
 
-        const failure = yield* writeAll([
+        const failure = yield* writeLocked([
           { content: "new one", file: one },
           { content: "new two", file: two },
           { content: "new three", file: three },
@@ -182,7 +190,7 @@ describe("writing outputs", () => {
               : fs.rename(from, to),
         };
 
-        const fiber = yield* writeAll([
+        const fiber = yield* writeLocked([
           { content: "new one", file: one },
           { content: "new two", file: two },
         ]).pipe(
@@ -236,7 +244,7 @@ describe("writing outputs", () => {
           },
         };
 
-        const fiber = yield* writeAll([
+        const fiber = yield* writeLocked([
           { content: "new one", file: one },
           { content: "new two", file: two },
         ]).pipe(
@@ -270,7 +278,7 @@ describe("writing outputs", () => {
           to === two ? Effect.die("rename broke") : fs.rename(from, to),
       };
 
-      const exit = yield* writeAll([
+      const exit = yield* writeLocked([
         { content: "new one", file: one },
         { content: "new two", file: two },
       ]).pipe(Effect.provideService(FileSystem.FileSystem, dying), Effect.exit);
@@ -309,7 +317,7 @@ describe("writing outputs", () => {
           },
         };
 
-        const failure = yield* writeAll([
+        const failure = yield* writeLocked([
           { content: "new one", file: one },
         ]).pipe(
           Effect.provideService(FileSystem.FileSystem, replacingThenFailing),
@@ -346,7 +354,7 @@ describe("writing outputs", () => {
               : fs.rename(from, to),
         };
 
-        const fiber = yield* writeAll([
+        const fiber = yield* writeLocked([
           { content: "new one", file: one },
           { content: "new two", file: two },
         ]).pipe(
@@ -387,7 +395,7 @@ describe("writing outputs", () => {
           to === two ? Effect.fail(refused) : fs.rename(from, to),
       };
 
-      const exit = yield* writeAll([
+      const exit = yield* writeLocked([
         { content: new Uint8Array([1, 2, 3]), file: image },
         { content: "new two", file: two },
       ]).pipe(
@@ -409,7 +417,7 @@ describe("writing outputs", () => {
       const a = path.join(home, "a.json");
       const b = path.join(home, "b.json");
 
-      const exit = yield* writeAll([
+      const exit = yield* writeLocked([
         { content: "new a", file: a },
         { content: "new b", exclusive: true, file: b },
       ]).pipe(Effect.exit);
