@@ -97,6 +97,10 @@
   stroke: var(--multi);
 }
 
+[data-zone-title] {
+  text-transform: uppercase;
+}
+
 :root {
   --faded-structure: 0.5;
 }
