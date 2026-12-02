@@ -1,4 +1,4 @@
-import { palette } from "@axonometric/contracts";
+import { fadedOpacity, palette } from "@axonometric/contracts";
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
 import {
@@ -48,6 +48,23 @@ describe("map colours", () => {
             `${name}, dark`
           );
         }
+      }),
+    10_000
+  );
+
+  it.effect(
+    "has the faded structure opacity of the contracts",
+    () =>
+      Effect.gen(function* () {
+        const css = yield* stylesheet;
+
+        assert.strictEqual(
+          Number(
+            /--faded-structure:\s*(?<opacity>[\d.]+);/u.exec(css)?.groups
+              ?.opacity
+          ),
+          fadedOpacity.structure
+        );
       }),
     10_000
   );
