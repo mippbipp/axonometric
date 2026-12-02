@@ -366,6 +366,41 @@ describe("writing outputs", () => {
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
   );
 
+  it.live("puts back a binary file byte for byte", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* makeHome({});
+      const image = path.join(home, "map.png");
+      const two = path.join(home, "two.json");
+      const old = new Uint8Array([0x89, 0x50, 0xff, 0x00, 0xc3]);
+
+      yield* fs.writeFile(image, old);
+
+      const refused = yield* fs
+        .rename(path.join(home, "missing"), path.join(home, "nowhere", "x"))
+        .pipe(Effect.flip);
+
+      const failing: FileSystem.FileSystem = {
+        ...fs,
+        rename: (from, to) =>
+          to === two ? Effect.fail(refused) : fs.rename(from, to),
+      };
+
+      const exit = yield* writeAll([
+        { content: new Uint8Array([1, 2, 3]), file: image },
+        { content: "new two", file: two },
+      ]).pipe(
+        Effect.provideService(FileSystem.FileSystem, failing),
+        Effect.exit
+      );
+
+      assert.isTrue(Exit.isFailure(exit));
+      const restored = yield* fs.readFile(image);
+      assert.deepStrictEqual([...restored], [...old]);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
+  );
+
   it.live("refuses an exclusive output that exists, and changes nothing", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
