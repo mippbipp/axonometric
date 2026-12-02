@@ -106,15 +106,16 @@ jobs:
               t=$(( $(date +%s) - start ))
               if [ "$RUNNER_OS" = "Windows" ]; then
                 pwsh -NoProfile -Command '$c = Get-NetTCPConnection; $s = ($c | Group-Object State | ForEach-Object { "$($_.Name)=$($_.Count)" }) -join " "; $p = ($c | Group-Object OwningProcess | Sort-Object Count -Descending | Select-Object -First 3 | ForEach-Object { "$((Get-Process -Id $_.Name -ErrorAction SilentlyContinue).ProcessName)/$($_.Name)=$($_.Count)" }) -join " "; "total=$($c.Count) $s top: $p"' \
-                  | sed "s/^/SAMPLE t=${t}s /" | tee -a "$RUNNER_TEMP/samples.txt"
+                  | sed "s/^/SAMPLE t=${t}s /" >>"$RUNNER_TEMP/samples.txt"
               else
                 netstat -ant 2>/dev/null | awk -v t="$t" 'NR > 2 { states[$6]++; total++ } END { line = "SAMPLE t=" t "s total=" total; for (s in states) line = line " " s "=" states[s]; print line }' \
-                  | tee -a "$RUNNER_TEMP/samples.txt"
+                  >>"$RUNNER_TEMP/samples.txt"
               fi
               sleep 10
             done
-          ) &
+          ) >/dev/null 2>&1 &
           sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true' EXIT
           failed=0
           for round in $(seq 1 "$ROUNDS"); do
             echo "::group::round $round"
