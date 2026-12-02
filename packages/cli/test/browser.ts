@@ -38,18 +38,34 @@ export const openContext = Effect.acquireRelease(
   (context) => Effect.promise(() => context.close())
 );
 
-// Windows runners now and then refuse a socket with WSAENOBUFS while the
-// test process holds a few hundred connections (#308).
+export class GotoFailed extends Schema.TaggedError<
+  GotoFailed,
+  { readonly brand: unique symbol }
+>()("GotoFailed", { message: Schema.String }) {}
+
+// Windows CI runners now and then fail page.goto with WSAENOBUFS. The
+// cause is not known yet (#308).
 const noBufferSpace = /net::ERR_NO_BUFFER_SPACE/u;
 
-export const goTo = (page: Pick<Page, "goto">, url: string) =>
-  Effect.tryPromise({ catch: String, try: () => page.goto(url) }).pipe(
+const gotoRetries = 2;
+
+const gotoRetryGap = "1 second";
+
+export const goTo = Effect.fnUntraced(function* (
+  page: Pick<Page, "goto">,
+  url: string
+) {
+  return yield* Effect.tryPromise({
+    catch: (cause) => GotoFailed.make({ message: String(cause) }),
+    try: () => page.goto(url),
+  }).pipe(
     Effect.retry({
-      schedule: Schedule.spaced("1 second"),
-      times: 2,
-      while: (message) => noBufferSpace.test(message),
+      schedule: Schedule.spaced(gotoRetryGap),
+      times: gotoRetries,
+      while: ({ message }) => noBufferSpace.test(message),
     })
   );
+});
 
 export const openUrl = Effect.fnUntraced(function* (
   url: string,
