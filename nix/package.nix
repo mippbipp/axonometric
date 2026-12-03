@@ -22,6 +22,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       ../bun.lock
       ../bunfig.toml
       ../packages
+      ../patches
     ];
   };
 
@@ -70,7 +71,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     outputHashMode = "recursive";
     outputHashAlgo = "sha256";
-    outputHash = "sha256-7+Pn3pzTHcS9xW2WoPn1cqXXQ80L6TQscBCiy0RN+gs=";
+    outputHash = "sha256-zTZrcUCfoLsrvbLglLnMXZZ7jrKjDivJVrDnrnT5PDI=";
   };
 
   nativeBuildInputs = [

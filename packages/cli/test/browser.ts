@@ -2,18 +2,16 @@ import { pathToFileURL } from "node:url";
 
 import { editStorage } from "@axonometric/contracts";
 import { assert } from "@effect/vitest";
-import {
-  Array as Arr,
-  Effect,
-  Record,
-  Schedule,
-  Schema,
-  String as Str,
-} from "effect";
+import { Array as Arr, Effect, Record, Schema, String as Str } from "effect";
 import { chromium } from "playwright";
 import type { Browser, Page } from "playwright";
 
 let browser: Promise<Browser> | undefined;
+
+const launch = () =>
+  chromium.launch({
+    args: ["--enable-features=WebMCP"],
+  });
 
 export const closeBrowser = () => {
   const launched = browser;
@@ -23,13 +21,25 @@ export const closeBrowser = () => {
   return launched?.then((open) => open.close());
 };
 
+export const browserCommandLine = Effect.gen(function* () {
+  browser ??= launch();
+
+  const launched = yield* Effect.promise(() => browser ?? launch());
+  const session = yield* Effect.promise(() => launched.newBrowserCDPSession());
+  const { commandLine } = yield* Effect.promise(() =>
+    session.send("SystemInfo.getInfo")
+  );
+
+  yield* Effect.promise(() => session.detach());
+
+  return commandLine;
+});
+
 export const openContext = Effect.acquireRelease(
   Effect.promise(() => {
     // WebMCP puts document.modelContext on the page, and its executeTool
     // runs a registered tool as an agent would.
-    browser ??= chromium.launch({
-      args: ["--enable-features=WebMCP"],
-    });
+    browser ??= launch();
 
     return browser.then((launched) =>
       launched.newContext({ viewport: { height: 640, width: 1024 } })
@@ -37,43 +47,6 @@ export const openContext = Effect.acquireRelease(
   }),
   (context) => Effect.promise(() => context.close())
 );
-
-export class GotoFailed extends Schema.TaggedError<
-  GotoFailed,
-  { readonly brand: unique symbol }
->()("GotoFailed", { message: Schema.String }) {}
-
-// Windows CI runners now and then fail page.goto with WSAENOBUFS. The
-// cause is not known yet (#308).
-const noBufferSpace = "page.goto: net::ERR_NO_BUFFER_SPACE ";
-
-const gotoRetries = 2;
-
-const gotoRetryGap = "1 second";
-
-export const goTo = Effect.fnUntraced(function* (
-  page: Pick<Page, "goto">,
-  url: string,
-  beforeEachTry: () => void = () => {}
-) {
-  return yield* Effect.tryPromise({
-    catch: (cause) =>
-      GotoFailed.make({
-        message: cause instanceof Error ? cause.message : String(cause),
-      }),
-    try: () => {
-      beforeEachTry();
-
-      return page.goto(url);
-    },
-  }).pipe(
-    Effect.retry({
-      schedule: Schedule.spaced(gotoRetryGap),
-      times: gotoRetries,
-      while: ({ message }) => Str.startsWith(noBufferSpace)(message),
-    })
-  );
-});
 
 export const openUrl = Effect.fnUntraced(function* (
   url: string,
@@ -117,10 +90,7 @@ export const openUrl = Effect.fnUntraced(function* (
     errors.push(error.message);
   });
 
-  yield* goTo(page, url, () => {
-    requests.splice(0);
-    errors.splice(0);
-  }).pipe(Effect.orDie);
+  yield* Effect.promise(() => page.goto(url));
 
   yield* Effect.promise(() =>
     page.locator("[data-structure]").first().waitFor({ state: "attached" })

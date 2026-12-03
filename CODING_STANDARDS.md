@@ -37,7 +37,7 @@ The tests in `packages/cli/test` that open the page run on busy CI runners on th
 - Hold a time limit to CPU time, as `mainThreadCpu` in `add-structure-big-map.test.ts` does. A busy runner stretches wall time, and in #277 a task with about 30 ms of work took 215 ms.
 - To test what a page does when its server changes, stop `serve` and start a stand-in server on the same port in a child process, as `streamAs` in `live-reload.test.ts` does. The browser reopens a dropped events stream by itself, so a route that replaces only the first response misses the reconnect.
 - Before you call a flaky test fixed, run it with the stress workflow, as "Stress-testing a test" in `CONTRIBUTING.md` describes.
-- Open a page with `openUrl` or `goTo` in `test/browser.ts`, not `page.goto`. On `windows-latest`, `page.goto` now and then fails with `net::ERR_NO_BUFFER_SPACE`, and `goTo` retries up to twice on that error only. The stress workflow never reproduced it, so we don't know the cause yet (#308).
+- On `windows-latest`, Chromium's `TcpPortRandomizationWin` feature fails a loopback connect now and then with `net::ERR_NO_BUFFER_SPACE`, at any connection count (crbug.com/572515601). A patch to `playwright-core` adds it to Playwright's own `--disable-features` list, as Playwright 1.65 does upstream. Don't pass a `--disable-features` switch to `chromium.launch`: Chromium keeps only the last one, so it would drop Playwright's list (#308).
 
 ## Using ui-sdk
 
