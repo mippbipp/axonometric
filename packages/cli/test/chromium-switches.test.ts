@@ -1,13 +1,15 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array as Arr, Effect, String as Str } from "effect";
+import { Array as Arr, Effect, Option, String as Str } from "effect";
 
 import { browserCommandLine } from "./browser.ts";
 
 const featuresIn = (commandLine: string, switchName: string) =>
-  Arr.flatMap(Str.split(" ")(commandLine), (part) =>
-    Str.startsWith(switchName)(part)
-      ? Str.split(",")(Str.slice(switchName.length)(part))
-      : []
+  Option.match(
+    Arr.findLast(Str.split(" ")(commandLine), Str.startsWith(switchName)),
+    {
+      onNone: () => [],
+      onSome: (last) => Str.split(",")(Str.slice(switchName.length)(last)),
+    }
   );
 
 describe("the page tests' Chromium", () => {
