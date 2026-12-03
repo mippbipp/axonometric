@@ -8,10 +8,15 @@ import type { Browser, Page } from "playwright";
 
 let browser: Promise<Browser> | undefined;
 
-const launch = () =>
-  chromium.launch({
-    args: ["--enable-features=WebMCP"],
-  });
+// WebMCP puts document.modelContext on the page, and its executeTool runs a
+// registered tool as an agent would. Chromium keeps only the last
+// --enable-features and --disable-features switch, so this one replaces
+// Playwright's own --enable-features list.
+const sharedBrowser = () => {
+  browser ??= chromium.launch({ args: ["--enable-features=WebMCP"] });
+
+  return browser;
+};
 
 export const closeBrowser = () => {
   const launched = browser;
@@ -22,29 +27,24 @@ export const closeBrowser = () => {
 };
 
 export const browserCommandLine = Effect.gen(function* () {
-  browser ??= launch();
-
-  const launched = yield* Effect.promise(() => browser ?? launch());
-  const session = yield* Effect.promise(() => launched.newBrowserCDPSession());
+  const launched = yield* Effect.promise(sharedBrowser);
+  const session = yield* Effect.acquireRelease(
+    Effect.promise(() => launched.newBrowserCDPSession()),
+    (opened) => Effect.promise(() => opened.detach())
+  );
   const { commandLine } = yield* Effect.promise(() =>
     session.send("SystemInfo.getInfo")
   );
 
-  yield* Effect.promise(() => session.detach());
-
   return commandLine;
-});
+}).pipe(Effect.scoped);
 
 export const openContext = Effect.acquireRelease(
-  Effect.promise(() => {
-    // WebMCP puts document.modelContext on the page, and its executeTool
-    // runs a registered tool as an agent would.
-    browser ??= launch();
-
-    return browser.then((launched) =>
+  Effect.promise(() =>
+    sharedBrowser().then((launched) =>
       launched.newContext({ viewport: { height: 640, width: 1024 } })
-    );
-  }),
+    )
+  ),
   (context) => Effect.promise(() => context.close())
 );
 
