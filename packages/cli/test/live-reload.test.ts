@@ -22,7 +22,6 @@ import {
   boxesOf,
   click,
   count,
-  goTo,
   openContext,
   textOf,
   waitFor,
@@ -86,15 +85,15 @@ const watchedPage = Effect.gen(function* () {
     loads.push(page.url());
   });
 
-  const open = Effect.fnUntraced(function* (url: string, loadCount: number) {
-    const loaded = page.waitForEvent("load", {
-      predicate: () => loads.length === loadCount,
-      ...waitTimeout,
-    });
+  const open = (url: string, loadCount: number) =>
+    Effect.promise(() => {
+      const loaded = page.waitForEvent("load", {
+        predicate: () => loads.length === loadCount,
+        ...waitTimeout,
+      });
 
-    yield* goTo(page, url).pipe(Effect.orDie);
-    yield* Effect.promise(() => loaded);
-  });
+      return page.goto(url).then(() => loaded);
+    });
 
   return { loads, open, page };
 });
