@@ -294,6 +294,56 @@ describe("layout", () => {
     })
   );
 
+  it.effect(
+    "refuses a move that leaves a route override off its structure's edge, and writes nothing",
+    () =>
+      Effect.gen(function* () {
+        const saved = yield* layoutWith([
+          "--hop",
+          "h-update",
+          "--route",
+          "2,5 3,5 3,1 4,1",
+        ]);
+
+        const routed = saved.result.files[layoutFile] ?? "";
+
+        const { result } = yield* layoutWith(["gate", "--x", "8"], {
+          [layoutFile]: routed,
+        });
+
+        assert.strictEqual(result.exitCode, 1);
+        assert.include(
+          result.stderr,
+          'This would leave the route of hop "h-update" ending off the edge of "gate"'
+        );
+        assert.include(result.stderr, "layout wrote nothing.");
+        assert.strictEqual(result.files[layoutFile], routed);
+      })
+  );
+
+  it.effect(
+    "moves a structure whose route override still ends on its edge",
+    () =>
+      Effect.gen(function* () {
+        const saved = yield* layoutWith([
+          "--hop",
+          "h-update",
+          "--route",
+          "2,5 3,5 3,1 4,1",
+        ]);
+
+        const { result } = yield* layoutWith(["gate", "--y", "0.5"], {
+          [layoutFile]: saved.result.files[layoutFile] ?? "",
+        });
+
+        const layout = yield* savedLayout(result.files);
+
+        assert.strictEqual(result.exitCode, 0, result.stderr);
+        assert.strictEqual(layout.structures.gate?.y, 0.5);
+        assert.strictEqual(layout.routes?.["h-update"]?.length, 4);
+      })
+  );
+
   it.effect("says so when --route auto has nothing to clear", () =>
     Effect.gen(function* () {
       const before = yield* minimalMap;
