@@ -13,6 +13,7 @@ import {
 import type { Page, Route } from "playwright";
 
 import {
+  assertAttribute,
   assertCount,
   centreOf,
   click,
@@ -409,6 +410,34 @@ const proposedOnPlan = Effect.gen(function* () {
 });
 
 describe("moving a structure the engineer proposed", () => {
+  it.live(
+    "shows no refusal while it is dragged to a free spot",
+    () =>
+      Effect.gen(function* () {
+        const { id, page } = yield* proposedOnPlan;
+        const unit = yield* unitOnScreen(page, "plan");
+        const from = yield* centreOf(page, `[data-structure="${id}"]`);
+
+        yield* Effect.promise(() => page.mouse.move(from.x, from.y));
+        yield* Effect.promise(() => page.mouse.down());
+        yield* Effect.promise(() =>
+          page.mouse.move(from.x + unit * 2, from.y, { steps: 12 })
+        );
+
+        yield* waitFor(page, `[data-layout-editor][data-dragging="${id}"]`);
+        yield* waitFor(page, "[data-drag-outline]");
+        yield* assertAttribute(
+          page,
+          { name: "data-refused", selector: "[data-drag-outline]" },
+          "false"
+        );
+        yield* assertCount(page, "[data-drag-refusal]", 0);
+
+        yield* Effect.promise(() => page.mouse.up());
+      }),
+    90_000
+  );
+
   it.live(
     "by dragging it re-places the proposal",
     () =>
