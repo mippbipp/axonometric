@@ -17,6 +17,7 @@ import {
   waitFor,
   waitForMapInert,
   waitGone,
+  waitTimeout,
 } from "./browser.ts";
 import {
   openReviewMap,
@@ -676,9 +677,9 @@ describe("a layout change frozen in a batch", () => {
 
         yield* Effect.promise(() =>
           page.waitForFunction(
-            `${centreY} - ${frozenAt.y} > ${unit * 1.5}`,
+            `Math.abs(${centreY} - ${frozenAt.y} - ${unit * 2}) < ${unit / 4}`,
             undefined,
-            { timeout: 5000 }
+            waitTimeout
           )
         );
       }),

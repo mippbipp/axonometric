@@ -25,11 +25,11 @@ export interface HistoryViewState {
 }
 
 export const useHistoryView = ({
-  shown,
+  proposed,
   store,
   view,
 }: {
-  readonly shown: MapState;
+  readonly proposed: MapState;
   readonly store: ServedStore;
   readonly view: ServedView;
 }): HistoryViewState => {
@@ -67,7 +67,7 @@ export const useHistoryView = ({
 
   const drawn = useMemo((): MapState => {
     if (past === null || diff === null) {
-      return shown;
+      return proposed;
     }
 
     const base = { ...state, data: past.data, layout: past.layout };
@@ -83,7 +83,7 @@ export const useHistoryView = ({
     });
 
     return { ...base, data, layout };
-  }, [past, diff, comparing, shown, state]);
+  }, [past, diff, comparing, proposed, state]);
 
   const panel = useMemo(
     (): HistoryPanel => ({
