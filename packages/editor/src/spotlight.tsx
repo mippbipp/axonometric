@@ -33,8 +33,10 @@ export function SpotlightProvider({
 }) {
   const { flowChoice, state, stop } = useWalkthrough();
   const hoveredStructure = use(HoveredIdContext);
-  const pinnedStructure = use(SelectionContext)?.selected ?? null;
-  const pinnedHop = use(PlaybackContext)?.selected?.hop.id;
+  const selection = use(SelectionContext);
+  const pinnedStructure = selection?.selected ?? null;
+  const pinnedHop =
+    use(PlaybackContext)?.selected?.hop.id ?? selection?.selectedHop ?? null;
   const [hoveredHop, setHoveredHop] = useState<string | null>(null);
   const drafting = useHopDraft();
 
