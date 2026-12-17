@@ -152,7 +152,7 @@ export function ServedApp({ store }: { readonly store: ServedStore }) {
     [view.state, accepted, frozen, pending]
   );
 
-  const history = useHistoryView({ shown: proposed.state, store, view });
+  const history = useHistoryView({ proposed: proposed.state, store, view });
 
   const [editOn, setEditOn] = useStoredEdit();
 
@@ -218,10 +218,7 @@ export function ServedApp({ store }: { readonly store: ServedStore }) {
       place: store.structures.place,
       problemsOf: (items, options) =>
         proposalProblems({
-          before: {
-            data: proposed.state.data,
-            layout: proposed.state.layout,
-          },
+          before: proposed.state,
           items,
           moved: options?.moved,
           scope: options?.scope,
@@ -265,10 +262,7 @@ export function ServedApp({ store }: { readonly store: ServedStore }) {
       discard: store.review.discardProposal,
       problemsOfHop: (change) =>
         hopCandidateProblems({
-          before: {
-            data: proposed.state.data,
-            layout: proposed.state.layout,
-          },
+          before: proposed.state,
           change,
         }),
       proposed,
