@@ -28,6 +28,7 @@ import {
   choose,
   unitOnScreen,
   waitForAddForm,
+  waitGone,
 } from "./browser.ts";
 import { crosses, drawingReport, nameTagClashes } from "./drawing-report.ts";
 import type { Drawn, DrawingReport } from "./drawing-report.ts";
@@ -404,6 +405,10 @@ const proposedOnPlan = Effect.gen(function* () {
   ).pipe(Effect.orDie);
 
   yield* waitFor(opened.page, `[data-structure="${id}"][data-pending="true"]`);
+  // Closing the form refits the camera once the scene worker answers, which
+  // can land after a test reads where the structure is. Fit it now instead.
+  yield* waitGone(opened.page, "[data-add-structure]");
+  yield* press(opened.page, "0");
 
   return { ...opened, id };
 });
