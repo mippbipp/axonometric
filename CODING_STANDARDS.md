@@ -37,7 +37,7 @@ The tests in `packages/cli/test` that open the page run on busy CI runners on th
 - Hold a time limit to CPU time, as `mainThreadCpu` in `add-structure-big-map.test.ts` does. A busy runner stretches wall time, and in #277 a task with about 30 ms of work took 215 ms.
 - To test what a page does when its server changes, stop `serve` and start a stand-in server on the same port in a child process, as `streamAs` in `live-reload.test.ts` does. The browser reopens a dropped events stream by itself, so a route that replaces only the first response misses the reconnect.
 - Before you call a flaky test fixed, run it with the stress workflow, as "Stress-testing a test" in `CONTRIBUTING.md` describes.
-- Don't pass `--disable-features` to `chromium.launch`. Chromium keeps only the last `--disable-features` switch, so yours would replace Playwright's list, which `patches/playwright-core@1.64.1.patch` extends with `TcpPortRandomizationWin`. On `windows-latest` that feature failed about 1 in 4,000 loopback page loads with `net::ERR_NO_BUFFER_SPACE`, at any connection count (crbug.com/572515601, #308). Playwright 1.65 disables it itself, so delete the patch and its `patchedDependencies` entry when you move to 1.65 or later.
+- Don't pass `--disable-features` to `chromium.launch`. Chromium keeps only the last `--disable-features` switch, so yours would replace Playwright's list, which has `TcpPortRandomizationWin` since Playwright 1.65. On `windows-latest` that feature failed about 1 in 4,000 loopback page loads with `net::ERR_NO_BUFFER_SPACE`, at any connection count (crbug.com/572515601, #308).
 
 ## Using ui-sdk
 
