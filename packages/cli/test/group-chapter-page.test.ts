@@ -308,6 +308,43 @@ describe("a chapter proposal", () => {
   );
 
   it.live(
+    "hides a structure whose reveal waits for the agent",
+    () =>
+      Effect.gen(function* () {
+        const { home, page } = yield* served;
+
+        yield* goToChapterPaused(page, "c-save");
+        yield* click(page, '[data-reveal="pull-request"]');
+        yield* waitForChapters(page, home, 1);
+        yield* click(page, "[data-ready-for-review]");
+        yield* waitFor(page, "[data-review-dialog][data-open]");
+        yield* click(page, "[data-review-close]");
+        yield* waitForChapters(page, home, 0);
+
+        yield* Effect.promise(() =>
+          page
+            .locator('[data-structure="pull-request"]')
+            .click({ button: "right" })
+        );
+        yield* waitFor(page, '[data-structure-menu="pull-request"]');
+        yield* assertTextIncludes(
+          page,
+          '[data-menu="chapter-toggle"]',
+          "Hide from this chapter"
+        );
+        yield* click(page, '[data-menu="chapter-toggle"]');
+
+        const held = yield* waitForChapters(page, home, 1);
+
+        assert.deepStrictEqual(
+          Arr.map(held.chapters ?? [], ({ change }) => change),
+          [{ action: "hide", chapter: "c-save", structure: "pull-request" }]
+        );
+      }),
+    90_000
+  );
+
+  it.live(
     "hides from the context menu",
     () =>
       Effect.gen(function* () {

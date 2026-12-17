@@ -17,6 +17,7 @@ import {
   groupMark,
   chapterMarkName,
   marked,
+  proposalWorlds,
   proposedMap,
   proposeChapter,
   proposeGroupWithMembers,
@@ -683,6 +684,30 @@ describe("proposing a chapter change", () => {
     });
 
     assert.isTrue(Result.isSuccess(proposed));
+  });
+
+  it("a hide after a frozen reveal proposes the hide", () => {
+    const reveal = change({ action: "reveal", chapter: "ch1", structure: "c" });
+    const frozen = frozenWith([
+      "c1",
+      { change: reveal, id: "c1", kind: "chapter" },
+    ]);
+
+    const hidden = unwrap(
+      proposeChapter({
+        change: change({ action: "hide", chapter: "ch1", structure: "c" }),
+        id: "c2",
+        proposals: frozen,
+        world: proposalWorlds({ proposals: frozen, state }).chapter,
+      })
+    );
+
+    assert.deepStrictEqual(hidden.chapters, [
+      {
+        change: change({ action: "hide", chapter: "ch1", structure: "c" }),
+        id: "c2",
+      },
+    ]);
   });
 });
 
