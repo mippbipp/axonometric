@@ -11,9 +11,10 @@ import type { ChangeId, ChapterProposal, Proposals } from "./proposals.ts";
 import { frozenRefusal, reviewEntries } from "./review.ts";
 
 /**
- * What a chapter proposal is checked against: the map as data.mjs has it,
- * with the frozen items applied, so a hide undoes a frozen reveal and a
- * structure a frozen proposal adds can be revealed.
+ * What a chapter proposal is checked against: the map the frozen items make,
+ * with each frozen chapter change taken in full, hides and unplays too. A
+ * change undoes a frozen one, and a structure a frozen proposal adds can be
+ * revealed.
  */
 export interface ChapterWorld {
   readonly data: Pick<MapData, "chapters" | "structures" | "hops">;
