@@ -62,10 +62,15 @@ export const useDrop = () => {
     return refused;
   };
 
+  const proposedBy = (id: string) =>
+    proposing?.isOpenAdd(id) === true ? proposing : undefined;
+
   return {
     drop: (id: string, next: Placement): string | undefined => {
-      if (proposing?.isOpenAdd(id) === true) {
-        return showRefused(proposing.place(id, next, showFailedWrite));
+      const own = proposedBy(id);
+
+      if (own !== undefined) {
+        return showRefused(own.place(id, next, showFailedWrite));
       }
 
       const refusal = editing?.place(id, next);
@@ -90,13 +95,21 @@ export const useDrop = () => {
 
       return undefined;
     },
-    nudge: (id: string, delta: GridPoint): string | undefined =>
-      proposing?.isOpenAdd(id) === true
-        ? showRefused(proposing.nudge(id, delta, showFailedWrite))
-        : editing?.arrange((latest) =>
+    nudge: (id: string, delta: GridPoint): string | undefined => {
+      const own = proposedBy(id);
+
+      return own === undefined
+        ? editing?.arrange((latest) =>
             nudgeMoves({ delta, ids: [id], placements: latest })
-          ),
-    refusalOf: (id: string, next: Placement): string | undefined =>
-      proposing?.refusalOfPlace(id, next) ?? editing?.refusalOf(id, next),
+          )
+        : showRefused(own.nudge(id, delta, showFailedWrite));
+    },
+    refusalOf: (id: string, next: Placement): string | undefined => {
+      const own = proposedBy(id);
+
+      return own === undefined
+        ? editing?.refusalOf(id, next)
+        : own.refusalOfPlace(id, next);
+    },
   };
 };

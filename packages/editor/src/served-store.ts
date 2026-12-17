@@ -390,7 +390,8 @@ export interface StructureOps {
   readonly refusalOf: (change: StructureChange) => string | undefined;
   /**
    * Why putting the proposed structure `id` at `next` would be refused, or
-   * `undefined` when it wouldn't, or when `id` isn't one the engineer proposed.
+   * `undefined` when it wouldn't. Refuses an `id` the engineer didn't
+   * propose, as `place` does.
    */
   readonly refusalOfPlace: (id: string, next: Placement) => string | undefined;
 }
@@ -1144,13 +1145,12 @@ export const connectServed = ({
     },
     refusalOf: (change) => structureRefusal(newChangeId(), change),
     isOpenAdd: (id) => Option.isSome(openAddOf(id)),
-    refusalOfPlace: (id, next) => {
-      const found = openAddOf(id);
-
-      return Option.isSome(found)
-        ? structureRefusal(found.value.id, { ...found.value.add, at: next })
-        : undefined;
-    },
+    refusalOfPlace: (id, next) =>
+      Option.match(openAddOf(id), {
+        onNone: () => notProposedOf(id),
+        onSome: ({ add, id: proposal }) =>
+          structureRefusal(proposal, { ...add, at: next }),
+      }),
     nudge: (id, delta, done) =>
       sendOwnAdd(id, (change) => nudgedBy(change, delta), done),
     place: (id, next, done) =>
