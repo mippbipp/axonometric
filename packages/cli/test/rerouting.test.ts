@@ -488,6 +488,29 @@ describe("rerouting a hop by dragging a segment", () => {
   );
 
   it.live(
+    "a click on a segment lights the pinned hop and fades the rest",
+    () =>
+      Effect.gen(function* () {
+        const { page } = yield* servedReview;
+
+        yield* showView(page, "plan");
+
+        const at = yield* middleOf(page, segmentSelector("h-store", 0));
+
+        yield* Effect.promise(() => page.mouse.click(at.x, at.y));
+        yield* waitFor(page, '[data-hop-panel="h-store"]');
+        yield* Effect.promise(() => page.mouse.move(5, 5));
+        yield* waitFor(page, '[data-hop="h-save"][data-faded="true"]');
+        yield* assertAttribute(
+          page,
+          { name: "data-faded", selector: '[data-hop="h-store"]' },
+          "false"
+        );
+      }),
+    90_000
+  );
+
+  it.live(
     "a click on a segment pins the hop and keeps it pinned, even when the pointer slips under the drag threshold",
     () =>
       Effect.gen(function* () {
@@ -846,6 +869,24 @@ describe("moving a group from the keyboard", () => {
         const saved = yield* proposalsIn(home);
 
         assert.isTrue(Option.isNone(saved));
+      }),
+    90_000
+  );
+
+  it.live(
+    "Escape unpins the group's panel",
+    () =>
+      Effect.gen(function* () {
+        const { page } = yield* servedReview;
+
+        yield* focusTitle(page);
+        yield* press(page, "Enter");
+        yield* waitFor(page, '[data-group-panel="loop"]');
+        yield* Effect.promise(() =>
+          page.evaluate("document.activeElement?.blur()")
+        );
+        yield* Effect.promise(() => page.keyboard.press("Escape"));
+        yield* waitGone(page, '[data-group-panel="loop"]');
       }),
     90_000
   );
