@@ -1,4 +1,4 @@
-import type { Checkable, GridPoint, MapState } from "@axonometric/contracts";
+import type { GridPoint, MapState } from "@axonometric/contracts";
 import { Result, Schema } from "effect";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -69,7 +69,6 @@ interface Asked {
   readonly draft: Draft;
   readonly map: MapState;
   readonly picked: GridPoint | null;
-  readonly shown: Checkable;
 }
 
 const sameSearch = (found: Asked, asked: Asked) =>
@@ -95,17 +94,16 @@ export function DraftSpotProvider({
   const [checked, setChecked] = useState<Asked | undefined>();
   const live = proposing !== null;
   const map = proposing?.proposed.state;
-  const shown = proposing?.shown;
   const open = placing?.open === true;
   const draft = placing?.draft;
   const picked = placing?.spot ?? null;
 
   const asked = useMemo(
     (): Asked | undefined =>
-      !open || draft === undefined || map === undefined || shown === undefined
+      !open || draft === undefined || map === undefined
         ? undefined
-        : { draft, map, picked, shown },
-    [open, draft, map, picked, shown]
+        : { draft, map, picked },
+    [open, draft, map, picked]
   );
 
   const onAnswer = useEffectEvent((answer: DraftAnswer) => {
@@ -153,15 +151,14 @@ export function DraftSpotProvider({
   }, [live]);
 
   useEffect(() => {
-    if (live && map !== undefined && shown !== undefined) {
+    if (live && map !== undefined) {
       checker.current?.map({
         data: map.data,
         kind: "draft map",
         layout: map.layout,
-        shown: shown.layout,
       });
     }
-  }, [live, map, shown]);
+  }, [live, map]);
 
   useEffect(() => {
     if (asked === undefined) {

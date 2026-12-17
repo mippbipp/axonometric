@@ -1,7 +1,6 @@
 import type {
   BatchItem,
   ChangeId,
-  Checkable,
   CheckScope,
   DraggedProblem,
   GridPoint,
@@ -45,7 +44,6 @@ export interface ProposedStructures {
   readonly proposed: ProposedMap;
   readonly refusalOf: (change: StructureChange) => string | undefined;
   readonly refusalOfPlace: (id: string, next: Placement) => string | undefined;
-  readonly shown: Checkable;
 }
 
 export const ProposedContext = createContext<ProposedStructures | null>(null);
