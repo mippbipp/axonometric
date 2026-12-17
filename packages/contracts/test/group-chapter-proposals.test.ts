@@ -686,29 +686,75 @@ describe("proposing a chapter change", () => {
     assert.isTrue(Result.isSuccess(proposed));
   });
 
-  it("a hide after a frozen reveal proposes the hide", () => {
-    const reveal = change({ action: "reveal", chapter: "ch1", structure: "c" });
+  it.each([
+    [
+      "a hide undoes a frozen reveal",
+      change({ action: "reveal", chapter: "ch1", structure: "c" }),
+      change({ action: "hide", chapter: "ch1", structure: "c" }),
+    ],
+    [
+      "a reveal undoes a frozen hide",
+      change({ action: "hide", chapter: "ch1", structure: "a" }),
+      change({ action: "reveal", chapter: "ch1", structure: "a" }),
+    ],
+    [
+      "an unplay undoes a frozen play",
+      change({ action: "play", chapter: "ch1", hop: "h-bc" }),
+      change({ action: "unplay", chapter: "ch1", hop: "h-bc" }),
+    ],
+    [
+      "a play undoes a frozen unplay",
+      change({ action: "unplay", chapter: "ch1", hop: "h-ab" }),
+      change({ action: "play", chapter: "ch1", hop: "h-ab" }),
+    ],
+    [
+      "an order undoes a frozen order",
+      change({ action: "order", chapter: "ch2", plays: ["h-ca", "h-bc"] }),
+      change({ action: "order", chapter: "ch2", plays: ["h-bc", "h-ca"] }),
+    ],
+  ] as const)("%s, so it is proposed", (_, before, after) => {
     const frozen = frozenWith([
       "c1",
-      { change: reveal, id: "c1", kind: "chapter" },
+      { change: before, id: "c1", kind: "chapter" },
     ]);
 
-    const hidden = unwrap(
+    const proposed = unwrap(
       proposeChapter({
-        change: change({ action: "hide", chapter: "ch1", structure: "c" }),
+        change: after,
         id: "c2",
         proposals: frozen,
         world: proposalWorlds({ proposals: frozen, state }).chapter,
       })
     );
 
-    assert.deepStrictEqual(hidden.chapters, [
-      {
-        change: change({ action: "hide", chapter: "ch1", structure: "c" }),
-        id: "c2",
-      },
-    ]);
+    assert.deepStrictEqual(proposed.chapters, [{ change: after, id: "c2" }]);
   });
+
+  it.each([
+    ["reveal", change({ action: "reveal", chapter: "ch1", structure: "c" })],
+    ["hide", change({ action: "hide", chapter: "ch1", structure: "a" })],
+    ["play", change({ action: "play", chapter: "ch1", hop: "h-bc" })],
+    ["unplay", change({ action: "unplay", chapter: "ch1", hop: "h-ab" })],
+  ] as const)(
+    "a %s the frozen batch already makes proposes nothing",
+    (_, again) => {
+      const frozen = frozenWith([
+        "c1",
+        { change: again, id: "c1", kind: "chapter" },
+      ]);
+
+      const proposed = unwrap(
+        proposeChapter({
+          change: again,
+          id: "c2",
+          proposals: frozen,
+          world: proposalWorlds({ proposals: frozen, state }).chapter,
+        })
+      );
+
+      assert.deepStrictEqual(proposed.chapters, []);
+    }
+  );
 });
 
 describe("review's breakage for a chapter that plays an unrevealed hop", () => {

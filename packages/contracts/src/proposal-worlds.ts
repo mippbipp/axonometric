@@ -1,8 +1,11 @@
+import { Array as Arr } from "effect";
+
+import { chaptersAfter } from "./chapter-change.ts";
 import type { ChapterWorld } from "./chapter-proposals.ts";
 import type { ConnectionWorld } from "./connection-proposals.ts";
 import type { GroupWorld } from "./group-proposals.ts";
 import type { LayoutChange, Proposals } from "./proposals.ts";
-import { proposedMap } from "./proposed-map.ts";
+import { frozenItems, proposedMap } from "./proposed-map.ts";
 import type { Mappable, ProposedMap } from "./proposed-map.ts";
 import type { StructureWorld } from "./structure-proposals.ts";
 
@@ -42,9 +45,16 @@ export const proposalWorlds = ({
   const { data } = proposed.state;
   const base = proposedMap({ open: false, proposals, state }).state;
 
+  const chapters = chaptersAfter({
+    changes: Arr.flatMap(frozenItems(proposals), (item) =>
+      item.kind === "chapter" ? [item.change] : []
+    ),
+    chapters: state.data.chapters,
+  });
+
   return {
     base,
-    chapter: { data: base.data, proposed: data },
+    chapter: { data: { ...base.data, chapters }, proposed: data },
     connection: { base: base.data, data },
     group: { base: base.data, data },
     proposed,
