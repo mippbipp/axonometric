@@ -1,7 +1,7 @@
 import {
   applyLayoutChanges,
+  clashOf,
   defaultFootprint,
-  footprintsOverlap,
   formatProblem,
   frozenLayoutChanges,
   frozenWriteRefusal,
@@ -366,16 +366,11 @@ const layout = Effect.fn("layout")(function* (
 
   const after = placedFrom(base, changes);
 
-  const clash = Arr.findFirst(
-    Rec.toEntries(map.saved.structures),
-    ([other, placement]) => other !== id && footprintsOverlap(after, placement)
-  );
+  const clash = clashOf({ id, layout: map.saved, placement: after });
 
   if (Option.isSome(clash)) {
-    const [other, placement] = clash.value;
-
     return yield* reject(
-      `${id} at ${describePlacement(after)} would overlap "${other}" at ${describePlacement(placement)}. Pick a free spot.`
+      `${id} at ${describePlacement(after)} would overlap "${clash.value.id}" at ${describePlacement(clash.value.placement)}. Pick a free spot.`
     );
   }
 
