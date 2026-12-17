@@ -4,7 +4,7 @@ import { CliError } from "effect/cli";
 import { dual } from "effect/Function";
 
 import type { HomePaths } from "./home-paths.ts";
-import { processIsAlive, stateFolder } from "./lock.ts";
+import { processIsAlive, readHeldFile, stateFolder } from "./lock.ts";
 import type { MapLock } from "./lock.ts";
 import { cliRelease } from "./release.ts";
 import { writeAll } from "./write-files.ts";
@@ -15,19 +15,8 @@ const decodeState = Schema.decodeUnknownOption(
 
 const encodeState = Schema.encodeEffect(Schema.fromJsonString(ServerState));
 
-const readText = Effect.fnUntraced(function* (file: string) {
-  const fs = yield* FileSystem.FileSystem;
-
-  return yield* fs.readFileString(file).pipe(
-    Effect.asSome,
-    Effect.catchReason("PlatformError", "NotFound", () =>
-      Effect.succeed(Option.none<string>())
-    )
-  );
-});
-
 const runningServer = Effect.fnUntraced(function* (paths: HomePaths) {
-  const text = yield* readText(paths.serverStateFile);
+  const text = yield* readHeldFile(paths.serverStateFile);
 
   return Option.filter(Option.flatMap(text, decodeState), (state) =>
     processIsAlive(state.pid)
@@ -107,7 +96,7 @@ export const recordServer = Effect.fnUntraced(function* (
   const content = yield* encodeState(state);
 
   yield* Effect.acquireRelease(writeAll(lock, [{ content, file }]), () =>
-    readText(file).pipe(
+    readHeldFile(file).pipe(
       Effect.flatMap((current) =>
         Option.contains(current, content) ? fs.remove(file) : Effect.void
       ),

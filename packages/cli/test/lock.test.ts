@@ -12,7 +12,7 @@ import {
   PlatformError,
 } from "effect";
 
-import { attempt, readLock } from "../src/lock.ts";
+import { attempt, readHeldFile } from "../src/lock.ts";
 import { makeHome } from "./harness.ts";
 
 const platformError = (_tag: "NotFound" | "PermissionDenied") =>
@@ -48,7 +48,7 @@ describe("reading the lock file", () => {
     Effect.gen(function* () {
       const { fs, reads } = deniedThenReadable(2, "held");
 
-      const text = yield* readLock("lock", "win32").pipe(
+      const text = yield* readHeldFile("lock", "win32").pipe(
         Effect.provideService(FileSystem.FileSystem, fs)
       );
 
@@ -69,7 +69,7 @@ describe("reading the lock file", () => {
           }),
       });
 
-      const text = yield* readLock("lock", "win32").pipe(
+      const text = yield* readHeldFile("lock", "win32").pipe(
         Effect.provideService(FileSystem.FileSystem, fs)
       );
 
@@ -81,7 +81,7 @@ describe("reading the lock file", () => {
     Effect.gen(function* () {
       const { fs, reads } = deniedThenReadable(2, "held");
 
-      const exit = yield* readLock("lock", "linux").pipe(
+      const exit = yield* readHeldFile("lock", "linux").pipe(
         Effect.provideService(FileSystem.FileSystem, fs),
         Effect.exit
       );
@@ -95,7 +95,7 @@ describe("reading the lock file", () => {
     Effect.gen(function* () {
       const { fs, reads } = deniedThenReadable(Infinity, "held");
 
-      const exit = yield* readLock("lock", "win32").pipe(
+      const exit = yield* readHeldFile("lock", "win32").pipe(
         Effect.provideService(FileSystem.FileSystem, fs),
         Effect.exit
       );
@@ -132,7 +132,7 @@ describe("clearing a stale lock", () => {
       assert.strictEqual(winners.length, 1);
       assert.strictEqual(losers.length, 1);
 
-      const text = yield* readLock(file);
+      const text = yield* readHeldFile(file);
       const names = Arr.map(["first", "second"], (name) => holderOf(name));
 
       assert.isTrue(Option.isSome(text) && names.includes(text.value));

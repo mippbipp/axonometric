@@ -86,16 +86,17 @@ export const defaultLockWait: LockWait = {
 };
 
 /**
- * Windows fails a read with `PermissionDenied` (EPERM) while another process
- * is deleting the file. The deletion finishes within milliseconds, so the read
- * is retried a few times. Elsewhere, and once the tries run out,
- * `PermissionDenied` is a real failure.
+ * Reads a file another process may delete at any moment, such as the lock or
+ * `server.json`. Windows fails the read with `PermissionDenied` (EPERM) while
+ * another process is deleting the file. The deletion finishes within
+ * milliseconds, so the read is retried a few times. Elsewhere, and once the
+ * tries run out, `PermissionDenied` is a real failure.
  */
 const removalRetries = Schedule.spaced(Duration.millis(20)).pipe(
   Schedule.upTo({ duration: Duration.millis(500) })
 );
 
-export const readLock = Effect.fnUntraced(function* (
+export const readHeldFile = Effect.fnUntraced(function* (
   file: string,
   platform: NodeJS.Platform = process.platform
 ) {
@@ -159,7 +160,7 @@ const takeOverStale = Effect.fnUntraced(function* (
   );
 
   if (!claimed) {
-    const claimant = yield* readLock(claim);
+    const claimant = yield* readHeldFile(claim);
 
     return Option.some(
       Option.flatMap(claimant, decodeHolder).pipe(
@@ -171,7 +172,7 @@ const takeOverStale = Effect.fnUntraced(function* (
   const releaseClaim = Effect.ignore(fs.remove(claim));
 
   yield* Effect.gen(function* () {
-    const current = yield* readLock(file);
+    const current = yield* readHeldFile(file);
 
     if (Option.contains(current, stale)) {
       yield* fs
@@ -206,7 +207,7 @@ export const attempt = Effect.fnUntraced(function* (
       return Option.none<LockHolder>();
     }
 
-    const text = yield* readLock(file);
+    const text = yield* readHeldFile(file);
 
     const holder = Option.flatMap(text, decodeHolder);
 
@@ -244,7 +245,7 @@ export const withLock = Effect.fnUntraced(function* (
   const since = DateTime.formatIso(currentTime);
   const content = yield* encodeHolder({ pid: process.pid, command, since });
 
-  const release = readLock(file).pipe(
+  const release = readHeldFile(file).pipe(
     Effect.flatMap((current) =>
       Option.contains(current, content) ? fs.remove(file) : Effect.void
     ),
