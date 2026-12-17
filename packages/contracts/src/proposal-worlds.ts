@@ -44,7 +44,7 @@ export const proposalWorlds = ({
 
   return {
     base,
-    chapter: { data: state.data, proposed: data },
+    chapter: { data: base.data, proposed: data },
     connection: { base: base.data, data },
     group: { base: base.data, data },
     proposed,
