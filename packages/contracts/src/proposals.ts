@@ -16,7 +16,7 @@ import { FlowChange } from "./flow-change.ts";
 import { GroupChange } from "./group-change.ts";
 import { HopChange } from "./hop-change.ts";
 import { footprintsOverlap, offEndFindings } from "./layout-checks.ts";
-import type { HopEnds } from "./layout-checks.ts";
+import type { HopEnds, OffEnd } from "./layout-checks.ts";
 import {
   GridPoint,
   JsonText,
@@ -1268,16 +1268,17 @@ const structuresIn = (changes: ReadonlyArray<LayoutChange>) =>
 const hopsIn = (changes: ReadonlyArray<LayoutChange>) =>
   Arr.dedupe(Arr.flatMap(changes, hopsOf));
 
+const offEndKey = ({ end, hop }: OffEnd) =>
+  // oxlint-disable-next-line effecttsgo/global-json -- a comparison key, never decoded
+  JSON.stringify([hop.id, end]);
+
 const offEndKeys = (hops: ReadonlyArray<HopEnds>, layout: Layout) =>
-  new Set(
-    Arr.map(offEndFindings(hops, layout), ({ hop, end }) => `${hop.id} ${end}`)
-  );
+  new Set(Arr.map(offEndFindings(hops, layout), offEndKey));
 
 /**
  * Why going from the layout `before` to `after` is refused for leaving a
  * route override off its hop's footprints, which `check` reports as an
  * error, or nothing when every such override was already off in `before`.
- * The page's writes, `layout --propose` and a direct `layout` all ask this.
  */
 export const offEndRefusal = ({
   after,
@@ -1293,7 +1294,7 @@ export const offEndRefusal = ({
   return Option.map(
     Arr.findFirst(
       offEndFindings(hops, after),
-      ({ hop, end }) => !wasOff.has(`${hop.id} ${end}`)
+      (finding) => !wasOff.has(offEndKey(finding))
     ),
     ({ hop, end }) =>
       `This would leave the route of hop "${hop.id}" ${end === "first" ? "starting" : "ending"} off the edge of "${end === "first" ? hop.from : hop.to}", which check reports as an error. Reset the route of hop "${hop.id}" first, then move the structure.`
@@ -1578,16 +1579,16 @@ export const checkProposals: {
 
     const offEnds = Arr.flatMap(
       offEndFindings(data.hops, effective),
-      ({ hop, end, problem }) =>
-        (pendingHops.has(hop.id) ||
-          pendingStructures.has(hop.from) ||
-          pendingStructures.has(hop.to)) &&
-        !wasOff.has(`${hop.id} ${end}`)
+      (finding) =>
+        (pendingHops.has(finding.hop.id) ||
+          pendingStructures.has(finding.hop.from) ||
+          pendingStructures.has(finding.hop.to)) &&
+        !wasOff.has(offEndKey(finding))
           ? [
               mapWarning({
                 file: "proposals.json",
                 path: ["layout"],
-                message: `${problem.message} Reset the route in the page, or discard the pending change.`,
+                message: `${finding.problem.message} Reset the route in the page, or discard the pending change.`,
               }),
             ]
           : []

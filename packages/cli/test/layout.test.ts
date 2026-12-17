@@ -294,18 +294,27 @@ describe("layout", () => {
     })
   );
 
+  const routedLayout = Effect.gen(function* () {
+    const { result } = yield* layoutWith([
+      "--hop",
+      "h-update",
+      "--route",
+      "2,5 3,5 3,1 4,1",
+    ]);
+
+    const routed = result.files[layoutFile];
+
+    assert.strictEqual(result.exitCode, 0, result.stderr);
+    assert.isDefined(routed);
+
+    return routed;
+  });
+
   it.effect(
     "refuses a move that leaves a route override off its structure's edge, and writes nothing",
     () =>
       Effect.gen(function* () {
-        const saved = yield* layoutWith([
-          "--hop",
-          "h-update",
-          "--route",
-          "2,5 3,5 3,1 4,1",
-        ]);
-
-        const routed = saved.result.files[layoutFile] ?? "";
+        const routed = yield* routedLayout;
 
         const { result } = yield* layoutWith(["gate", "--x", "8"], {
           [layoutFile]: routed,
@@ -325,22 +334,24 @@ describe("layout", () => {
     "moves a structure whose route override still ends on its edge",
     () =>
       Effect.gen(function* () {
-        const saved = yield* layoutWith([
-          "--hop",
-          "h-update",
-          "--route",
-          "2,5 3,5 3,1 4,1",
-        ]);
+        const routed = yield* routedLayout;
 
         const { result } = yield* layoutWith(["gate", "--y", "0.5"], {
-          [layoutFile]: saved.result.files[layoutFile] ?? "",
+          [layoutFile]: routed,
         });
 
         const layout = yield* savedLayout(result.files);
 
         assert.strictEqual(result.exitCode, 0, result.stderr);
         assert.strictEqual(layout.structures.gate?.y, 0.5);
-        assert.strictEqual(layout.routes?.["h-update"]?.length, 4);
+        assert.deepStrictEqual(layout.routes, {
+          "h-update": [
+            { x: 2, y: 5 },
+            { x: 3, y: 5 },
+            { x: 3, y: 1 },
+            { x: 4, y: 1 },
+          ],
+        });
       })
   );
 
