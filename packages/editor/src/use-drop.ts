@@ -62,17 +62,20 @@ export const useDrop = () => {
     return refused;
   };
 
-  const proposedBy = (id: string) =>
-    proposing?.isOpenAdd(id) === true ? proposing : undefined;
+  interface Moves {
+    readonly drop: (id: string, next: Placement) => string | undefined;
+    readonly nudge: (id: string, delta: GridPoint) => string | undefined;
+    readonly refusalOf: (id: string, next: Placement) => string | undefined;
+  }
 
-  return {
-    drop: (id: string, next: Placement): string | undefined => {
-      const own = proposedBy(id);
+  const proposalMoves = (own: NonNullable<typeof proposing>): Moves => ({
+    drop: (id, next) => showRefused(own.place(id, next, showFailedWrite)),
+    nudge: (id, delta) => showRefused(own.nudge(id, delta, showFailedWrite)),
+    refusalOf: own.refusalOfPlace,
+  });
 
-      if (own !== undefined) {
-        return showRefused(own.place(id, next, showFailedWrite));
-      }
-
+  const layoutMoves: Moves = {
+    drop: (id, next): string | undefined => {
       const refusal = editing?.place(id, next);
 
       if (refusal !== undefined) {
@@ -95,21 +98,21 @@ export const useDrop = () => {
 
       return undefined;
     },
-    nudge: (id: string, delta: GridPoint): string | undefined => {
-      const own = proposedBy(id);
+    nudge: (id, delta) =>
+      editing?.arrange((latest) =>
+        nudgeMoves({ delta, ids: [id], placements: latest })
+      ),
+    refusalOf: (id, next) => editing?.refusalOf(id, next),
+  };
 
-      return own === undefined
-        ? editing?.arrange((latest) =>
-            nudgeMoves({ delta, ids: [id], placements: latest })
-          )
-        : showRefused(own.nudge(id, delta, showFailedWrite));
-    },
-    refusalOf: (id: string, next: Placement): string | undefined => {
-      const own = proposedBy(id);
+  const movesOf = (id: string): Moves =>
+    proposing !== null && proposing.isOpenAdd(id)
+      ? proposalMoves(proposing)
+      : layoutMoves;
 
-      return own === undefined
-        ? editing?.refusalOf(id, next)
-        : own.refusalOfPlace(id, next);
-    },
+  return {
+    drop: (id: string, next: Placement) => movesOf(id).drop(id, next),
+    nudge: (id: string, delta: GridPoint) => movesOf(id).nudge(id, delta),
+    refusalOf: (id: string, next: Placement) => movesOf(id).refusalOf(id, next),
   };
 };
