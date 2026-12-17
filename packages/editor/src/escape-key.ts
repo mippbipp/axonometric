@@ -27,7 +27,9 @@ export const useEscapeKey = () => {
     multiSelection,
     select,
     selected,
+    selectedGroup,
     selectedHop,
+    selectGroup,
     selectHop,
   } = useSelection();
 
@@ -45,6 +47,7 @@ export const useEscapeKey = () => {
       : firstOpen([
           [multiSelection.size > 0, clearMultiSelection],
           [selectedHop !== null, () => selectHop(null)],
+          [selectedGroup !== null, () => selectGroup(null)],
           [inside !== null, comeOut],
           [selected !== null, () => select(null)],
         ]));
