@@ -9,6 +9,7 @@ import {
   layoutUnderProposals,
   maxReasonLength,
   newChangeId,
+  offEndRefusal,
   onOutline,
   proposeAgentChange,
   sameLayoutChanges,
@@ -391,6 +392,16 @@ const layout = Effect.fn("layout")(function* (
     revision,
     structures: { ...map.saved.structures, [id]: after },
   };
+
+  const offEnd = offEndRefusal({
+    after: next,
+    before: map.saved,
+    hops: map.data.hops,
+  });
+
+  if (Option.isSome(offEnd)) {
+    return yield* reject(offEnd.value);
+  }
 
   yield* writeAll(lock, [
     {
