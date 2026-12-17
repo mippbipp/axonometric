@@ -4,7 +4,7 @@ import { CliError } from "effect/cli";
 import { dual } from "effect/Function";
 
 import type { HomePaths } from "./home-paths.ts";
-import { processIsAlive, readHeldFile, stateFolder } from "./lock.ts";
+import { processIsAlive, readUnlessRemoved, stateFolder } from "./lock.ts";
 import type { MapLock } from "./lock.ts";
 import { cliRelease } from "./release.ts";
 import { writeAll } from "./write-files.ts";
@@ -16,7 +16,7 @@ const decodeState = Schema.decodeUnknownOption(
 const encodeState = Schema.encodeEffect(Schema.fromJsonString(ServerState));
 
 const runningServer = Effect.fnUntraced(function* (paths: HomePaths) {
-  const text = yield* readHeldFile(paths.serverStateFile);
+  const text = yield* readUnlessRemoved(paths.serverStateFile);
 
   return Option.filter(Option.flatMap(text, decodeState), (state) =>
     processIsAlive(state.pid)
@@ -96,7 +96,7 @@ export const recordServer = Effect.fnUntraced(function* (
   const content = yield* encodeState(state);
 
   yield* Effect.acquireRelease(writeAll(lock, [{ content, file }]), () =>
-    readHeldFile(file).pipe(
+    readUnlessRemoved(file).pipe(
       Effect.flatMap((current) =>
         Option.contains(current, content) ? fs.remove(file) : Effect.void
       ),

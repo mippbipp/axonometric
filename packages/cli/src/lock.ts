@@ -85,18 +85,17 @@ export const defaultLockWait: LockWait = {
   interval: Duration.millis(100),
 };
 
-/**
- * Reads a file another process may delete at any moment, such as the lock or
- * `server.json`. Windows fails the read with `PermissionDenied` (EPERM) while
- * another process is deleting the file. The deletion finishes within
- * milliseconds, so the read is retried a few times. Elsewhere, and once the
- * tries run out, `PermissionDenied` is a real failure.
- */
 const removalRetries = Schedule.spaced(Duration.millis(20)).pipe(
   Schedule.upTo({ duration: Duration.millis(500) })
 );
 
-export const readHeldFile = Effect.fnUntraced(function* (
+/**
+ * Reads the lock or `server.json`, or none once it's gone. Windows fails the
+ * read with `PermissionDenied` (EPERM) while another process is deleting the
+ * file, so there the read is retried every 20 ms for up to 500 ms. Elsewhere,
+ * and once the tries run out, `PermissionDenied` is a real failure.
+ */
+export const readUnlessRemoved = Effect.fnUntraced(function* (
   file: string,
   platform: NodeJS.Platform = process.platform
 ) {
@@ -160,7 +159,7 @@ const takeOverStale = Effect.fnUntraced(function* (
   );
 
   if (!claimed) {
-    const claimant = yield* readHeldFile(claim);
+    const claimant = yield* readUnlessRemoved(claim);
 
     return Option.some(
       Option.flatMap(claimant, decodeHolder).pipe(
@@ -172,7 +171,7 @@ const takeOverStale = Effect.fnUntraced(function* (
   const releaseClaim = Effect.ignore(fs.remove(claim));
 
   yield* Effect.gen(function* () {
-    const current = yield* readHeldFile(file);
+    const current = yield* readUnlessRemoved(file);
 
     if (Option.contains(current, stale)) {
       yield* fs
@@ -207,7 +206,7 @@ export const attempt = Effect.fnUntraced(function* (
       return Option.none<LockHolder>();
     }
 
-    const text = yield* readHeldFile(file);
+    const text = yield* readUnlessRemoved(file);
 
     const holder = Option.flatMap(text, decodeHolder);
 
@@ -245,7 +244,7 @@ export const withLock = Effect.fnUntraced(function* (
   const since = DateTime.formatIso(currentTime);
   const content = yield* encodeHolder({ pid: process.pid, command, since });
 
-  const release = readHeldFile(file).pipe(
+  const release = readUnlessRemoved(file).pipe(
     Effect.flatMap((current) =>
       Option.contains(current, content) ? fs.remove(file) : Effect.void
     ),
