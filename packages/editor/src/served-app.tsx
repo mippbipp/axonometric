@@ -142,14 +142,6 @@ export function ServedApp({ store }: { readonly store: ServedStore }) {
     [proposals]
   );
 
-  const shown = useMemo(
-    () => ({
-      ...proposed.state,
-      layout: applyLayoutChanges(proposed.state.layout, frozen),
-    }),
-    [proposed.state, frozen]
-  );
-
   const renames = useMemo(() => committedRenames(proposals), [proposals]);
 
   const exported = useMemo(
@@ -160,7 +152,7 @@ export function ServedApp({ store }: { readonly store: ServedStore }) {
     [view.state, accepted, frozen, pending]
   );
 
-  const history = useHistoryView({ shown, store, view });
+  const history = useHistoryView({ shown: proposed.state, store, view });
 
   const [editOn, setEditOn] = useStoredEdit();
 
@@ -226,7 +218,10 @@ export function ServedApp({ store }: { readonly store: ServedStore }) {
       place: store.structures.place,
       problemsOf: (items, options) =>
         proposalProblems({
-          before: { data: shown.data, layout: shown.layout },
+          before: {
+            data: proposed.state.data,
+            layout: proposed.state.layout,
+          },
           items,
           moved: options?.moved,
           scope: options?.scope,
@@ -235,9 +230,8 @@ export function ServedApp({ store }: { readonly store: ServedStore }) {
       proposed,
       refusalOf: store.structures.refusalOf,
       refusalOfPlace: store.structures.refusalOfPlace,
-      shown,
     };
-  }, [proposed, shown, proposals.structures, view.stopped, store]);
+  }, [proposed, proposals.structures, view.stopped, store]);
 
   const proposalOps = useMemo(
     (): ProposalOps => ({
@@ -271,7 +265,10 @@ export function ServedApp({ store }: { readonly store: ServedStore }) {
       discard: store.review.discardProposal,
       problemsOfHop: (change) =>
         hopCandidateProblems({
-          before: { data: shown.data, layout: shown.layout },
+          before: {
+            data: proposed.state.data,
+            layout: proposed.state.layout,
+          },
           change,
         }),
       proposed,
@@ -280,7 +277,7 @@ export function ServedApp({ store }: { readonly store: ServedStore }) {
       refusalOfFlow: store.flows.refusalOf,
       refusalOfHop: store.hops.refusalOf,
     }),
-    [proposed, shown, view.stopped, store]
+    [proposed, view.stopped, store]
   );
 
   const review = useMemo((): Review => {

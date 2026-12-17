@@ -43,7 +43,7 @@ describe("the add form's checker", () => {
           answers.push(found);
         });
 
-        checker.map({ data, kind: "draft map", layout, shown: layout });
+        checker.map({ data, kind: "draft map", layout });
         checker.ask({
           ask: 1,
           draft: {

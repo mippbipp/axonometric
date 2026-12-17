@@ -21,7 +21,6 @@ export const DraftMap = Schema.Struct({
   kind: Schema.Literal("draft map"),
   data: MapData,
   layout: Layout,
-  shown: Layout,
 });
 
 export const DraftAsk = Schema.Struct({
@@ -166,7 +165,7 @@ const checkDraft = Effect.fnUntraced(function* ({
 
   const problems = yield* runTurns(
     proposalProblemsTurns({
-      before: { data: map.data, layout: map.shown },
+      before: { data: map.data, layout: map.layout },
       items: [structureItem(change)],
     })
   );
@@ -174,12 +173,10 @@ const checkDraft = Effect.fnUntraced(function* ({
   answer({ kind: "problems", ask: ask.ask, spot, problems });
 });
 
-const warmUp = Effect.fnUntraced(function* ({ data, layout, shown }: DraftMap) {
-  for (const drawn of [layout, shown]) {
-    yield* runTurns(
-      proposalProblemsTurns({ before: { data, layout: drawn }, items: [] })
-    );
-  }
+const warmUp = Effect.fnUntraced(function* ({ data, layout }: DraftMap) {
+  yield* runTurns(
+    proposalProblemsTurns({ before: { data, layout }, items: [] })
+  );
 });
 
 interface Held {
