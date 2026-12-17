@@ -501,10 +501,11 @@ describe("rerouting a hop by dragging a segment", () => {
         yield* waitFor(page, '[data-hop-panel="h-store"]');
         yield* Effect.promise(() => page.mouse.move(5, 5));
         yield* waitFor(page, '[data-hop="h-save"][data-faded="true"]');
-        yield* assertAttribute(
+        yield* waitFor(page, '[data-structure="engineer"][data-faded="true"]');
+        yield* assertCount(
           page,
-          { name: "data-faded", selector: '[data-hop="h-store"]' },
-          "false"
+          '[data-hop="h-store"]:not([data-faded="true"]), [data-structure="server"]:not([data-faded="true"]), [data-structure="proposals"]:not([data-faded="true"])',
+          3
         );
       }),
     90_000
@@ -885,7 +886,7 @@ describe("moving a group from the keyboard", () => {
         yield* Effect.promise(() =>
           page.evaluate("document.activeElement?.blur()")
         );
-        yield* Effect.promise(() => page.keyboard.press("Escape"));
+        yield* press(page, "Escape");
         yield* waitGone(page, '[data-group-panel="loop"]');
       }),
     90_000
