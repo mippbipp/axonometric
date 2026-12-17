@@ -75,6 +75,22 @@ const unpin = Effect.fnUntraced(function* (page: Page) {
   yield* waitFor(page, "[data-chapter-editor]");
 });
 
+const hideFromMenu = Effect.fnUntraced(function* (
+  page: Page,
+  structure: string
+) {
+  yield* Effect.promise(() =>
+    page.locator(`[data-structure="${structure}"]`).click({ button: "right" })
+  );
+  yield* waitFor(page, `[data-structure-menu="${structure}"]`);
+  yield* assertTextIncludes(
+    page,
+    '[data-menu="chapter-toggle"]',
+    "Hide from this chapter"
+  );
+  yield* click(page, '[data-menu="chapter-toggle"]');
+});
+
 const makeGroup = Effect.fnUntraced(function* (page: Page, title: string) {
   yield* click(page, '[data-structure="server"]');
   yield* Effect.promise(() =>
@@ -321,18 +337,7 @@ describe("a chapter proposal", () => {
         yield* click(page, "[data-review-close]");
         yield* waitForChapters(page, home, 0);
 
-        yield* Effect.promise(() =>
-          page
-            .locator('[data-structure="pull-request"]')
-            .click({ button: "right" })
-        );
-        yield* waitFor(page, '[data-structure-menu="pull-request"]');
-        yield* assertTextIncludes(
-          page,
-          '[data-menu="chapter-toggle"]',
-          "Hide from this chapter"
-        );
-        yield* click(page, '[data-menu="chapter-toggle"]');
+        yield* hideFromMenu(page, "pull-request");
 
         const held = yield* waitForChapters(page, home, 1);
 
@@ -340,6 +345,9 @@ describe("a chapter proposal", () => {
           Arr.map(held.chapters ?? [], ({ change }) => change),
           [{ action: "hide", chapter: "c-save", structure: "pull-request" }]
         );
+        yield* click(page, '[role="tab"][data-tab="pending"]');
+        yield* waitFor(page, '[data-review-item][data-review-state="open"]');
+        yield* assertTextIncludes(page, "[data-review-list]", "Hide ");
       }),
     90_000
   );
@@ -351,18 +359,7 @@ describe("a chapter proposal", () => {
         const { home, page } = yield* served;
 
         yield* goToChapterPaused(page, "c-save");
-        yield* Effect.promise(() =>
-          page
-            .locator('[data-structure="proposals"]')
-            .click({ button: "right" })
-        );
-        yield* waitFor(page, '[data-structure-menu="proposals"]');
-        yield* assertTextIncludes(
-          page,
-          '[data-menu="chapter-toggle"]',
-          "Hide from this chapter"
-        );
-        yield* click(page, '[data-menu="chapter-toggle"]');
+        yield* hideFromMenu(page, "proposals");
         yield* waitForChapters(page, home, 1);
         yield* waitFor(page, '[data-chapter-mark="hide"]');
       }),
