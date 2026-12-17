@@ -6,16 +6,24 @@ import type { Page } from "playwright";
 import {
   assertCount,
   assertTextIncludes,
+  centreOf,
   click,
   inPage,
   literal,
   press,
+  showView,
   textOf,
+  unitOnScreen,
   waitFor,
   waitForMapInert,
   waitGone,
 } from "./browser.ts";
-import { openReviewMap, readProposals, runCli } from "./harness.ts";
+import {
+  openReviewMap,
+  readProposals,
+  runCli,
+  waitForRevision,
+} from "./harness.ts";
 
 type Clipboard = "allowed" | "blocked" | "missing";
 
@@ -625,6 +633,55 @@ describe("the CLI and the page writing at once", () => {
           ["Note typed during the commit"]
         );
       }).pipe(Effect.provide(NodeServices.layer)),
+    90_000
+  );
+});
+
+describe("a layout change frozen in a batch", () => {
+  it.live(
+    "draws a structure moved again after the freeze at its newer spot",
+    () =>
+      Effect.gen(function* () {
+        const { home, page } = yield* servedReview();
+        const engineer = '[data-structure="engineer"]';
+
+        yield* showView(page, "plan");
+        yield* Effect.promise(() => page.locator(engineer).focus());
+        yield* press(page, "Alt+ArrowRight");
+        yield* waitForRevision(home, 1);
+
+        const frozenAt = yield* centreOf(page, engineer);
+
+        yield* click(page, "[data-ready-for-review]");
+        yield* waitFor(page, "[data-review-dialog][data-open]");
+        yield* click(page, "[data-review-close]");
+        yield* waitGone(page, "[data-review-dialog][data-open]");
+
+        yield* Effect.promise(() => page.locator(engineer).focus());
+        yield* press(page, "Shift+Alt+ArrowDown");
+
+        const proposals = yield* waitForRevision(home, 3);
+
+        assert.deepStrictEqual(
+          Arr.flatMap(proposals.layout, (change) =>
+            change.kind === "move"
+              ? Arr.map(change.moves, ({ position }) => position)
+              : []
+          ),
+          [{ x: 0.5, y: 2 }]
+        );
+
+        const unit = yield* unitOnScreen(page, "plan");
+        const centreY = `(() => { const box = document.querySelector(${literal(engineer)}).getBoundingClientRect(); return box.y + box.height / 2; })()`;
+
+        yield* Effect.promise(() =>
+          page.waitForFunction(
+            `${centreY} - ${frozenAt.y} > ${unit * 1.5}`,
+            undefined,
+            { timeout: 5000 }
+          )
+        );
+      }),
     90_000
   );
 });
