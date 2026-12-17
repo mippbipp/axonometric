@@ -1274,6 +1274,33 @@ const offEndKeys = (hops: ReadonlyArray<HopEnds>, layout: Layout) =>
   );
 
 /**
+ * Why going from the layout `before` to `after` is refused for leaving a
+ * route override off its hop's footprints, which `check` reports as an
+ * error, or nothing when every such override was already off in `before`.
+ * The page's writes, `layout --propose` and a direct `layout` all ask this.
+ */
+export const offEndRefusal = ({
+  after,
+  before,
+  hops,
+}: {
+  readonly after: Layout;
+  readonly before: Layout;
+  readonly hops: ReadonlyArray<HopEnds>;
+}): Option.Option<string> => {
+  const wasOff = offEndKeys(hops, before);
+
+  return Option.map(
+    Arr.findFirst(
+      offEndFindings(hops, after),
+      ({ hop, end }) => !wasOff.has(`${hop.id} ${end}`)
+    ),
+    ({ hop, end }) =>
+      `This would leave the route of hop "${hop.id}" ${end === "first" ? "starting" : "ending"} off the edge of "${end === "first" ? hop.from : hop.to}", which check reports as an error. Reset the route of hop "${hop.id}" first, then move the structure.`
+  );
+};
+
+/**
  * Why going from the pending changes `before` to `after` is refused, or
  * nothing when it's allowed. `hops` are the map's hops, which say where a
  * reroute's ends belong.
@@ -1365,19 +1392,14 @@ export const layoutRefusal = ({
     return overlap;
   }
 
-  const wasOff = offEndKeys(hops, applyLayoutChanges(accepted, before));
+  const offEnd = offEndRefusal({
+    after: effective,
+    before: applyLayoutChanges(accepted, before),
+    hops,
+  });
 
-  const nowOff = Arr.findFirst(
-    offEndFindings(hops, effective),
-    ({ hop, end }) => !wasOff.has(`${hop.id} ${end}`)
-  );
-
-  if (Option.isSome(nowOff)) {
-    const { hop, end } = nowOff.value;
-
-    return Option.some(
-      `This would leave the route of hop "${hop.id}" ${end === "first" ? "starting" : "ending"} off the edge of "${end === "first" ? hop.from : hop.to}", which check reports as an error. Reset the route of hop "${hop.id}" first, then move the structure.`
-    );
+  if (Option.isSome(offEnd)) {
+    return offEnd;
   }
 
   const pending = new Set(structuresIn(after));
